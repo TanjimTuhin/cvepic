@@ -16,6 +16,7 @@ EXPECTED_DIRS = [
     "engines/sqli",
     "engines/xss",
     "engines/traversal",
+    "engines/analyst",
     "content",
     "content/fundamentals",
     "content/concepts",

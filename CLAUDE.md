@@ -45,7 +45,7 @@ Do not add other frameworks, databases, paid APIs or AI APIs. Ask first if you t
 
 ```
 pipeline/      Python data pipeline (sources/, tests/fixtures/, vendor_aliases.yaml)
-engines/       Simulation engines in TypeScript (core/, sqli/, xss/, traversal/, cwe-map.json)
+engines/       Simulation engines in TypeScript (core/, sqli/, xss/, traversal/, analyst/, cwe-map.json)
 content/       Markdown rooms: fundamentals/, concepts/, featured/, templates/, paths/, glossary/, i18n/
 site/          Astro site (src/pages, components, layouts, lib) and its tests
 docs/          DESIGN.md, PLAN.md, spike-report.md, writing guide
