@@ -36,7 +36,7 @@ Status: DONE · Depends on: nothing
 ---
 
 ### T01 — Data Spike (throwaway) · HUMAN REVIEW · GATE
-Status: TODO · Depends on: T00
+Status: WAITING FOR HUMAN · Depends on: T00
 
 **Goal:** measure the real data so later decisions rest on numbers, not guesses.
 
@@ -62,8 +62,8 @@ CVE List V5 baseline, CISA KEV JSON, EPSS CSV and the MITRE CWE list, and writes
 **Do not:** write production code, add tests, or commit downloaded data.
 
 **Acceptance criteria**
-- [ ] `docs/spike-report.md` contains all 10 sections with numbers and the date of the data
-- [ ] The script is under `spike/` and documented in two lines at the top
+- [x] `docs/spike-report.md` contains all 10 sections with numbers and the date of the data
+- [x] The script is under `spike/` and documented in two lines at the top
 
 **Human check (owner)**
 - [ ] Read the report. Approve or change: engine order, hosting, Featured Room CVEs.
@@ -433,3 +433,5 @@ Email notification on failure is GitHub's default; document it in README.
 <!-- Claude Code adds 2–4 lines per finished ticket here: date, ticket, what was built, what was left out. -->
 - 2026-12-23 · T00 · Repo bootstrap: folder layout with placeholder READMEs, root README (attribution + trademark), MIT + CC BY 4.0 licences, .gitignore, .editorconfig, pyproject.toml (ruff + pytest), ci.yml (actions pinned to SHAs, `contents: read`). Tests check layout and workflow pinning/permissions.
   CI ran green on GitHub (commit d30b4ae, both jobs). `site/package.json` is a placeholder test script until T08. Copyright holder set to "CVEpiC contributors" (owner can change). PLAN/HOW-TO/DESIGN moved into `docs/`; rebased onto GitHub's auto "Initial commit".
+- 2026-12-23 · T01 · Data spike: `spike/spike.py` (stdlib only) measured the 2026-12-23 CVE List V5 baseline, KEV 2026.12.22, EPSS 2026-12-23 and CWE v5.1, and wrote `docs/spike-report.md` (sections 1–8 generated, 9–10 by hand). No downloaded data committed; the downloads (~1.5 GB) stayed outside the repo.
+  Key results: 452,778 records; data 550 MB raw (55% of the Pages limit); MVP engines cover 13.2%; 44% of CVEs have no CWE. Not measured: real Pages deploy time. Found for T05: CVE references include `exploit`-tagged links that must be filtered. Waiting for owner review.
