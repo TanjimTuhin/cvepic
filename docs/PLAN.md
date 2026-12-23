@@ -36,7 +36,7 @@ Status: DONE · Depends on: nothing
 ---
 
 ### T01 — Data Spike (throwaway) · HUMAN REVIEW · GATE
-Status: WAITING FOR HUMAN · Depends on: T00
+Status: DONE · Depends on: T00
 
 **Goal:** measure the real data so later decisions rest on numbers, not guesses.
 
@@ -66,8 +66,9 @@ CVE List V5 baseline, CISA KEV JSON, EPSS CSV and the MITRE CWE list, and writes
 - [x] The script is under `spike/` and documented in two lines at the top
 
 **Human check (owner)**
-- [ ] Read the report. Approve or change: engine order, hosting, Featured Room CVEs.
-- [ ] Update `docs/DESIGN.md` where the numbers change a decision, then set T01 to DONE.
+- [x] Read the report. Approve or change: engine order, hosting, Featured Room CVEs.
+- [x] Update `docs/DESIGN.md` where the numbers change a decision, then set T01 to DONE.
+  (Owner decisions recorded in DESIGN §16.)
 
 ---
 
@@ -126,8 +127,13 @@ Status: TODO · Depends on: T03, T04
 **Build**
 - Merge sources into one record per CVE (DESIGN §6). Skip REJECTED records from rooms but keep
   them in the index with state shown.
-- CVSS selection rule from `CLAUDE.md`; record `source`.
+- CVSS selection (DESIGN §16.5): CNA score, else ADP score, else `cvss: null` (the site shows
+  "Not scored"); record `source` = `"cna"` | `"adp"`. No NVD.
 - Strip all HTML/markup from text fields; collapse whitespace; cap description length for the index only.
+- **Exploit references (DESIGN §16.4):** drop every reference tagged `exploit`, and every link whose
+  host is on a small denylist of known exploit/PoC hosting sites (e.g. exploit-db.com,
+  packetstormsecurity.com). The denylist is a data file in `pipeline/` with its own tests.
+  Keep `https://` only, as before.
 - `pipeline/vendor_aliases.yaml` seeded from the spike report; lowercase, trimmed vendor/product names.
 - Title: use the CNA title if present, else the first sentence of the description (max 120 chars).
 
@@ -135,6 +141,9 @@ Status: TODO · Depends on: T03, T04
 - [ ] Every fixture produces a record that passes the schema
 - [ ] Test: HTML/script in a description comes out as plain text
 - [ ] Test: two vendor spellings in fixtures map to one vendor
+- [ ] Test: a reference tagged `exploit` and a link to a denylisted host are both dropped;
+      an official advisory link on a similar-looking host is kept (no false positive)
+- [ ] Test: a record with no CNA or ADP score gets `cvss: null`; ADP-only gets `source: "adp"`
 
 ---
 
@@ -143,6 +152,13 @@ Status: TODO · Depends on: T05
 
 **Build**
 - `engines/cwe-map.json`: CWE ID → engine name, using CWE parents (from T04) as fallback.
+  The file is hand-maintained and committed; the pipeline only reads it (DESIGN §15.6).
+- **Engine inference (DESIGN §16.6):** if no CWE or CWE parent maps to an engine, infer one from
+  clear keywords in the description ("SQL injection", "cross-site scripting"/"XSS",
+  "path traversal"/"directory traversal"). Every record gets
+  `engineSource` = `"cwe"` | `"cwe-parent"` | `"inferred"` (null when `engine` is null).
+  Keep the keyword rules in a small data file, case-insensitive and on word boundaries.
+  A description that names several classes infers nothing.
 - Generate the static files in DESIGN §6: shards `/data/cve/{year}/{bucket}.json` (~1000 IDs each),
   `/data/index/{year}.json`, `/data/vendor/{vendor}.json`, `/data/lists/{kev,recent,featured}.json`,
   `/data/stats/trends.json`, `/data/meta.json`.
@@ -151,7 +167,14 @@ Status: TODO · Depends on: T05
 
 **Acceptance criteria**
 - [ ] Sample build output under `build/data/` matches a golden snapshot
-- [ ] Each shard and index file under a size budget set from the spike report
+- [ ] Size budgets (DESIGN §16.2), enforced by a test: each shard ≤ 2.5 MB raw and ≤ 0.8 MB gzip;
+      each index file ≤ 1 MB gzip, with large years split into parts (`/data/index/{year}-{n}.json`)
+- [ ] Inference tests, including false positives: e.g. "not vulnerable to SQL injection",
+      "fixes a previous XSS issue in another component", a product name containing "xss", and a
+      description naming two classes. None of these may infer an engine.
+- [ ] A CWE match always wins over inference; `engineSource` is correct in every fixture
+- [ ] Log entry reports engine coverage on the real data before and after inference
+      (share of published CVEs with an engine, per engine and in total)
 
 ---
 
@@ -161,12 +184,15 @@ Status: TODO · Depends on: T06
 **Build**
 - `validate`: every output file passes its schema; total CVE count not lower than yesterday's
   minus 0.5%; `meta.json` date is today. Any failure exits non-zero.
+- Size check (DESIGN §16.2): **warn** when the total deploy size is over 800 MB (a GitHub Actions
+  warning annotation, job still green); **fail** when it is over 900 MB.
 - `.github/workflows/daily-data.yml`: scheduled daily (and manual trigger), restores cache,
   runs `pipeline.run all`, uploads `build/data` as an artifact. Deploy comes in T25.
 
 **Acceptance criteria**
 - [ ] Workflow runs green from a manual trigger on the real data
 - [ ] A deliberately broken file makes validation fail (test)
+- [ ] Tests: 799 MB passes quietly, 801 MB warns, 901 MB fails
 
 ---
 
@@ -257,6 +283,9 @@ Static pre-render at build time for Featured rooms and all KEV CVEs; other IDs u
 - [ ] A KEV CVE room is present as static HTML in the build (SEO)
 - [ ] Any other valid ID renders client-side; invalid ID shows a "not found" room
 - [ ] CVE description is rendered as text (test with a fixture containing `<script>`)
+- [ ] No score shows "Not scored"; an ADP score is labelled as from ADP (tests)
+- [ ] When `engineSource` is `"inferred"`, the room says the weakness type was inferred from the
+      description (test)
 
 ---
 
@@ -324,14 +353,47 @@ FakeTerminal shows the resolved path; Fixed mode shows path normalisation and an
 **Acceptance criteria**
 - [ ] Scenario tests; fake file system contains only invented files
 
-### T19 — Analyst Lab fallback
-Status: TODO · Depends on: T14
+### T19 — Analyst Lab (core MVP experience)
+Status: TODO · Depends on: T13, T14
 
-**Build** lab used when a CVE has no engine: break down the CVSS vector, find answers in the
-official description/advisory, identify the weakness type. Room says clearly that no simulation exists yet.
+**Goal:** the hands-on lab for every room without an engine: about 7 in 10 rooms (spike report,
+DESIGN §16.7). It is core MVP work, built and tested to the same standard as an engine.
+
+**Build** in `engines/analyst/` (same lint rules as `engines/`: no network, no `eval`, text rendering only):
+- A task set generated from the record's **reliable fields only** (DESIGN §9.2): the CVSS vector,
+  the CWE, KEV yes/no, the CVE year, and the official description. Never versions or vendor names.
+- **Task 1, CVSS vector breakdown:** an interactive view of each metric (AV, AC, PR, UI, S/C/I/A,
+  and the v4.0 equivalents) with its meaning; questions such as "what does AV:N mean here?".
+  CVSS v2, v3.0, v3.1 and v4.0 vectors are parsed; an unknown or broken vector is shown as text
+  with no questions, never a crash.
+- **Task 2, read the official description:** find facts in the description shown as plain text
+  (e.g. weakness type, attack vector); answers are checked against fields, not free text guesses.
+- **Task 3, identify the weakness type:** multiple choice built from the CWE (and its name from
+  the MITRE CWE list), with plausible distractors from the same CWE family. If the record has no
+  CWE, the task explains that the CVE record does not say, and skips the question.
+- **Task 4, exploited or not:** KEV status and EPSS, explained in plain words, with one question.
+- A clear, honest notice: "No simulation exists yet for this type of weakness."
+  When `engineSource` is `"inferred"`, the room says the type was inferred from the description.
+- Graceful degradation: a record with no CVSS ("Not scored"), no CWE, or neither still gets a
+  complete, finishable lab with at least two tasks.
+- Hints, points and progress use the T14 system; all UI text from `content/i18n/en.json`.
+
+**Do not:** invent facts not in the record, link anything but the record's official references,
+or ask questions about versions or vendors.
 
 **Acceptance criteria**
-- [ ] Rooms with `engine: null` show Analyst Lab; tested with fixtures
+- [ ] Rooms with `engine: null` show the Analyst Lab; rooms with an engine do not (fixture tests)
+- [ ] Every task type has tests for correct answer, wrong answer, hint, and points
+- [ ] CVSS parser tests: valid v2/v3.0/v3.1/v4.0 vectors, plus malformed and missing vectors
+- [ ] Degradation tests: no CVSS, no CWE, neither, REJECTED record; each lab is finishable
+      (REJECTED shows a "rejected" notice and no lab)
+- [ ] Distractor tests: the correct CWE is always one option, appears once, and every
+      distractor is a different real CWE
+- [ ] Generated answers never appear in plain text in the built JS (same check as T14)
+- [ ] All interactive parts work with keyboard only; colour is never the only signal
+- [ ] axe-core finds no serious or critical issue on an Analyst Lab room
+- [ ] No learner input or record text reaches the DOM as HTML (test with a `<script>` fixture)
+- [ ] The engines ESLint ban applies to `engines/analyst/` (rule test)
 
 ---
 
@@ -360,6 +422,8 @@ Beginner path page listing them plus the 3 Featured rooms. Sources linked for ev
 
 ### T22 — Three Featured Rooms · HUMAN REVIEW
 Status: TODO · Depends on: T16, T17, T18, T20, owner-approved CVE list from T01
+
+**Approved CVEs (DESIGN §16.3):** CVE-2024-6670 (SQLi), CVE-2020-11023 (XSS), CVE-2021-41773 (Path Traversal).
 
 **Build** one Featured Room per MVP engine using the approved CVEs: story, affected versions,
 how the weakness works (diagram + simplified vulnerable vs fixed code in a **fictional** snippet),
@@ -410,7 +474,7 @@ Email notification on failure is GitHub's default; document it in README.
 ---
 
 ## Phase 2 — Learning (outline, detailed after MVP)
-- Engines: Command Injection, Auth Bypass / IDOR, Log analysis (Defender)
+- Engines: **Command Injection first** (DESIGN §16.1), then Auth Bypass / IDOR, Log analysis (Defender)
 - Concept Rooms for every engine; question types: spot-the-bug, ordering, log search
 - Learning paths: Web Vulnerabilities, Defender; badges, streak, "CVE of the Day"
 - Remaining fundamentals rooms (HTTP basics, Linux terminal simulation, reading an advisory, ...)
@@ -434,4 +498,5 @@ Email notification on failure is GitHub's default; document it in README.
 - 2026-12-23 · T00 · Repo bootstrap: folder layout with placeholder READMEs, root README (attribution + trademark), MIT + CC BY 4.0 licences, .gitignore, .editorconfig, pyproject.toml (ruff + pytest), ci.yml (actions pinned to SHAs, `contents: read`). Tests check layout and workflow pinning/permissions.
   CI ran green on GitHub (commit d30b4ae, both jobs). `site/package.json` is a placeholder test script until T08. Copyright holder set to "CVEpiC contributors" (owner can change). PLAN/HOW-TO/DESIGN moved into `docs/`; rebased onto GitHub's auto "Initial commit".
 - 2026-12-23 · T01 · Data spike: `spike/spike.py` (stdlib only) measured the 2026-12-23 CVE List V5 baseline, KEV 2026.12.22, EPSS 2026-12-23 and CWE v5.1, and wrote `docs/spike-report.md` (sections 1–8 generated, 9–10 by hand). No downloaded data committed; the downloads (~1.5 GB) stayed outside the repo.
-  Key results: 452,778 records; data 550 MB raw (55% of the Pages limit); MVP engines cover 13.2%; 44% of CVEs have no CWE. Not measured: real Pages deploy time. Found for T05: CVE references include `exploit`-tagged links that must be filtered. Waiting for owner review.
+  Key results: 452,778 records; data 550 MB raw (55% of the Pages limit); MVP engines cover 13.2%; 44% of CVEs have no CWE. Not measured: real Pages deploy time. Found for T05: CVE references include `exploit`-tagged links that must be filtered.
+- 2026-12-23 · T01 · Owner approved (DESIGN §16): engine order (MVP SQLi/XSS/Traversal; Phase 2 starts with Command Injection), Pages hosting with size budgets (pre-gzip + `DecompressionStream`, then R2), Featured CVEs, no NVD. Updated tickets: T05 (exploit-reference denylist, "Not scored"), T06 (budgets, inferred engines + `engineSource`), T07 (800/900 MB), T13 (labels), T19 (Analyst Lab rewritten as core work), T22 (CVEs). T01 DONE.

@@ -124,9 +124,9 @@ Python-এ লেখা একটা pipeline প্রতিদিন GitHub Ac
 **Pipeline-এর ধাপ**
 
 1. **Fetch** — শুধু নতুন বা বদলানো CVE আনা; আগের অবস্থা GitHub Actions cache-এ রাখা
-2. **Normalize** — সব উৎস মিলিয়ে এক record; CNA-র CVSS আগে, না থাকলে NVD-র (যদি থাকে)
-3. **Clean** — vendor নামের alias তালিকা দিয়ে একই নাম করা (যেমন “microsoft corp” → “microsoft”); HTML সরিয়ে শুধু লেখা রাখা
-4. **Map** — CWE থেকে simulation engine; মিল না পেলে `engine: null`
+2. **Normalize** — সব উৎস মিলিয়ে এক record; CNA-র CVSS আগে, না থাকলে ADP-র; দুটোই না থাকলে "Not scored" (NVD পঞ্চম উৎস হিসেবে আপাতত নয় — §16.5)
+3. **Clean** — vendor নামের alias তালিকা দিয়ে একই নাম করা (যেমন “microsoft corp” → “microsoft”); HTML সরিয়ে শুধু লেখা রাখা; `exploit` tag-যুক্ত reference আর পরিচিত exploit/PoC সাইটের লিংক বাদ (§16.4)
+4. **Map** — CWE থেকে simulation engine, না পেলে CWE parent, না পেলে বিবরণের স্পষ্ট keyword থেকে অনুমান (`engineSource`: `cwe` / `cwe-parent` / `inferred`, §16.6); কিছুই না মিললে `engine: null`
 5. **Generate** — shard ফাইল, সার্চ index, তালিকা, trend-এর হিসাব
 6. **Validate** — schema পরীক্ষা, CVE সংখ্যা হঠাৎ কমে গেলে deploy বন্ধ
 7. **Deploy** — Astro build করে GitHub Pages-এ; তৈরি ডেটা repo-তে commit হবে না
@@ -147,10 +147,13 @@ Python-এ লেখা একটা pipeline প্রতিদিন GitHub Ac
   "kev": {"added": "2021-12-10", "due": "2021-12-24"},
   "epss": {"score": 0.97, "percentile": 0.99},
   "engine": "deserialization",
+  "engineSource": "cwe",
   "featured": true,
   "references": ["https://..."]
 }
 ```
+
+`cvss.source` হলো `"cna"` বা `"adp"`; কোনো score না থাকলে `cvss` = `null` (সাইটে "Not scored")। `engineSource` হলো `"cwe"`, `"cwe-parent"` বা `"inferred"`; `engine` null হলে এটাও null (§16.5, §16.6)।
 
 **ফাইলের বিন্যাস**
 
@@ -163,7 +166,11 @@ Python-এ লেখা একটা pipeline প্রতিদিন GitHub Ac
 | `/data/stats/trends.json` | আগে থেকে হিসাব করা সংখ্যা | Trends পেজে |
 | `/data/meta.json` | সর্বশেষ আপডেট, মোট সংখ্যা, schema version | সব পেজে |
 
-Schema-তে `schemaVersion` থাকবে, যাতে পরে VPS-এর ডাটাবেসে একই ফরম্যাট লোড করা যায়। সাইজ সীমা ছাড়ালে shard ফাইলগুলো Cloudflare R2-এর বিনামূল্যের storage-এ সরানো হবে; frontend-এ শুধু ডেটার base URL বদলাতে হবে।
+Schema-তে `schemaVersion` থাকবে, যাতে পরে VPS-এর ডাটাবেসে একই ফরম্যাট লোড করা যায়।
+
+**সাইজ বাজেট ও fallback (spike-এর পর, §16.2):** shard ≤ 2.5 MB raw / 0.8 MB gzip; index ফাইল ≤ 1 MB gzip (বড় বছর ভাগ করে, যেমন `/data/index/2026-1.json`)। Validate ধাপে মোট deploy 800 MB-এর বেশি হলে সতর্কতা, 900 MB-এর বেশি হলে ব্যর্থ। সাইজ সীমা ছাড়ালে, এই ক্রমে:
+1. **প্রথম fallback:** JSON ফাইল আগে থেকে gzip করে রাখা (`.json.gz`), ব্রাউজারে `DecompressionStream` দিয়ে খোলা — এতে সাইটের সাইজ প্রায় ৫ গুণ কমে।
+2. **দ্বিতীয় fallback:** shard ফাইলগুলো Cloudflare R2-এর বিনামূল্যের storage-এ সরানো; frontend-এ শুধু ডেটার base URL বদলাতে হবে।
 
 ## 7. Frontend
 
@@ -274,11 +281,15 @@ Featured Room, Concept Room আর KEV-এ থাকা সব CVE-র room buil
 | Use-after-free | মুক্ত করা মেমরি আবার ব্যবহার (ভিজ্যুয়ালাইজেশন) | CWE-416 | Memory view | 4 |
 | Log analysis (Defender) | Log থেকে আক্রমণের লাইন খোঁজা | সব | FakeTerminal | 2 |
 
-CWE → engine ম্যাপিং একটা আলাদা ফাইলে (`engines/cwe-map.json`) থাকবে, যাতে CWE-র parent-child সম্পর্ক ধরে কভারেজ বাড়ানো যায়। কোন engine আগে বানাব, তা Data Spike-এর সংখ্যা দেখে চূড়ান্ত হবে।
+CWE → engine ম্যাপিং একটা আলাদা ফাইলে (`engines/cwe-map.json`) থাকবে, যাতে CWE-র parent-child সম্পর্ক ধরে কভারেজ বাড়ানো যায়। Engine-এর ক্রম Data Spike-এর পর চূড়ান্ত (§16.1): MVP-তে SQL Injection, XSS, Path Traversal; Phase 2 শুরু হবে **Command Injection** দিয়ে (KEV-এ পরিকল্পিত engine-গুলোর মধ্যে সবচেয়ে বেশি)।
 
 ### 8.3 Engine না থাকলে
 
 CWE নেই বা মিল পাওয়া যায়নি এমন CVE-র room-এ Lab task বদলে “**Analyst Lab**” থাকবে: CVSS vector ভাঙা, advisory পড়ে উত্তর খোঁজা, আর কোন সংস্করণে patch আছে তা বের করা। এতে প্রতিটা room-এই হাতে-কলমে কিছু করার থাকে, আর room-এ সৎভাবে লেখা থাকে যে এই ধরনের simulation এখনও নেই।
+
+**Analyst Lab মূল অভিজ্ঞতা, fallback নয় (§16.7):** Data Spike অনুযায়ী প্রায় ১০টার মধ্যে ৭টা room-এ কোনো engine থাকবে না। তাই Analyst Lab MVP-র মূল কাজ, আর এর মান ও পরীক্ষা একটা engine-এর সমান হবে।
+
+**Engine অনুমান (§16.6):** CVE-তে CWE না থাকলে বিবরণের স্পষ্ট keyword (যেমন "SQL injection", "cross-site scripting", "path traversal") থেকে engine অনুমান করা যায়। তখন room-এ লেখা থাকবে যে দুর্বলতার ধরন বিবরণ থেকে অনুমান করা।
 
 ### 8.4 নিরাপত্তার নিয়ম
 
@@ -299,7 +310,7 @@ Content চার স্তরে সাজানো, যাতে একজন 
 | Level 2: Featured Room | বিখ্যাত CVE-এর পুরো গল্প, timeline, বিশেষ scenario | হাতে লেখা | ৩টা |
 | Level 3: Auto Room | বাকি সব CVE | ডেটা + template থেকে স্বয়ংক্রিয় | সব |
 
-MVP-র প্রথম তিনটা Featured Room-এর প্রস্তাব (Data Spike-এর পর চূড়ান্ত): একটা পরিচিত SQL Injection CVE, একটা XSS CVE আর একটা Path Traversal CVE, যাতে প্রথম ৩টা engine-এর সাথে মিলে যায়। Log4Shell-এর মতো বড় নাম Phase 3-এ, যখন Deserialization engine আসবে।
+MVP-র প্রথম তিনটা Featured Room (Data Spike-এর পর চূড়ান্ত, §16.3): **CVE-2024-6670** (SQL Injection, Progress WhatsUp Gold), **CVE-2020-11023** (XSS, jQuery), **CVE-2021-41773** (Path Traversal, Apache HTTP Server) — প্রথম ৩টা engine-এর সাথে মিলে যায়। Log4Shell-এর মতো বড় নাম Phase 3-এ, যখন Deserialization engine আসবে।
 
 ### 9.2 Room-এর দুই template
 
@@ -445,13 +456,15 @@ Phase 5: VPS · optional, paid · Database and API (SQLite or PostgreSQL, FastAP
 
 আসল ডেটা নামিয়ে এই সংখ্যাগুলো মাপা হবে; এগুলোর উপর নির্ভর করে এই ডকুমেন্টের কয়েকটা সিদ্ধান্ত আপডেট হবে।
 
-- [ ] মোট CVE ও প্রতি বছরের সংখ্যা; REJECTED কতগুলো
-- [ ] ছাঁটাই করা record-এ পুরো ডেটার সাইজ (gzip আগে ও পরে)
-- [ ] কত শতাংশ CVE-র CWE আছে; শীর্ষ ২০ CWE ও প্রথম ৩/৫/১০টা engine কত শতাংশ কভার করে
-- [ ] কত শতাংশ CVE-র CVSS score আছে (CNA বা NVD)
-- [ ] Vendor নামের অগোছালো অবস্থা: অনন্য নাম কত, শীর্ষ ১০০ vendor-এর alias কত
-- [ ] KEV-এ কতগুলো, EPSS কতগুলোর আছে
-- [ ] প্রতিদিন গড়ে কতগুলো record নতুন বা বদলায়
+সম্পন্ন (2026-12-23); ফলাফল `docs/spike-report.md`-এ, সিদ্ধান্ত §16-এ।
+
+- [x] মোট CVE ও প্রতি বছরের সংখ্যা; REJECTED কতগুলো
+- [x] ছাঁটাই করা record-এ পুরো ডেটার সাইজ (gzip আগে ও পরে)
+- [x] কত শতাংশ CVE-র CWE আছে; শীর্ষ ২০ CWE ও প্রথম ৩/৫/১০টা engine কত শতাংশ কভার করে
+- [x] কত শতাংশ CVE-র CVSS score আছে (CNA বা ADP; CVE List-এ NVD score নেই)
+- [x] Vendor নামের অগোছালো অবস্থা: অনন্য নাম কত, শীর্ষ ১০০ vendor-এর alias কত
+- [x] KEV-এ কতগুলো, EPSS কতগুলোর আছে
+- [x] প্রতিদিন গড়ে কতগুলো record নতুন বা বদলায়
 
 ### খোলা প্রশ্ন
 
@@ -501,3 +514,31 @@ Claude Code raised these points in its first session. These are the owner's deci
 6. **`engines/cwe-map.json` (T06):** this is hand-maintained source, committed to git, owned by the engines track. The pipeline only reads it (and may use CWE parent relations as a fallback at build time). The pipeline never writes into `engines/`.
 7. **Spike (T01):** also check the GitHub Pages deploy artifact size limit and build time, not only the 1 GB published-site limit.
 8. **Copyright line:** "CVEpiC contributors" is fine for now.
+
+## 16. Decisions from the data spike review (2026-12-23)
+
+The owner reviewed `docs/spike-report.md` (data of 2026-12-23). Key numbers: 452,778 CVE records;
+trimmed data 550 MB raw / 107 MB gzip; 43.8% of published CVEs have no CWE; the three MVP engines
+cover 13.2% of published CVEs (31.6% for all nine planned engines).
+
+1. **Engine order:** MVP = SQL Injection, XSS, Path Traversal. Phase 2 starts with **Command Injection**
+   (the largest exploited class among the planned engines in KEV), then the rest of Phase 2.
+2. **Hosting:** GitHub Pages for the MVP.
+   - Size budgets (T06): shard ≤ 2.5 MB raw / 0.8 MB gzip; index file ≤ 1 MB gzip, so large years are
+     split into parts (e.g. `/data/index/2026-1.json`), loaded newest first.
+   - Validation (T07): warn when the total deploy is over 800 MB; fail over 900 MB.
+   - When the size limit is reached, fall back **in this order**:
+     1. Pre-gzipped JSON files (`.json.gz`), decompressed in the browser with `DecompressionStream`.
+        GitHub Pages counts files at stored size, so this cuts the data's share of the 1 GB limit by about 5×.
+     2. Move the shard files to Cloudflare R2 (free tier); the site only changes `DATA_BASE_URL`.
+3. **Featured Rooms (MVP):** CVE-2024-6670 (SQL Injection, Progress WhatsUp Gold),
+   CVE-2020-11023 (XSS, jQuery), CVE-2021-41773 (Path Traversal, Apache HTTP Server).
+4. **Exploit references:** the pipeline (T05) drops every reference tagged `exploit` and every link to a
+   known exploit/PoC hosting site, using a small, tested denylist. The site never shows them.
+5. **CVSS:** no NVD as a fifth source for now. Show the CNA score, else the ADP score, else "Not scored".
+6. **Inferred engine:** a CVE with no usable CWE may get an engine inferred from clear keywords in its
+   description (e.g. "SQL injection", "cross-site scripting", "path traversal"). Each record stores
+   `engineSource` = `"cwe"` | `"cwe-parent"` | `"inferred"` (null when there is no engine). A room whose
+   type was inferred says so. False positives are tested; coverage before and after is reported in T06.
+7. **Analyst Lab is core MVP work,** not a fallback: it is the main experience for about 7 in 10 rooms,
+   so its ticket (T19) has acceptance criteria as strong as an engine ticket's.
