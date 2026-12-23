@@ -129,6 +129,8 @@ Status: TODO · Depends on: T03, T04
   them in the index with state shown.
 - CVSS selection (DESIGN §16.5): CNA score, else ADP score, else `cvss: null` (the site shows
   "Not scored"); record `source` = `"cna"` | `"adp"`. No NVD.
+- **CWE sources (DESIGN §16.8):** take the CNA's CWE IDs; if the CNA gives none, take the ADP (CISA)
+  CWE IDs. Set `cweSource` = `"cna"` | `"adp"`, or null when no CWE is found.
 - Strip all HTML/markup from text fields; collapse whitespace; cap description length for the index only.
 - **Exploit references (DESIGN §16.4):** drop every reference tagged `exploit`, and every link whose
   host is on a small denylist of known exploit/PoC hosting sites (e.g. exploit-db.com,
@@ -144,6 +146,9 @@ Status: TODO · Depends on: T03, T04
 - [ ] Test: a reference tagged `exploit` and a link to a denylisted host are both dropped;
       an official advisory link on a similar-looking host is kept (no false positive)
 - [ ] Test: a record with no CNA or ADP score gets `cvss: null`; ADP-only gets `source: "adp"`
+- [ ] Test: CNA CWEs win over ADP CWEs (`cweSource: "cna"`); CVE-2023-34362 (no CNA CWE, CISA
+      gives CWE-89) gets `cwe: ["CWE-89"]`, `cweSource: "adp"`; a record with neither gets
+      `cwe: []`, `cweSource: null`
 
 ---
 
@@ -153,6 +158,8 @@ Status: TODO · Depends on: T05
 **Build**
 - `engines/cwe-map.json`: CWE ID → engine name, using CWE parents (from T04) as fallback.
   The file is hand-maintained and committed; the pipeline only reads it (DESIGN §15.6).
+- Mapping order: the record's `cwe` list (CNA first, else ADP, as chosen in T05; DESIGN §16.8)
+  → `engineSource: "cwe"`; else a CWE parent → `"cwe-parent"`; else keyword inference → `"inferred"`.
 - **Engine inference (DESIGN §16.6):** if no CWE or CWE parent maps to an engine, infer one from
   clear keywords in the description ("SQL injection", "cross-site scripting"/"XSS",
   "path traversal"/"directory traversal"). Every record gets
@@ -173,8 +180,8 @@ Status: TODO · Depends on: T05
       "fixes a previous XSS issue in another component", a product name containing "xss", and a
       description naming two classes. None of these may infer an engine.
 - [ ] A CWE match always wins over inference; `engineSource` is correct in every fixture
-- [ ] Log entry reports engine coverage on the real data before and after inference
-      (share of published CVEs with an engine, per engine and in total)
+- [ ] Log entry reports engine coverage on the real data in three steps: **CNA CWEs only**,
+      **+ ADP CWEs**, **+ inferred** (share of published CVEs with an engine, per engine and in total)
 
 ---
 

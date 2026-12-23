@@ -31,6 +31,7 @@ VALID = {
         "source": "adp",
     },
     "cwe": ["CWE-22"],
+    "cweSource": "cna",
     "affected": [
         {"vendor": "apache software foundation", "product": "apache http server",
          "versions": "2.4.49"}
@@ -53,6 +54,7 @@ VALID_REJECTED = {
     "state": "REJECTED",
     "cvss": None,
     "cwe": [],
+    "cweSource": None,
     "affected": [],
     "kev": None,
     "epss": None,
@@ -73,6 +75,12 @@ def test_hand_written_published_record_is_valid(validator):
 
 def test_rejected_record_with_nulls_is_valid(validator):
     assert list(validator.iter_errors(VALID_REJECTED)) == []
+
+
+def test_record_with_adp_cwe_is_valid(validator):
+    rec = copy.deepcopy(VALID)
+    rec["cweSource"] = "adp"
+    assert list(validator.iter_errors(rec)) == []
 
 
 def test_record_without_score_is_valid(validator):
@@ -111,6 +119,10 @@ INVALID = {
     "bad state": _mutate(["state"], "RESERVED"),
     "bad date": _mutate(["published"], "05/10/2021"),
     "epss above 1": _mutate(["epss", "score"], 1.5),
+    "unknown cweSource (nvd)": _mutate(["cweSource"], "nvd"),
+    "cwe list without cweSource": _mutate(["cweSource"], None),
+    "cweSource with empty cwe list": _mutate(["cwe"], []),
+    "missing cweSource": _mutate(["cweSource"], _DELETE),
 }
 
 

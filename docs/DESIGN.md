@@ -126,7 +126,7 @@ Python-এ লেখা একটা pipeline প্রতিদিন GitHub Ac
 1. **Fetch** — শুধু নতুন বা বদলানো CVE আনা; আগের অবস্থা GitHub Actions cache-এ রাখা
 2. **Normalize** — সব উৎস মিলিয়ে এক record; CNA-র CVSS আগে, না থাকলে ADP-র; দুটোই না থাকলে "Not scored" (NVD পঞ্চম উৎস হিসেবে আপাতত নয় — §16.5)
 3. **Clean** — vendor নামের alias তালিকা দিয়ে একই নাম করা (যেমন “microsoft corp” → “microsoft”); HTML সরিয়ে শুধু লেখা রাখা; `exploit` tag-যুক্ত reference আর পরিচিত exploit/PoC সাইটের লিংক বাদ (§16.4)
-4. **Map** — CWE থেকে simulation engine, না পেলে CWE parent, না পেলে বিবরণের স্পষ্ট keyword থেকে অনুমান (`engineSource`: `cwe` / `cwe-parent` / `inferred`, §16.6); কিছুই না মিললে `engine: null`
+4. **Map** — CWE (আগে CNA-র, CNA না দিলে ADP/CISA-র; `cweSource`, §16.8) থেকে simulation engine, না পেলে CWE parent, না পেলে বিবরণের স্পষ্ট keyword থেকে অনুমান (`engineSource`: `cwe` / `cwe-parent` / `inferred`, §16.6); কিছুই না মিললে `engine: null`
 5. **Generate** — shard ফাইল, সার্চ index, তালিকা, trend-এর হিসাব
 6. **Validate** — schema পরীক্ষা, CVE সংখ্যা হঠাৎ কমে গেলে deploy বন্ধ
 7. **Deploy** — Astro build করে GitHub Pages-এ; তৈরি ডেটা repo-তে commit হবে না
@@ -143,6 +143,7 @@ Python-এ লেখা একটা pipeline প্রতিদিন GitHub Ac
   "state": "PUBLISHED",
   "cvss": {"score": 10.0, "severity": "CRITICAL", "vector": "CVSS:3.1/AV:N/...", "source": "cna"},
   "cwe": ["CWE-502", "CWE-917"],
+  "cweSource": "cna",
   "affected": [{"vendor": "apache", "product": "log4j", "versions": "2.0-beta9 to 2.14.1"}],
   "kev": {"added": "2021-12-10", "due": "2021-12-24"},
   "epss": {"score": 0.97, "percentile": 0.99},
@@ -153,7 +154,7 @@ Python-এ লেখা একটা pipeline প্রতিদিন GitHub Ac
 }
 ```
 
-`cvss.source` হলো `"cna"` বা `"adp"`; কোনো score না থাকলে `cvss` = `null` (সাইটে "Not scored")। `engineSource` হলো `"cwe"`, `"cwe-parent"` বা `"inferred"`; `engine` null হলে এটাও null (§16.5, §16.6)।
+`cvss.source` হলো `"cna"` বা `"adp"`; কোনো score না থাকলে `cvss` = `null` (সাইটে "Not scored")। `engineSource` হলো `"cwe"`, `"cwe-parent"` বা `"inferred"`; `engine` null হলে এটাও null (§16.5, §16.6)। `cwe` আসে CNA থেকে; CNA কোনো CWE না দিলে ADP (CISA) থেকে। `cweSource` হলো `"cna"` বা `"adp"`; `cwe` খালি হলে null (§16.8)।
 
 **ফাইলের বিন্যাস**
 
@@ -542,3 +543,11 @@ cover 13.2% of published CVEs (31.6% for all nine planned engines).
    type was inferred says so. False positives are tested; coverage before and after is reported in T06.
 7. **Analyst Lab is core MVP work,** not a fallback: it is the main experience for about 7 in 10 rooms,
    so its ticket (T19) has acceptance criteria as strong as an engine ticket's.
+8. **CWE sources** (decided after T02): use the CNA's CWEs first; if the CNA gives none, use the ADP
+   (CISA) CWEs. Each record stores `cweSource` = `"cna"` | `"adp"` (null when `cwe` is empty).
+   The engine is then chosen from those CWEs, else a CWE parent, else keyword inference (§16.6).
+   Added to `schemaVersion` 1 in place, because nothing had shipped yet.
+   The spike counted coverage from CNA CWEs only; T06 reports coverage in three steps
+   (CNA only, + ADP, + inferred).
+9. **MOVEit (CVE-2023-34362)** is a Featured Room candidate for **Phase 2**. Its CNA record has no
+   CWE, but CISA's ADP container gives CWE-89, so it now maps to the SQL Injection engine.

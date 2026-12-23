@@ -10,6 +10,7 @@ State = Literal["PUBLISHED", "REJECTED"]
 Severity = Literal["NONE", "LOW", "MEDIUM", "HIGH", "CRITICAL"]
 CvssSource = Literal["cna", "adp"]
 EngineSource = Literal["cwe", "cwe-parent", "inferred"]
+CweSource = Literal["cna", "adp"]
 
 
 class Cvss(TypedDict):
@@ -44,7 +45,8 @@ class CveRecord(TypedDict):
     updated: str
     state: State
     cvss: Cvss | None  # None → the site shows "Not scored"
-    cwe: list[str]
+    cwe: list[str]  # the CNA's CWEs; if the CNA gives none, the ADP (CISA) CWEs
+    cweSource: CweSource | None  # None exactly when cwe is empty
     affected: list[Affected]
     kev: Kev | None
     epss: Epss | None

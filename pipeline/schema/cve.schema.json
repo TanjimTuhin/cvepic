@@ -7,7 +7,7 @@
   "additionalProperties": false,
   "required": [
     "schemaVersion", "id", "title", "description", "published", "updated", "state",
-    "cvss", "cwe", "affected", "kev", "epss", "engine", "engineSource", "featured", "references"
+    "cvss", "cwe", "cweSource", "affected", "kev", "epss", "engine", "engineSource", "featured", "references"
   ],
   "properties": {
     "schemaVersion": { "const": 1 },
@@ -23,6 +23,7 @@
       "uniqueItems": true,
       "items": { "type": "string", "pattern": "^CWE-[0-9]+$" }
     },
+    "cweSource": { "enum": [null, "cna", "adp"] },
     "affected": { "type": "array", "items": { "$ref": "#/$defs/affected" } },
     "kev": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/kev" }] },
     "epss": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/epss" }] },
@@ -42,6 +43,12 @@
       "if": { "properties": { "engine": { "type": "null" } } },
       "then": { "properties": { "engineSource": { "type": "null" } } },
       "else": { "properties": { "engineSource": { "type": "string" } } }
+    },
+    {
+      "description": "cweSource is null exactly when the cwe list is empty",
+      "if": { "properties": { "cwe": { "maxItems": 0 } } },
+      "then": { "properties": { "cweSource": { "type": "null" } } },
+      "else": { "properties": { "cweSource": { "type": "string" } } }
     },
     {
       "description": "a PUBLISHED record has a publish date",
