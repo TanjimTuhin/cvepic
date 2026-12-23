@@ -13,7 +13,7 @@ How to use this file:
 ## Phase 0 — Setup and Data Spike
 
 ### T00 — Repository bootstrap
-Status: WAITING FOR HUMAN (push to GitHub to confirm CI is green) · Depends on: nothing
+Status: DONE · Depends on: nothing
 
 **Goal:** an empty but well-shaped repository that CI can run on.
 
@@ -30,7 +30,7 @@ Status: WAITING FOR HUMAN (push to GitHub to confirm CI is green) · Depends on:
 
 **Acceptance criteria**
 - [x] Layout matches `CLAUDE.md`
-- [ ] CI workflow runs green on a pushed branch
+- [x] CI workflow runs green on a pushed branch
 - [x] No action is referenced by tag only
 
 ---
@@ -432,4 +432,4 @@ Email notification on failure is GitHub's default; document it in README.
 ## Log
 <!-- Claude Code adds 2–4 lines per finished ticket here: date, ticket, what was built, what was left out. -->
 - 2026-12-23 · T00 · Repo bootstrap: folder layout with placeholder READMEs, root README (attribution + trademark), MIT + CC BY 4.0 licences, .gitignore, .editorconfig, pyproject.toml (ruff + pytest), ci.yml (actions pinned to SHAs, `contents: read`). Tests check layout and workflow pinning/permissions.
-  Left out: CI not yet run on GitHub (no remote); `site/package.json` is a placeholder test script until T08. Copyright holder set to "CVEpiC contributors" (owner can change). `docs/DESIGN.md` still missing — blocks T01. PLAN/HOW-TO moved into `docs/`.
+  CI ran green on GitHub (commit d30b4ae, both jobs). `site/package.json` is a placeholder test script until T08. Copyright holder set to "CVEpiC contributors" (owner can change). PLAN/HOW-TO/DESIGN moved into `docs/`; rebased onto GitHub's auto "Initial commit".
