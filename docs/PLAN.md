@@ -77,7 +77,7 @@ CVE List V5 baseline, CISA KEV JSON, EPSS CSV and the MITRE CWE list, and writes
 ### Data pipeline
 
 ### T02 — Pipeline skeleton and record schema
-Status: TODO · Depends on: T01
+Status: DONE · Depends on: T01
 
 **Goal:** the data contract everything else builds on.
 
@@ -90,8 +90,8 @@ Status: TODO · Depends on: T01
   no CVSS, CVSS from CNA, HTML in description, REJECTED record, very long description, KEV entry.
 
 **Acceptance criteria**
-- [ ] A schema test validates a hand-written valid record and rejects 5 invalid ones
-- [ ] `python -m pipeline.run --sample all` runs end to end (steps may be stubs)
+- [x] A schema test validates a hand-written valid record and rejects 5 invalid ones
+- [x] `python -m pipeline.run --sample all` runs end to end (steps may be stubs)
 
 ---
 
@@ -500,3 +500,5 @@ Email notification on failure is GitHub's default; document it in README.
 - 2026-12-23 · T01 · Data spike: `spike/spike.py` (stdlib only) measured the 2026-12-23 CVE List V5 baseline, KEV 2026.12.22, EPSS 2026-12-23 and CWE v5.1, and wrote `docs/spike-report.md` (sections 1–8 generated, 9–10 by hand). No downloaded data committed; the downloads (~1.5 GB) stayed outside the repo.
   Key results: 452,778 records; data 550 MB raw (55% of the Pages limit); MVP engines cover 13.2%; 44% of CVEs have no CWE. Not measured: real Pages deploy time. Found for T05: CVE references include `exploit`-tagged links that must be filtered.
 - 2026-12-23 · T01 · Owner approved (DESIGN §16): engine order (MVP SQLi/XSS/Traversal; Phase 2 starts with Command Injection), Pages hosting with size budgets (pre-gzip + `DecompressionStream`, then R2), Featured CVEs, no NVD. Updated tickets: T05 (exploit-reference denylist, "Not scored"), T06 (budgets, inferred engines + `engineSource`), T07 (800/900 MB), T13 (labels), T19 (Analyst Lab rewritten as core work), T22 (CVEs). T01 DONE.
+- 2026-12-23 · T02 · `pipeline/schema/cve.schema.json` (schemaVersion 1, DESIGN §6 + `engineSource`, nullable cvss/kev/epss, https-only references, strict fields), matching `pipeline/models.py` (sync tested), `pipeline/run.py` (fetch/build/all, `--sample`; build is a stub). 13 real CVE JSON 5 fixtures with a manifest whose feature claims are tested (15 invalid-record cases in the schema test).
+  Left out: KEV membership of fixtures is only declared (6 tests skip until the T04 KEV fixture). Noted: spike report §10 labels CVE-2021-41773 and CVE-2019-5418 scores "CNA" but both are ADP-only.

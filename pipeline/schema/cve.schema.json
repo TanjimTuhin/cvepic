@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cvepic.invalid/schema/cve.schema.json",
+  "title": "CVEpiC CVE record",
+  "description": "One CVE as served by the static site (DESIGN §6, §16). All text is plain text; HTML is stripped in the pipeline.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion", "id", "title", "description", "published", "updated", "state",
+    "cvss", "cwe", "affected", "kev", "epss", "engine", "engineSource", "featured", "references"
+  ],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "id": { "type": "string", "pattern": "^CVE-[0-9]{4}-[0-9]{4,}$" },
+    "title": { "type": "string" },
+    "description": { "type": "string" },
+    "published": { "$ref": "#/$defs/dateOrEmpty" },
+    "updated": { "$ref": "#/$defs/dateOrEmpty" },
+    "state": { "enum": ["PUBLISHED", "REJECTED"] },
+    "cvss": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/cvss" }] },
+    "cwe": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^CWE-[0-9]+$" }
+    },
+    "affected": { "type": "array", "items": { "$ref": "#/$defs/affected" } },
+    "kev": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/kev" }] },
+    "epss": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/epss" }] },
+    "engine": {
+      "anyOf": [{ "type": "null" }, { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" }]
+    },
+    "engineSource": { "enum": [null, "cwe", "cwe-parent", "inferred"] },
+    "featured": { "type": "boolean" },
+    "references": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^https://[^\\s]+$" }
+    }
+  },
+  "allOf": [
+    {
+      "description": "engine and engineSource are both null or both set",
+      "if": { "properties": { "engine": { "type": "null" } } },
+      "then": { "properties": { "engineSource": { "type": "null" } } },
+      "else": { "properties": { "engineSource": { "type": "string" } } }
+    },
+    {
+      "description": "a PUBLISHED record has a publish date",
+      "if": { "properties": { "state": { "const": "PUBLISHED" } } },
+      "then": { "properties": { "published": { "minLength": 10 } } }
+    }
+  ],
+  "$defs": {
+    "date": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+    "dateOrEmpty": { "type": "string", "pattern": "^([0-9]{4}-[0-9]{2}-[0-9]{2})?$" },
+    "cvss": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["score", "severity", "vector", "source"],
+      "properties": {
+        "score": { "type": "number", "minimum": 0, "maximum": 10 },
+        "severity": { "enum": ["NONE", "LOW", "MEDIUM", "HIGH", "CRITICAL"] },
+        "vector": { "type": ["string", "null"] },
+        "source": { "enum": ["cna", "adp"] }
+      }
+    },
+    "affected": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["vendor", "product", "versions"],
+      "properties": {
+        "vendor": { "type": "string" },
+        "product": { "type": "string" },
+        "versions": { "type": "string" }
+      }
+    },
+    "kev": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["added", "due"],
+      "properties": {
+        "added": { "$ref": "#/$defs/date" },
+        "due": { "$ref": "#/$defs/date" }
+      }
+    },
+    "epss": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["score", "percentile"],
+      "properties": {
+        "score": { "type": "number", "minimum": 0, "maximum": 1 },
+        "percentile": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    }
+  }
+}
