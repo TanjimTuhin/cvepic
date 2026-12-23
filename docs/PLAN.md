@@ -1,0 +1,435 @@
+# PLAN.md — CVEpiC build tickets
+
+How to use this file:
+
+- Claude Code does **one ticket per session**, in order, unless a ticket says it can run in parallel.
+- Each ticket has: Goal, Depends on, Build, Do not, Acceptance criteria, and sometimes Human check.
+- Status values: `TODO`, `IN PROGRESS`, `DONE`, `BLOCKED`, `WAITING FOR HUMAN`.
+- `GATE` tickets stop the project until the owner approves.
+- Phases 2 to 5 are listed at the end in outline. They get detailed tickets after the MVP ships.
+
+---
+
+## Phase 0 — Setup and Data Spike
+
+### T00 — Repository bootstrap
+Status: WAITING FOR HUMAN (push to GitHub to confirm CI is green) · Depends on: nothing
+
+**Goal:** an empty but well-shaped repository that CI can run on.
+
+**Build**
+- Folder layout from `CLAUDE.md` with placeholder `README.md` in each folder.
+- Root `README.md`: one-paragraph description, how to run, data attribution.
+- `LICENSE` (MIT, for code) and `content/LICENSE` (CC BY 4.0, for content).
+- `.gitignore` (Python, Node, `/data`, `/site/dist`, `.env`).
+- `.github/workflows/ci.yml`: runs on pull requests and pushes to `main`; jobs for
+  `pytest` and `npm test` that pass on an empty project. Actions pinned to SHAs, `permissions: contents: read`.
+- `.editorconfig`, Python `pyproject.toml` (ruff + pytest config).
+
+**Do not:** create the Astro app yet (T08), or any pipeline code (T02).
+
+**Acceptance criteria**
+- [x] Layout matches `CLAUDE.md`
+- [ ] CI workflow runs green on a pushed branch
+- [x] No action is referenced by tag only
+
+---
+
+### T01 — Data Spike (throwaway) · HUMAN REVIEW · GATE
+Status: TODO · Depends on: T00
+
+**Goal:** measure the real data so later decisions rest on numbers, not guesses.
+
+**Build** a throwaway script in `spike/` (it will be deleted later) that downloads the latest
+CVE List V5 baseline, CISA KEV JSON, EPSS CSV and the MITRE CWE list, and writes
+`docs/spike-report.md` with tables for:
+
+1. Total CVE records; count by year; count by state (PUBLISHED / REJECTED).
+2. Raw size, and estimated size of a trimmed record (fields from DESIGN §6), before and after gzip,
+   for all CVEs. Compare to a 1 GB static-site limit.
+3. Share of CVEs with at least one CWE; share with "noinfo/Other" style CWE; top 25 CWEs with counts.
+4. Coverage if we build engines for: (a) CWE-89, 79, 22; (b) plus 78/77, 287/639/862;
+   (c) plus 918, 502/917, 787/120/125, 416. Use direct CWE matches only, then also via CWE parents.
+5. Share of CVEs with a CVSS score, split by source (CNA vs other).
+6. Vendor names: number of distinct raw vendor strings; top 100 vendors; examples of the same
+   vendor written several ways.
+7. KEV count, KEV CVEs per CWE, EPSS coverage.
+8. Average number of new or changed records per day over the last 30 days (from release deltas or `dateUpdated`).
+9. A recommended engine order and a hosting verdict (GitHub Pages enough or not), with reasons.
+10. A shortlist: 2 well-documented KEV CVEs each for SQL Injection, XSS and Path Traversal
+    (candidates for Featured Rooms), with links to the official advisories.
+
+**Do not:** write production code, add tests, or commit downloaded data.
+
+**Acceptance criteria**
+- [ ] `docs/spike-report.md` contains all 10 sections with numbers and the date of the data
+- [ ] The script is under `spike/` and documented in two lines at the top
+
+**Human check (owner)**
+- [ ] Read the report. Approve or change: engine order, hosting, Featured Room CVEs.
+- [ ] Update `docs/DESIGN.md` where the numbers change a decision, then set T01 to DONE.
+
+---
+
+## Phase 1 — MVP
+
+### Data pipeline
+
+### T02 — Pipeline skeleton and record schema
+Status: TODO · Depends on: T01
+
+**Goal:** the data contract everything else builds on.
+
+**Build**
+- `pipeline/schema/cve.schema.json` (JSON Schema) for the record in DESIGN §6, with `schemaVersion: 1`.
+- `pipeline/models.py` (dataclasses or TypedDict) matching the schema.
+- `pipeline/run.py` with subcommands `fetch`, `build`, `all`, and a `--sample` flag that uses
+  `pipeline/tests/fixtures/` instead of the network.
+- 10–15 real CVE JSON 5 records copied into fixtures, chosen to include: no CWE, several CWEs,
+  no CVSS, CVSS from CNA, HTML in description, REJECTED record, very long description, KEV entry.
+
+**Acceptance criteria**
+- [ ] A schema test validates a hand-written valid record and rejects 5 invalid ones
+- [ ] `python -m pipeline.run --sample all` runs end to end (steps may be stubs)
+
+---
+
+### T03 — Fetch CVE List V5 with incremental updates
+Status: TODO · Depends on: T02
+
+**Build**
+- Download the daily baseline zip on first run; afterwards apply hourly/daily delta zips.
+- Keep a small state file (last processed release) that CI will store in Actions cache.
+- Retry with backoff; fail loudly on a corrupt zip.
+
+**Acceptance criteria**
+- [ ] Unit tests with recorded small zip fixtures (no network in tests)
+- [ ] Running twice with no new release downloads nothing the second time
+
+---
+
+### T04 — Fetch KEV, EPSS and CWE
+Status: TODO · Depends on: T02 · Can run in parallel with T03
+
+**Build** fetchers for CISA KEV (JSON), FIRST EPSS (daily CSV, gzip), MITRE CWE list (with
+parent relations). Each returns a dict keyed by CVE ID or CWE ID.
+
+**Acceptance criteria**
+- [ ] Parsers tested against fixture files
+- [ ] Missing or failed source = clear error, not silent empty data
+
+---
+
+### T05 — Normalize and clean
+Status: TODO · Depends on: T03, T04
+
+**Build**
+- Merge sources into one record per CVE (DESIGN §6). Skip REJECTED records from rooms but keep
+  them in the index with state shown.
+- CVSS selection rule from `CLAUDE.md`; record `source`.
+- Strip all HTML/markup from text fields; collapse whitespace; cap description length for the index only.
+- `pipeline/vendor_aliases.yaml` seeded from the spike report; lowercase, trimmed vendor/product names.
+- Title: use the CNA title if present, else the first sentence of the description (max 120 chars).
+
+**Acceptance criteria**
+- [ ] Every fixture produces a record that passes the schema
+- [ ] Test: HTML/script in a description comes out as plain text
+- [ ] Test: two vendor spellings in fixtures map to one vendor
+
+---
+
+### T06 — CWE→engine map and file generation
+Status: TODO · Depends on: T05
+
+**Build**
+- `engines/cwe-map.json`: CWE ID → engine name, using CWE parents (from T04) as fallback.
+- Generate the static files in DESIGN §6: shards `/data/cve/{year}/{bucket}.json` (~1000 IDs each),
+  `/data/index/{year}.json`, `/data/vendor/{vendor}.json`, `/data/lists/{kev,recent,featured}.json`,
+  `/data/stats/trends.json`, `/data/meta.json`.
+- A pure function `shardPath(cveId)` written in Python AND mirrored later in TypeScript (T09);
+  put 20 test cases in a shared JSON file both test suites read.
+
+**Acceptance criteria**
+- [ ] Sample build output under `build/data/` matches a golden snapshot
+- [ ] Each shard and index file under a size budget set from the spike report
+
+---
+
+### T07 — Validate step and daily data workflow
+Status: TODO · Depends on: T06
+
+**Build**
+- `validate`: every output file passes its schema; total CVE count not lower than yesterday's
+  minus 0.5%; `meta.json` date is today. Any failure exits non-zero.
+- `.github/workflows/daily-data.yml`: scheduled daily (and manual trigger), restores cache,
+  runs `pipeline.run all`, uploads `build/data` as an artifact. Deploy comes in T25.
+
+**Acceptance criteria**
+- [ ] Workflow runs green from a manual trigger on the real data
+- [ ] A deliberately broken file makes validation fail (test)
+
+---
+
+### Site foundation
+
+### T08 — Astro site scaffold and design system
+Status: TODO · Depends on: T00 · Can run in parallel with T02–T07
+
+**Build**
+- Astro (static output) + Preact + Tailwind + TypeScript in `site/`.
+- Design tokens (DESIGN §7.3): dark default + light toggle (saved in localStorage), severity colours
+  that pass WCAG AA on both themes, self-hosted Inter + JetBrains Mono.
+- `content/i18n/en.json` + a tiny `t('key')` helper; no hard-coded UI strings.
+- Base layout: Navbar (logo, Explore, Paths, Trends, search slot, progress slot), Footer with
+  data attribution and "last updated" slot, skip-to-content link.
+- CSP and security headers via meta tag where possible; document what GitHub Pages cannot set.
+- Vitest + Testing Library set up.
+
+**Do not:** build real pages yet; a placeholder Home is enough.
+
+**Acceptance criteria**
+- [ ] `npm run build` produces a static site; Lighthouse accessibility ≥ 95 on the placeholder
+- [ ] Theme toggle works and is keyboard accessible (test)
+- [ ] ESLint forbids `innerHTML`/`dangerouslySetInnerHTML`/`eval` (rule test)
+
+---
+
+### T09 — Data client library
+Status: TODO · Depends on: T06, T08
+
+**Build** `site/src/lib/data.ts`: `shardPath`, `getCve(id)`, `getIndex(year)`, `getList(name)`,
+`getMeta()`; in-memory cache; typed results generated from the JSON Schema; configurable
+`DATA_BASE_URL` (so data can later move to Cloudflare R2). Uses the shared test-case file from T06.
+
+**Acceptance criteria**
+- [ ] Shared `shardPath` cases pass in TypeScript too
+- [ ] Unknown or malformed CVE ID returns a typed "not found", never throws to the UI
+
+---
+
+### T10 — Core components
+Status: TODO · Depends on: T08
+
+**Build** SeverityBadge, KevBadge, EpssMeter, RoomTypeLabel (Auto / Featured), CveCard,
+ProgressBar, TaskList, TaskPanel (accordion), Facts panel, GlossaryTerm (hover/focus tooltip).
+A simple `/dev/components` page showing all of them (excluded from production build).
+
+**Acceptance criteria**
+- [ ] Each component has a test; colour is never the only signal (text label present)
+- [ ] All interactive parts work with keyboard only
+
+---
+
+### T11 — Home page
+Status: TODO · Depends on: T09, T10
+
+**Build** DESIGN §7.1 Home: big search box (goes to Explore with query), stats from `meta.json`,
+Featured rooms row, "recently exploited" row from `kev.json`, learning paths row (Beginner only for now).
+
+**Acceptance criteria**
+- [ ] Works with sample data; loads under 200 KB JS
+- [ ] Empty/failed data shows a friendly message, not a blank page
+
+---
+
+### T12 — Explore page: search and filters
+Status: TODO · Depends on: T09, T10
+
+**Build** `/explore`: exact CVE ID jump; keyword search with MiniSearch over the year indexes
+(load newest years first, more on demand); filters: year, severity, CWE/engine, vendor, KEV, "has simulation";
+URL query reflects state (shareable); pagination.
+
+**Acceptance criteria**
+- [ ] Typing a full CVE ID goes straight to its room
+- [ ] Filter combinations tested; back button restores state
+
+---
+
+### T13 — Room page (Auto Room)
+Status: TODO · Depends on: T09, T10
+
+**Build** `/room/[id]`: header with badges; TaskList left, TaskPanel centre, Facts right
+(stacked on mobile); Auto Room template tasks from DESIGN §9.2; lab task shows a placeholder until
+engines exist; ethics notice; official references.
+Static pre-render at build time for Featured rooms and all KEV CVEs; other IDs use one client-rendered page.
+
+**Acceptance criteria**
+- [ ] A KEV CVE room is present as static HTML in the build (SEO)
+- [ ] Any other valid ID renders client-side; invalid ID shows a "not found" room
+- [ ] CVE description is rendered as text (test with a fixture containing `<script>`)
+
+---
+
+### T14 — Questions, answers and progress
+Status: TODO · Depends on: T13
+
+**Build**
+- QuestionBox types: short text, multiple choice, flag. (Spot-the-bug and ordering come in Phase 2.)
+- Answers stored as `sha256(salt + normalise(answer))`; normalise = trim, lowercase, collapse spaces.
+- Auto Room questions only from reliable fields: CWE ID, a CVSS vector part meaning, KEV yes/no, CVE year.
+- Hint button; points per room difficulty minus hint cost.
+- Progress in IndexedDB; `/me` page with completed rooms and Export/Import JSON.
+
+**Acceptance criteria**
+- [ ] Correct/incorrect feedback tested; answers never appear in plain text in the built JS
+- [ ] Progress survives reload; import of a malformed file is rejected safely
+
+---
+
+### Simulation engines
+
+### T15 — Engine core
+Status: TODO · Depends on: T10
+
+**Build** in `engines/core/`: scenario JSON schema (DESIGN §8.1), state machine runner, named
+matcher registry (no regex or code inside scenarios), flag reveal, **Fixed mode** toggle;
+`FakeBrowser` and `FakeTerminal` UI components (pure simulation, text rendering only);
+ESLint rule banning `fetch`, `XMLHttpRequest`, `WebSocket`, `eval`, `Function`, `document.cookie` in `engines/`.
+
+**Acceptance criteria**
+- [ ] A toy scenario test reaches every state, reveals the flag, and fails in Fixed mode
+- [ ] The ESLint ban is tested
+
+---
+
+### T16 — SQL Injection engine
+Status: TODO · Depends on: T15
+
+**Build** engine + default scenario: fictional login form and search box; matchers for
+"quote breaks the query", "always-true condition", "comment truncation"; shows the simulated query
+text so the learner sees what changed; Fixed mode shows a parameterised query.
+All content is about the fictional app only.
+
+**Acceptance criteria**
+- [ ] Scenario tests for each state; Fixed mode blocks every path
+- [ ] Room for a CVE mapped to CWE-89 shows this lab
+
+### T17 — XSS engine
+Status: TODO · Depends on: T15 · Can run in parallel with T16
+
+**Build** fictional comment box / search page. The learner's input is **never** rendered as real HTML:
+the engine detects patterns and shows a simulated result (e.g. a fake pop-up drawn by the component).
+Fixed mode shows output encoding.
+
+**Acceptance criteria**
+- [ ] Test proves no learner input reaches the DOM as HTML
+- [ ] Reflected and stored variants covered
+
+### T18 — Path Traversal engine
+Status: TODO · Depends on: T15 · Can run in parallel with T16
+
+**Build** fictional file-download page + fake file system in memory; `../` style matchers;
+FakeTerminal shows the resolved path; Fixed mode shows path normalisation and an allow-list.
+
+**Acceptance criteria**
+- [ ] Scenario tests; fake file system contains only invented files
+
+### T19 — Analyst Lab fallback
+Status: TODO · Depends on: T14
+
+**Build** lab used when a CVE has no engine: break down the CVSS vector, find answers in the
+official description/advisory, identify the weakness type. Room says clearly that no simulation exists yet.
+
+**Acceptance criteria**
+- [ ] Rooms with `engine: null` show Analyst Lab; tested with fixtures
+
+---
+
+### Content
+
+### T20 — Content system
+Status: TODO · Depends on: T13
+
+**Build** Markdown room format with frontmatter (tasks, questions with hashed answers, difficulty,
+sources, scenario reference); `content/templates/` for Featured and Concept rooms;
+`npm run content:check` that validates frontmatter, broken links, every question has an answer,
+every Featured room cites sources; `docs/writing-guide.md` and the review checklist from DESIGN §9.6.
+A tiny CLI `npm run content:hash "answer"` for authors.
+
+**Acceptance criteria**
+- [ ] A broken sample room fails `content:check` with a clear message
+
+### T21 — Fundamentals rooms and Beginner path · HUMAN REVIEW
+Status: TODO · Depends on: T20
+
+**Build** 4 rooms: What is a CVE; Reading a CVSS score; CWE and weakness types; KEV and EPSS.
+Beginner path page listing them plus the 3 Featured rooms. Sources linked for every fact.
+
+**Human check (owner)**
+- [ ] Facts correct, language simple, every source opens
+
+### T22 — Three Featured Rooms · HUMAN REVIEW
+Status: TODO · Depends on: T16, T17, T18, T20, owner-approved CVE list from T01
+
+**Build** one Featured Room per MVP engine using the approved CVEs: story, affected versions,
+how the weakness works (diagram + simplified vulnerable vs fixed code in a **fictional** snippet),
+simulation scenario tailored to the story, timeline, detection, fix, quiz.
+No exploit code, payloads or attack steps against the real product; official advisories only.
+
+**Human check (owner)**
+- [ ] Facts and dates match the sources; simulation teaches the concept; review checklist passes
+
+### T23 — About, legal and security pages
+Status: TODO · Depends on: T08
+
+**Build** About page (how it works, data sources with attribution and terms links, ethics notice,
+"not affiliated with" note, and the CVE trademark line from CLAUDE.md), `SECURITY.md`, `site/public/.well-known/security.txt`, licence notes.
+
+**Acceptance criteria**
+- [ ] All four data sources attributed in footer and About
+
+---
+
+### Quality and launch
+
+### T24 — End-to-end, accessibility and performance checks
+Status: TODO · Depends on: T11–T19
+
+**Build** Playwright tests for: Home → search → room → lab → answer → progress saved; theme toggle;
+mobile viewport. axe-core on Home, Explore, Room. Lighthouse CI budgets (performance ≥ 90,
+accessibility ≥ 95, room JS < 200 KB). Add to `ci.yml`.
+
+**Acceptance criteria**
+- [ ] All checks green in CI
+
+### T25 — Deploy to GitHub Pages · GATE (MVP done)
+Status: TODO · Depends on: T07, T24
+
+**Build** `deploy.yml`: on push to `main` and after the daily data job, build site + data and
+deploy with the official Pages actions (pinned). Data is not committed. Show "last updated" from `meta.json`.
+Email notification on failure is GitHub's default; document it in README.
+
+**Acceptance criteria**
+- [ ] Live site works on `<username>.github.io/<repo>` with real data
+- [ ] Every item of the MVP Definition of Done (DESIGN §12) is checked
+
+**Human check (owner)**
+- [ ] Ask one beginner to finish a Featured Room alone; note what confused them
+- [ ] Approve the MVP. Phase 2 tickets get written after this.
+
+---
+
+## Phase 2 — Learning (outline, detailed after MVP)
+- Engines: Command Injection, Auth Bypass / IDOR, Log analysis (Defender)
+- Concept Rooms for every engine; question types: spot-the-bug, ordering, log search
+- Learning paths: Web Vulnerabilities, Defender; badges, streak, "CVE of the Day"
+- Remaining fundamentals rooms (HTTP basics, Linux terminal simulation, reading an advisory, ...)
+
+## Phase 3 — Breadth
+- Engines: SSRF, Deserialization/Injection, Buffer Overflow (memory view)
+- Vendor pages, Trends page (charts), Log4Shell Featured Room, CVE of the Week posts
+- Paths: Auth and Access, Exploited in the Wild
+
+## Phase 4 — Accounts and Bangla (still free)
+- Cloudflare Workers + D1: GitHub login, server-checked answers, leaderboard
+- `bn.json` UI translation, Hind Siliguri font, translated Featured and Fundamentals rooms
+
+## Phase 5 — VPS (optional, paid)
+- Load the same JSON into SQLite/PostgreSQL, FastAPI, real Docker labs per learner
+
+---
+
+## Log
+<!-- Claude Code adds 2–4 lines per finished ticket here: date, ticket, what was built, what was left out. -->
+- 2026-12-23 · T00 · Repo bootstrap: folder layout with placeholder READMEs, root README (attribution + trademark), MIT + CC BY 4.0 licences, .gitignore, .editorconfig, pyproject.toml (ruff + pytest), ci.yml (actions pinned to SHAs, `contents: read`). Tests check layout and workflow pinning/permissions.
+  Left out: CI not yet run on GitHub (no remote); `site/package.json` is a placeholder test script until T08. Copyright holder set to "CVEpiC contributors" (owner can change). `docs/DESIGN.md` still missing — blocks T01. PLAN/HOW-TO moved into `docs/`.
