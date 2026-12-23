@@ -29,9 +29,64 @@ def test_load_sample_records_returns_cve_json5(capsys):
     assert records and all(r["dataType"] == "CVE_RECORD" for r in records)
 
 
-def test_fetch_without_sample_fails_clearly(capsys):
-    assert run.main(["fetch"]) != 0
-    assert "T03" in capsys.readouterr().err
+def _fake_github(release_files):
+    from pipeline.tests.test_cvelist_fetch import FakeGitHub
+
+    return FakeGitHub("cve_2026-12-20_1300Z", {"cve_2026-12-20_1300Z": release_files})
+
+
+GOOD_RELEASE = {
+    "2026-12-20_all_CVEs_at_midnight.zip.zip": "2026-12-20_all_CVEs_at_midnight.zip.zip",
+    "2026-12-20_delta_CVEs_at_1300Z.zip": "2026-12-20_delta_CVEs_at_1300Z.zip",
+}
+
+
+def test_fetch_downloads_cve_list_into_the_cache_dir(tmp_path, capsys):
+    gh = _fake_github(GOOD_RELEASE)
+    assert run.main(["--cache-dir", str(tmp_path), "fetch"], client=gh) == 0
+    out = capsys.readouterr().out
+    assert "cve_2026-12-20_1300Z" in out and "2 file(s)" in out
+    assert (tmp_path / "cvelist" / "state.json").is_file()
+
+
+def test_second_fetch_reports_nothing_downloaded(tmp_path, capsys):
+    run.main(["--cache-dir", str(tmp_path), "fetch"], client=_fake_github(GOOD_RELEASE))
+    capsys.readouterr()
+    gh = _fake_github(GOOD_RELEASE)
+    assert run.main(["--cache-dir", str(tmp_path), "fetch"], client=gh) == 0
+    assert gh.downloads == []
+    assert "up to date" in capsys.readouterr().out
+
+
+def test_fetch_fails_loudly_on_a_corrupt_zip(tmp_path, capsys):
+    gh = _fake_github({**GOOD_RELEASE, "2026-12-20_delta_CVEs_at_1300Z.zip": "bad_crc.zip"})
+    assert run.main(["--cache-dir", str(tmp_path), "fetch"], client=gh) == 1
+    err = capsys.readouterr().err
+    assert "fetch: error" in err and "corrupt" in err.lower()
+
+
+def test_fetch_fails_loudly_on_a_network_error(tmp_path, capsys):
+    from pipeline.sources.http import FetchError
+
+    class Down:
+        def get_json(self, url):
+            raise FetchError(f"{url}: failed after 5 attempts")
+
+    assert run.main(["--cache-dir", str(tmp_path), "fetch"], client=Down()) == 1
+    assert "failed after 5 attempts" in capsys.readouterr().err
+
+
+def test_sample_fetch_never_uses_the_client(tmp_path):
+    class Exploding:
+        def __getattr__(self, name):
+            raise AssertionError("sample mode must not fetch")
+
+    assert run.main(["--sample", "--cache-dir", str(tmp_path), "fetch"], client=Exploding()) == 0
+    assert not (tmp_path / "cvelist").exists()
+
+
+def test_default_cache_dir_is_dot_cache_at_repo_root():
+    assert run.DEFAULT_CACHE_DIR == REPO_ROOT / ".cache"
 
 
 def test_subcommand_is_required():

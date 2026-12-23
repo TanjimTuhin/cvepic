@@ -95,7 +95,8 @@ from day one (no hard-coded UI text in components), so Bangla (`bn.json`) can be
 pip install -e ".[dev]"          # pipeline dev tools (in a venv)
 pytest pipeline/                 # pipeline tests
 ruff check .                     # Python lint
-python -m pipeline.run --sample  # run pipeline on fixtures
+python -m pipeline.run --sample all  # run pipeline on fixtures
+python -m pipeline.run fetch     # real CVE List fetch into .cache/ (first run ~710 MB)
 npm --prefix site run dev        # local site
 npm --prefix site test           # unit tests
 npm --prefix site run e2e        # Playwright

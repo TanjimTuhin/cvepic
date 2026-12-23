@@ -6,6 +6,7 @@ requires-python = ">=3.12"
 license = "MIT"
 dependencies = [
   "jsonschema>=4.21",
+  "requests>=2.32",
 ]
 
 [project.optional-dependencies]

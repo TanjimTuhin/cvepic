@@ -2,6 +2,9 @@
 /data
 /build
 
+# Pipeline download cache (CVE List store + state; kept in the Actions cache)
+/.cache
+
 # Site build output
 /site/dist
 /site/.astro

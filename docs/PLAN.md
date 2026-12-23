@@ -96,7 +96,7 @@ Status: DONE · Depends on: T01
 ---
 
 ### T03 — Fetch CVE List V5 with incremental updates
-Status: TODO · Depends on: T02
+Status: DONE · Depends on: T02
 
 **Build**
 - Download the daily baseline zip on first run; afterwards apply hourly/daily delta zips.
@@ -104,8 +104,8 @@ Status: TODO · Depends on: T02
 - Retry with backoff; fail loudly on a corrupt zip.
 
 **Acceptance criteria**
-- [ ] Unit tests with recorded small zip fixtures (no network in tests)
-- [ ] Running twice with no new release downloads nothing the second time
+- [x] Unit tests with recorded small zip fixtures (no network in tests)
+- [x] Running twice with no new release downloads nothing the second time
 
 ---
 
@@ -509,3 +509,5 @@ Email notification on failure is GitHub's default; document it in README.
 - 2026-12-23 · T01 · Owner approved (DESIGN §16): engine order (MVP SQLi/XSS/Traversal; Phase 2 starts with Command Injection), Pages hosting with size budgets (pre-gzip + `DecompressionStream`, then R2), Featured CVEs, no NVD. Updated tickets: T05 (exploit-reference denylist, "Not scored"), T06 (budgets, inferred engines + `engineSource`), T07 (800/900 MB), T13 (labels), T19 (Analyst Lab rewritten as core work), T22 (CVEs). T01 DONE.
 - 2026-12-23 · T02 · `pipeline/schema/cve.schema.json` (schemaVersion 1, DESIGN §6 + `engineSource`, nullable cvss/kev/epss, https-only references, strict fields), matching `pipeline/models.py` (sync tested), `pipeline/run.py` (fetch/build/all, `--sample`; build is a stub). 13 real CVE JSON 5 fixtures with a manifest whose feature claims are tested (15 invalid-record cases in the schema test).
   Left out: KEV membership of fixtures is only declared (6 tests skip until the T04 KEV fixture). Noted: spike report §10 labels CVE-2021-41773 and CVE-2019-5418 scores "CNA" but both are ADP-only.
+- 2026-12-24 · T03 · `pipeline/sources/cvelist.py`: release-tag parsing, pure `plan_updates()` (same release = no download; same day = hourly delta; later day = end-of-day deltas + today's; first run, gap > 7 days or baseline > 30 days = fresh baseline), store = inner baseline zip + delta overlay + small `state.json`, all assets downloaded and CRC/size/JSON-checked before any is applied. `pipeline/sources/http.py`: https-only client, 5 tries with 1/2/4/8 s backoff on network errors, 429 and 5xx, atomic downloads. `run.py fetch` is real now (`--cache-dir`, default `.cache/`, git-ignored); a corrupt zip or network failure exits 1.
+  Tests use small zips built by `fixtures/cvelist/make_fixtures.py` plus a recorded release JSON; a conftest fixture blocks all sockets. Checked against live releases: tag/asset names, and the baseline holds one `cves.zip`. Left out: no full real fetch was run (T07 runs it in CI); if the latest release is an end-of-day one with no baseline asset, a first run fails clearly (rerun later). KEV/EPSS/CWE are T04.
