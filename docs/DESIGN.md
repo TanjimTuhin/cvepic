@@ -177,7 +177,7 @@ already decompressed them), it parses them as plain JSON (T09).
 - Shard: one object keyed by CVE ID, in number order, holding full records; rejected records are
   included so a room can say "rejected". `shardPath(id)` = `cve/{year}/{number // 500}.json.gz`
   (shared cases: `pipeline/tests/fixtures/shard-path-cases.json`).
-- Index: `{"year", "fields": ["id","title","vendor","severity","kev"], "rows": [[...]]}`, published
+- Index: `{"year", "fields": ["id","title","vendor","severity","kev","engine"], "rows": [[...]]}` (`engine` added in T12 for the Explore filters), published
   records only, title cut to 100 characters, `vendor` null when none is named, `kev` 0/1. A year
   over 2.5 MB raw or 1 MB gzip is split into equal parts `{year}-1.json.gz`, `{year}-2.json.gz`, …;
   `meta.json.gz` `index` lists the files of each year.

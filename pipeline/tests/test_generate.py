@@ -146,15 +146,17 @@ def test_a_shard_over_the_gzip_budget_fails_the_build(tmp_path):
 
 def test_index_rows_for_published_records_only(tmp_path):
     out, summary = build(tmp_path, [
-        rec("CVE-2024-1001", kev={"added": "2024-06-01", "due": "2024-06-22"}),
+        rec("CVE-2024-1001", kev={"added": "2024-06-01", "due": "2024-06-22"}, engine="sqli"),
         rec("CVE-2024-1002", severity=None, vendor=None, title="x" * 120),
         rec("CVE-2024-1003", state="REJECTED"),
     ])
     index = load(out, "index/2024.json.gz")
-    assert index["fields"] == ["id", "title", "vendor", "severity", "kev"]
-    assert index["rows"][0] == ["CVE-2024-1001", "Title of CVE-2024-1001", "Acme", "HIGH", 1]
+    # T12: `engine` (simulation engine or null) feeds Explore's engine / "has simulation" filters
+    assert index["fields"] == ["id", "title", "vendor", "severity", "kev", "engine"]
+    assert index["rows"][0] == [
+        "CVE-2024-1001", "Title of CVE-2024-1001", "Acme", "HIGH", 1, "sqli"]
     assert index["rows"][1][0] == "CVE-2024-1002"
-    assert len(index["rows"][1][1]) <= 100 and index["rows"][1][2:] == [None, None, 0]
+    assert len(index["rows"][1][1]) <= 100 and index["rows"][1][2:] == [None, None, 0, None]
     assert len(index["rows"]) == 2
     assert load(out, "meta.json.gz")["index"] == {"2024": ["index/2024.json.gz"]}
 

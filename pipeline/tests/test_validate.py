@@ -73,6 +73,13 @@ def _break_index_row(out):
     write(path, index)
 
 
+def _break_index_engine(out):
+    path = out / "index/2021.json.gz"
+    index = read(path)
+    index["rows"][0][5] = "<b>sqli</b>"  # T12: engine is a slug or null
+    write(path, index)
+
+
 def _break_vendor(out):
     path = out / "vendor/microsoft.json.gz"
     vendor = read(path)
@@ -154,6 +161,7 @@ def _unexpected_file(out):
 BREAKAGES = {
     "shard record fails the record schema": (_break_shard_record, "cve/2021/83.json.gz"),
     "index row": (_break_index_row, "index/2021.json.gz"),
+    "index row engine": (_break_index_engine, "index/2021.json.gz"),
     "vendor file": (_break_vendor, "vendor/microsoft.json.gz"),
     "kev list": (_break_list, "lists/kev.json.gz"),
     "trends": (_break_trends, "stats/trends.json.gz"),

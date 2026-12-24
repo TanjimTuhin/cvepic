@@ -45,7 +45,7 @@ INDEX_TITLE_MAX = 100
 RECENT_COUNT = 100
 TOP_CWES = 10
 SEVERITIES = ("NONE", "LOW", "MEDIUM", "HIGH", "CRITICAL")
-INDEX_FIELDS = ["id", "title", "vendor", "severity", "kev"]
+INDEX_FIELDS = ["id", "title", "vendor", "severity", "kev", "engine"]  # engine: T12 Explore filters
 
 # Owner decision H (T06): uppercase, year >= 1999, number of 4+ digits, no leading 0 past 4.
 _ID_RE = re.compile(r"^CVE-(\d{4})-(\d{4}|[1-9]\d{4,18})\Z")
@@ -241,7 +241,8 @@ def write_data(
         totals["published"] += 1
         title, vendor, severity = record["title"], _vendor(record), _severity(record)
         index_rows[key[0]].append(
-            (key, [cid, cap(title, INDEX_TITLE_MAX), vendor, severity, 1 if record["kev"] else 0])
+            (key, [cid, cap(title, INDEX_TITLE_MAX), vendor, severity, 1 if record["kev"] else 0,
+                   record["engine"]])
         )
         for a in record["affected"]:
             slug = a["vendorSlug"]

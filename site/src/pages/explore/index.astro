@@ -1,0 +1,15 @@
+---
+// Explore (DESIGN §7.1, T12). Search and filters run in the browser over the year index files
+// (one Preact island); the URL query holds the state, so a search can be shared and Back works.
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import Explore from "../../components/Explore";
+import { t } from "../../lib/i18n";
+---
+
+<BaseLayout title={t("explore.title")}>
+  <h1 class="text-3xl font-bold">{t("explore.heading")}</h1>
+  <p class="mt-4 text-muted">{t("explore.intro")}</p>
+  <p class="home-ethics">{t("explore.ethics")}</p>
+  <noscript><p class="home-message mt-4">{t("explore.noscript")}</p></noscript>
+  <Explore client:load />
+</BaseLayout>

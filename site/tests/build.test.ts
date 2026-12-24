@@ -88,7 +88,7 @@ describe("static build", () => {
     expect(CSP_STYLE_SRC).toEqual(["'self'"]);
   });
 
-  describe.each(["index.html"])("%s", (page) => {
+  describe.each(["index.html", "explore/index.html"])("%s", (page) => {
     let doc: Document;
     let csp: Map<string, string[]>;
     const sha = (text: string) => `'sha256-${createHash("sha256").update(text).digest("base64")}'`;
@@ -173,10 +173,13 @@ describe("static build", () => {
     });
   });
 
-  it("Home loads under 200 KB of JavaScript (everything it can reach, uncompressed)", () => {
-    const js = reachableJs(new JSDOM(read("index.html")).window.document);
+  it.each([
+    ["Home", "index.html", /HomeData/],
+    ["Explore", "explore/index.html", /Explore/],
+  ])("%s loads under 200 KB of JavaScript (everything it can reach, uncompressed)", (_name, page, island) => {
+    const js = reachableJs(new JSDOM(read(page)).window.document);
     expect(js.length).toBeGreaterThan(1);
-    expect(js.some((f) => /HomeData/.test(f)), js.join(", ")).toBe(true);
+    expect(js.some((f) => island.test(f)), js.join(", ")).toBe(true);
     // The walk must not miss a file: every relative .js path named in a reached file (any
     // quote style, e.g. Vite's import(`./x.js`)) is itself reached.
     for (const f of js) {
@@ -185,7 +188,7 @@ describe("static build", () => {
         expect(js, `${f} names ${m[1]}`).toContain(new URL(m[1], `file:///${dir}`).pathname.slice(1));
       }
     }
-    const doc = new JSDOM(read("index.html")).window.document;
+    const doc = new JSDOM(read(page)).window.document;
     const inline = [...doc.querySelectorAll("script:not([src])")].reduce(
       (sum, s) => sum + Buffer.byteLength(s.textContent ?? ""),
       0,

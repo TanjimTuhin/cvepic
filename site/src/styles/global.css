@@ -412,4 +412,83 @@
   .home-more {
     margin-top: 1rem;
   }
+  /* Explore (T12): reuses the Home search box; controls use the tested text/border tokens. */
+  .explore-form {
+    margin-top: 1.5rem;
+  }
+  .explore-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 1rem;
+    margin-top: 1.5rem;
+    padding: 1rem;
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+  }
+  .explore-filters legend {
+    padding: 0 0.25rem;
+    font-weight: 600;
+  }
+  .explore-field label {
+    display: block;
+    font-size: 0.875rem;
+    margin-bottom: 0.25rem;
+  }
+  .explore-field select,
+  .explore-field input {
+    min-height: 2.75rem;
+    padding: 0.25rem 0.5rem;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--text-muted);
+    border-radius: 0.375rem;
+  }
+  .explore-check {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+  }
+  .explore-check input {
+    width: 1.25rem;
+    height: 1.25rem;
+    accent-color: var(--link);
+  }
+  .explore-button {
+    min-height: 2.75rem;
+    padding: 0.25rem 1rem;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--text-muted);
+    border-radius: 0.375rem;
+    cursor: pointer;
+  }
+  .explore-button:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+  .explore-years {
+    margin-top: 0.25rem;
+    font-size: 0.875rem;
+    color: var(--text-muted);
+  }
+  .explore-results {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+    gap: 1rem;
+    margin-top: 1rem;
+  }
+  .explore-engine {
+    margin-top: 0.25rem;
+    font-size: 0.875rem;
+    color: var(--text-muted);
+  }
+  .explore-pages {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem;
+    margin-top: 1.5rem;
+  }
 }

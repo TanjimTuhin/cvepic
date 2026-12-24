@@ -8,7 +8,7 @@
   "required": ["year", "fields", "rows"],
   "properties": {
     "year": { "type": "integer", "minimum": 1999 },
-    "fields": { "const": ["id", "title", "vendor", "severity", "kev"] },
+    "fields": { "const": ["id", "title", "vendor", "severity", "kev", "engine"] },
     "rows": {
       "type": "array",
       "items": {
@@ -18,10 +18,11 @@
           { "type": "string", "maxLength": 100 },
           { "type": ["string", "null"] },
           { "enum": ["NONE", "LOW", "MEDIUM", "HIGH", "CRITICAL", null] },
-          { "enum": [0, 1] }
+          { "enum": [0, 1] },
+          { "anyOf": [{ "type": "null" }, { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" }] }
         ],
-        "minItems": 5,
-        "maxItems": 5
+        "minItems": 6,
+        "maxItems": 6
       }
     }
   }

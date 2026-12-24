@@ -53,6 +53,46 @@
       }
     }
   },
+  "explore": {
+    "title": "Explore",
+    "heading": "Explore CVEs",
+    "intro": "Search published CVEs by ID, product or keyword, then narrow the list with filters. Type a full CVE ID to go straight to its room.",
+    "ethics": "For learning only. Trying this on systems you do not own or have permission to test is illegal.",
+    "noscript": "Explore needs JavaScript: the search runs in your browser over the published data files.",
+    "search": {
+      "label": "Search CVEs",
+      "placeholder": "CVE ID, product or keyword",
+      "submit": "Search"
+    },
+    "filters": {
+      "legend": "Filters",
+      "any": "Any",
+      "year": "Year",
+      "severity": "Severity",
+      "engine": "Weakness type",
+      "vendor": "Vendor name contains",
+      "kev": "Known exploited only (CISA KEV)",
+      "sim": "Has a simulation lab",
+      "clear": "Clear search and filters"
+    },
+    "results": {
+      "heading": "Results",
+      "loading": "Loading…",
+      "error": "The search data could not load right now. Please try again later.",
+      "count": "Matching CVEs: {count}",
+      "empty": "No CVEs match this search and these filters.",
+      "years": "Searched years: {years}",
+      "noYears": "No data for this year.",
+      "loadOlder": "Search older years too",
+      "engine": "Weakness type: {name}"
+    },
+    "pagination": {
+      "label": "Result pages",
+      "previous": "Previous page",
+      "next": "Next page",
+      "page": "Page {page} of {pages}"
+    }
+  },
   "footer": {
     "dataHeading": "Data sources",
     "dataIntro": "Data comes from these public sources:",
@@ -142,5 +182,16 @@
     "title": "Component gallery",
     "intro": "Development only. This page is not part of the production build.",
     "sampleNote": "All data on this page is made up."
+  },
+  "engines": {
+    "sqli": "SQL injection",
+    "xss": "Cross-site scripting (XSS)",
+    "traversal": "Path traversal",
+    "cmdi": "Command injection",
+    "auth-idor": "Broken access control (auth bypass, IDOR)",
+    "ssrf": "Server-side request forgery (SSRF)",
+    "deserialization": "Unsafe deserialization",
+    "memory-overflow": "Buffer overflow",
+    "uaf": "Use after free"
   }
 }

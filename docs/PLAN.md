@@ -366,15 +366,15 @@ Featured rooms row, "recently exploited" row from `kev.json`, learning paths row
 ---
 
 ### T12 — Explore page: search and filters
-Status: TODO · Depends on: T09, T10
+Status: DONE · Depends on: T09, T10
 
 **Build** `/explore`: exact CVE ID jump; keyword search with MiniSearch over the year indexes
 (load newest years first, more on demand); filters: year, severity, CWE/engine, vendor, KEV, "has simulation";
 URL query reflects state (shareable); pagination.
 
 **Acceptance criteria**
-- [ ] Typing a full CVE ID goes straight to its room
-- [ ] Filter combinations tested; back button restores state
+- [x] Typing a full CVE ID goes straight to its room
+- [x] Filter combinations tested; back button restores state
 
 ---
 
@@ -642,3 +642,6 @@ Email notification on failure is GitHub's default; document it in README.
   `/dev/components` = `src/dev/components.astro` (made-up data, `noindex`), injected by `src/lib/dev-pages.ts` on `astro dev` only; build test checks no `dev/` output. 216 Vitest tests (56 new). Left out: TaskPanel is uncontrolled (T13 may need to open a task from TaskList/URL hash); glossary text source is T20.
 - 2026-12-24 · T11 · Home (`src/pages/index.astro`): plain GET search form → `/explore/?q=` (works without JS), ethics line, `HomeData` Preact island (`client:load`) with stats from `meta.json.gz` (published, KEV, data date), Featured row (`lists/featured`) and "Recently exploited" row (newest 6 of `lists/kev`, link to `/explore/?kev=1`), each section with its own loading / empty / failed message (`role="status"`); static Beginner path card (`/paths/beginner/`). Tests: golden sample data, empty lists, 404/500/network/invalid/wrong-shape, a throwing client, titles as text; build test sums every JS file `index.html` can reach (scripts, islands, static and dynamic imports, inline scripts): about 42 KB raw < 200 KB. 239 Vitest tests (23 new); Lighthouse accessibility 100.
   Left out / notes: DESIGN's "today's count" (meta has no such total; not derived from the capped recent list); footer "last updated" stays for T25. `/explore/?kev=1` and `/paths/beginner/` 404 until T12/T21 (T12 should accept `q` and `kev=1`). Island tests serve plain JSON (jsdom's Blob has no `stream()`; gzip is covered in `data.test.ts`). Lighthouse best-practices 0.96 locally only because `dist/` has no `/data/` (console 404).
+- 2026-12-24 · T12 · `/explore/` (`src/pages/explore/index.astro`, `Explore` island, `src/lib/explore.ts`): a full CVE ID (any case, typed or in `?q=` from Home) goes to `/room/<id>/` (`location.replace` from the URL); keyword search with MiniSearch 7.3.0 (ID/title/vendor, every word, prefixes, typos in words of 5+ letters); filters year, severity (incl. Not scored), weakness type (engine), vendor name contains, KEV, has simulation; URL query = state (validated, fixed order; `pushState` per change, Back/Forward via `popstate`); 20 per page; newest 2 years first, "Search older years too" adds 2 more, a year filter loads only that year. Only valid CVE IDs become links; index text rendered as text.
+  Index rows gained a 6th column `engine` (owner-type decision: the filters need it; `generate.py`, `index.schema.json`, golden refreshed, `data-types.ts` regenerated; record schema unchanged so no `schemaVersion` bump). Tests: 52 lib + 25 island (golden data) + 4 page + build (Explore CSP checks, JS ≈ 66 KB < 200 KB); Lighthouse accessibility 1.0 on `/explore/` (added to `lighthouserc.json`). 329 Vitest tests, 1216 pytest.
+  Left out / notes: no CWE-ID filter (index carries the engine only); "has simulation" = an engine is mapped (labs come with the engine tickets); vendor filter matches the display name, not the slug; `?kev=1` shows KEV CVEs of the loaded years (older years on request).

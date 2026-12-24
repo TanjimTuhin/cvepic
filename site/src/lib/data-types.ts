@@ -54,8 +54,8 @@ export type Epss = {
 /** index/{year}.json.gz or index/{year}-{n}.json.gz (DESIGN §6). One row per published CVE. */
 export type IndexFile = {
   year: number;
-  fields: ["id", "title", "vendor", "severity", "kev"];
-  rows: [string, string, string | null, "NONE" | "LOW" | "MEDIUM" | "HIGH" | "CRITICAL" | null, 0 | 1][];
+  fields: ["id", "title", "vendor", "severity", "kev", "engine"];
+  rows: [string, string, string | null, "NONE" | "LOW" | "MEDIUM" | "HIGH" | "CRITICAL" | null, 0 | 1, null | string][];
 };
 
 // ---- lists.schema.json

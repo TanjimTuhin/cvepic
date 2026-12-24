@@ -22,8 +22,8 @@ describe("generated data types", () => {
     expect(out).toMatch(/engineSource: null \| "cwe" \| "cwe-parent" \| "inferred";/);
     expect(out).toMatch(/schemaVersion: 1;/);
     expect(out).toMatch(/vendor: string \| null;/);
-    expect(out).toMatch(/fields: \["id", "title", "vendor", "severity", "kev"\];/);
-    expect(out).toMatch(/rows: \[string, string, string \| null, "NONE" \| "LOW" \| "MEDIUM" \| "HIGH" \| "CRITICAL" \| null, 0 \| 1\]\[\];/);
+    expect(out).toMatch(/fields: \["id", "title", "vendor", "severity", "kev", "engine"\];/);
+    expect(out).toMatch(/rows: \[string, string, string \| null, "NONE" \| "LOW" \| "MEDIUM" \| "HIGH" \| "CRITICAL" \| null, 0 \| 1, null \| string\]\[\];/);
     expect(out).toMatch(/engines: Record<string, number>;/);
   });
 });
