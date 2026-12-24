@@ -369,6 +369,26 @@ describe("getVendor", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
+  it("a vendor file whose cves is not an array is corrupt", async () => {
+    const years = { "2021": { count: 1, file: "vendor/acme/2021.json.gz" } };
+    const heads = [
+      { slug: "acme", name: "Acme", cves: 3, years },
+      { slug: "acme", name: "Acme", cves: "CVE-2021-0001" },
+    ];
+    for (const head of heads) {
+      const client = createDataClient({ baseUrl: BASE, fetch: fakeFetch({ "vendor/acme.json.gz": gz(head) }) });
+      await expect(client.getVendor("acme")).resolves.toMatchObject({ ok: false, error: { kind: "corrupt" } });
+    }
+    const split = createDataClient({
+      baseUrl: BASE,
+      fetch: fakeFetch({
+        "vendor/acme.json.gz": gz({ slug: "acme", name: "Acme", years }),
+        "vendor/acme/2021.json.gz": gz({ slug: "acme", name: "Acme", year: 2021, cves: 3, years: {} }),
+      }),
+    });
+    await expect(split.getVendor("acme")).resolves.toMatchObject({ ok: false, error: { kind: "corrupt" } });
+  });
+
   it("a split vendor pointing outside its own folder is corrupt and not fetched", async () => {
     const index = { slug: "acme", name: "Acme", years: { "2021": { count: 1, file: "vendor/other/2021.json.gz" } } };
     const fetch = fakeFetch({ "vendor/acme.json.gz": gz(index) });

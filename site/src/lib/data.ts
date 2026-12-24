@@ -180,7 +180,7 @@ export function createDataClient(options: { baseUrl?: string; fetch?: FetchLike 
     isObject(v) &&
     typeof v.slug === "string" &&
     typeof v.name === "string" &&
-    (Array.isArray(v.cves) || isObject(v.years));
+    (Object.hasOwn(v, "cves") ? Array.isArray(v.cves) : isObject(v.years));
 
   async function getCve(id: string): Promise<DataResult<CveRecord>> {
     const path = shardPath(id);
