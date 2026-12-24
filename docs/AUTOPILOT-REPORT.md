@@ -15,6 +15,8 @@ _Status summary is written here when the autopilot stops._
 - T10: CveCard takes its link from the caller (room URL scheme is T13's choice); FactsPanel shows 10 products/references then "Show all (N)"; KEV badge is neutral with a red outline so it differs from Critical.
 - T10: `/dev/components` is only added under `astro dev` (never in the production build) and is `noindex`.
 
+- T11: Home links to `/explore/?q=` and `/explore/?kev=1` (T12 must accept both) and `/paths/beginner/` (T21). "Today's count" from DESIGN §7.1 left out: `meta.json` has no such total. Home also shows the "For learning only…" line under the search box.
+
 ## Ticket summaries
 
 ### T09 — Data client library · DONE
@@ -26,3 +28,8 @@ _Status summary is written here when the autopilot stops._
 - 10 components in `site/src/components/` with tests (text label beside every colour, keyboard tests); dev-only `/dev/components` page.
 - Review fixed GlossaryTerm Escape/hover dismissal (WCAG 1.4.13) with 3 tests; 219 site tests green.
 - Commits a4c7459, faec3c2.
+
+### T11 — Home page · DONE
+- Home: no-JS search form to Explore, `HomeData` island (stats, Featured row, recently exploited) with per-section friendly empty/error messages.
+- Review fixed the JS budget check (missed backtick imports and inline scripts); Home ≈ 42 KB JS, 239 site tests green.
+- Commits e194e82, f71c6db.
