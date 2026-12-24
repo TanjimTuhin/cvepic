@@ -1,0 +1,25 @@
+---
+import ThemeToggle from "./ThemeToggle";
+import { t } from "../lib/i18n";
+
+const base = import.meta.env.BASE_URL;
+const href = (path: string) => `${base}${path}`;
+---
+
+<header class="border-b border-border bg-surface">
+  <nav aria-label={t("a11y.mainNav")} class="mx-auto flex max-w-6xl flex-wrap items-center gap-4 px-4 py-3">
+    <a href={base} aria-label={t("site.homeLink")} class="mr-4 text-xl font-bold text-text no-underline">
+      {t("site.name")}
+    </a>
+    <ul class="flex flex-wrap items-center gap-4">
+      <li><a href={href("explore/")}>{t("nav.explore")}</a></li>
+      <li><a href={href("paths/")}>{t("nav.paths")}</a></li>
+      <li><a href={href("trends/")}>{t("nav.trends")}</a></li>
+    </ul>
+    <div class="ml-auto flex items-center gap-4">
+      <div data-slot="search"><slot name="search" /></div>
+      <div data-slot="progress"><slot name="progress" /></div>
+      <ThemeToggle client:load />
+    </div>
+  </nav>
+</header>

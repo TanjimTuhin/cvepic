@@ -1,0 +1,40 @@
+---
+import "../styles/global.css";
+import Navbar from "../components/Navbar.astro";
+import Footer from "../components/Footer.astro";
+import { t } from "../lib/i18n";
+import { REFERRER_POLICY } from "../lib/security";
+
+interface Props {
+  /** Page title, already translated; the site name is added after it. */
+  title: string;
+}
+const { title } = Astro.props;
+const base = import.meta.env.BASE_URL;
+---
+
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="referrer" content={REFERRER_POLICY} />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={t("site.tagline")} />
+    <link rel="icon" type="image/svg+xml" href={`${base}favicon.svg`} />
+    <title>{`${title} · ${t("site.name")}`}</title>
+    <script is:inline src={`${base}theme.js`}></script>
+  </head>
+  <body class="flex min-h-screen flex-col bg-bg text-text antialiased">
+    <a href="#main" class="skip-link">{t("a11y.skipToContent")}</a>
+    <Navbar>
+      <slot name="search" slot="search" />
+      <slot name="progress" slot="progress" />
+    </Navbar>
+    <main id="main" tabindex="-1" class="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
+      <slot />
+    </main>
+    <Footer>
+      <slot name="last-updated" slot="last-updated">{t("footer.lastUpdatedUnknown")}</slot>
+    </Footer>
+  </body>
+</html>

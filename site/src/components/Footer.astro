@@ -1,0 +1,28 @@
+---
+import { t } from "../lib/i18n";
+
+const sources = [
+  { key: "footer.sources.cve", href: "https://github.com/CVEProject/cvelistV5" },
+  { key: "footer.sources.kev", href: "https://www.cisa.gov/known-exploited-vulnerabilities-catalog" },
+  { key: "footer.sources.epss", href: "https://www.first.org/epss/" },
+  { key: "footer.sources.cwe", href: "https://cwe.mitre.org/" },
+];
+---
+
+<footer class="mt-12 border-t border-border bg-surface">
+  <div class="mx-auto max-w-6xl space-y-4 px-4 py-8 text-sm text-muted">
+    <section aria-labelledby="footer-data">
+      <h2 id="footer-data" class="font-semibold text-text">{t("footer.dataHeading")}</h2>
+      <p>{t("footer.dataIntro")}</p>
+      <ul class="list-disc space-y-1 pl-5">
+        {sources.map((s) => <li><a href={s.href} rel="noopener" class="inline-block py-1">{t(s.key)}</a></li>)}
+      </ul>
+    </section>
+    <p>
+      <span>{t("footer.lastUpdated")}</span>
+      <span data-slot="last-updated"><slot name="last-updated">{t("footer.lastUpdatedUnknown")}</slot></span>
+    </p>
+    <p>{t("footer.trademark")}</p>
+    <p>{t("footer.licence")}</p>
+  </div>
+</footer>

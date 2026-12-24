@@ -1,0 +1,155 @@
+// Builds the site into a temp folder and checks the static output against the
+// CSP rules in CLAUDE.md / DESIGN §15.3.
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { JSDOM } from "jsdom";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { createHash } from "node:crypto";
+import { CSP_DIRECTIVES, CSP_SCRIPT_SRC, CSP_STYLE_SRC } from "../src/lib/security";
+
+const root = fileURLToPath(new URL("..", import.meta.url));
+const SOURCE_LINKS = [
+  "https://github.com/CVEProject/cvelistV5",
+  "https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
+  "https://www.first.org/epss/",
+  "https://cwe.mitre.org/",
+];
+
+let out: string;
+let files: string[];
+const read = (f: string) => readFileSync(join(out, f), "utf8");
+
+function walk(dir: string, base = ""): string[] {
+  return readdirSync(dir).flatMap((n) => {
+    const rel = base ? `${base}/${n}` : n;
+    return statSync(join(dir, n)).isDirectory() ? walk(join(dir, n), rel) : [rel];
+  });
+}
+
+beforeAll(() => {
+  out = mkdtempSync(join(tmpdir(), "cvepic-build-"));
+  execFileSync(process.execPath, [join(root, "node_modules/astro/bin/astro.mjs"), "build", "--outDir", out], {
+    cwd: root,
+    stdio: "pipe",
+  });
+  files = walk(out);
+});
+afterAll(() => rmSync(out, { recursive: true, force: true }));
+
+describe("static build", () => {
+  it("produces index.html and the theme script", () => {
+    expect(files).toContain("index.html");
+    expect(files).toContain("theme.js");
+  });
+
+  it("the CSP config is the CLAUDE.md policy", () => {
+    expect([...CSP_DIRECTIVES]).toEqual(["default-src 'self'", "object-src 'none'", "base-uri 'self'"]);
+    expect(CSP_SCRIPT_SRC).toEqual(["'self'"]);
+    expect(CSP_STYLE_SRC).toEqual(["'self'"]);
+  });
+
+  describe.each(["index.html"])("%s", (page) => {
+    let doc: Document;
+    let csp: Map<string, string[]>;
+    const sha = (text: string) => `'sha256-${createHash("sha256").update(text).digest("base64")}'`;
+    beforeAll(() => {
+      doc = new JSDOM(read(page)).window.document;
+      const metas = doc.querySelectorAll('meta[http-equiv="content-security-policy" i]');
+      expect(metas).toHaveLength(1);
+      csp = new Map(
+        metas[0]
+          .getAttribute("content")!
+          .split(";")
+          .map((d) => d.trim().split(/\s+/))
+          .filter((d) => d[0])
+          .map(([name, ...values]) => [name, values]),
+      );
+    });
+
+    it("CSP is CLAUDE.md's policy plus sha256 hashes only", () => {
+      expect([...csp.keys()].sort()).toEqual(["base-uri", "default-src", "object-src", "script-src", "style-src"]);
+      expect(csp.get("default-src")).toEqual(["'self'"]);
+      expect(csp.get("object-src")).toEqual(["'none'"]);
+      expect(csp.get("base-uri")).toEqual(["'self'"]);
+      for (const d of ["script-src", "style-src"]) {
+        const [first, ...rest] = csp.get(d)!;
+        expect(first).toBe("'self'");
+        for (const v of rest) expect(v, d).toMatch(/^'sha256-[A-Za-z0-9+/]+=*'$/);
+      }
+    });
+
+    it("every inline script and style is allowed by a hash", () => {
+      for (const s of doc.querySelectorAll("script:not([src])")) {
+        expect(csp.get("script-src"), s.textContent!.slice(0, 80)).toContain(sha(s.textContent!));
+      }
+      for (const s of doc.querySelectorAll("style")) {
+        expect(csp.get("style-src"), s.textContent!.slice(0, 80)).toContain(sha(s.textContent!));
+      }
+    });
+
+    it("only theme.js and the favicon come before the CSP meta", () => {
+      // A <meta> CSP covers only what follows it. Astro puts it at the end of <head>;
+      // theme.js and favicon.svg (same-origin, fixed paths) are the only resources before it.
+      const kids = [...doc.head.children];
+      const cspAt = kids.findIndex((e) => e.matches('meta[http-equiv="content-security-policy" i]'));
+      const before = kids.slice(0, cspAt).filter((e) => e.matches("script, link, style"));
+      expect(before.map((e) => [e.tagName, e.getAttribute("src") ?? e.getAttribute("href")])).toEqual([
+        ["LINK", "/favicon.svg"],
+        ["SCRIPT", "/theme.js"],
+      ]);
+    });
+
+    it("has a referrer policy", () => {
+      expect(doc.querySelector('meta[name="referrer"]')?.getAttribute("content")).toBe(
+        "strict-origin-when-cross-origin",
+      );
+    });
+
+    it("has no style attributes (style-src has no 'unsafe-inline')", () => {
+      expect(doc.querySelectorAll("[style]")).toHaveLength(0);
+    });
+
+    it("has no inline event handlers", () => {
+      for (const el of doc.querySelectorAll("*")) {
+        for (const a of el.getAttributeNames()) expect(a.startsWith("on"), `${el.tagName} ${a}`).toBe(false);
+      }
+    });
+
+    it("loads theme.js in <head>, blocking (no defer/async)", () => {
+      const s = doc.head.querySelector('script[src="/theme.js"]');
+      expect(s).not.toBeNull();
+      expect(s!.hasAttribute("defer")).toBe(false);
+      expect(s!.hasAttribute("async")).toBe(false);
+      expect(s!.getAttribute("type")).toBeNull();
+    });
+
+    it("links to no other site except the data sources", () => {
+      const urls = [...doc.querySelectorAll("[href], [src]")].map(
+        (e) => e.getAttribute("href") ?? e.getAttribute("src")!,
+      );
+      for (const u of urls) {
+        if (/^[a-z]+:/i.test(u) || u.startsWith("//")) expect(SOURCE_LINKS, u).toContain(u);
+      }
+    });
+  });
+
+  it("CSS and JS load nothing from other sites", () => {
+    for (const f of files.filter((f) => /\.(css|js)$/.test(f))) {
+      const text = read(f);
+      expect(text, f).not.toMatch(/url\(\s*["']?(https?:)?\/\//);
+      expect(text, f).not.toMatch(/@import\s+(url\()?["']?(https?:)?\/\//);
+    }
+  });
+
+  it("self-hosts Inter and JetBrains Mono", () => {
+    const css = files.filter((f) => f.endsWith(".css")).map(read).join("\n");
+    expect(css).toMatch(/font-family:\s*["']?Inter/);
+    expect(css).toMatch(/font-family:\s*["']?JetBrains Mono/);
+    const fonts = files.filter((f) => f.endsWith(".woff2"));
+    expect(fonts.some((f) => /inter/i.test(f))).toBe(true);
+    expect(fonts.some((f) => /jetbrains/i.test(f))).toBe(true);
+  });
+});

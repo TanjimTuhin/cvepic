@@ -1,0 +1,39 @@
+{
+  "site": {
+    "name": "CVEpiC",
+    "tagline": "Learn from every published CVE, safely, in your browser.",
+    "homeLink": "CVEpiC home"
+  },
+  "a11y": {
+    "skipToContent": "Skip to content",
+    "mainNav": "Main"
+  },
+  "nav": {
+    "explore": "Explore",
+    "paths": "Paths",
+    "trends": "Trends"
+  },
+  "theme": {
+    "toggleLabel": "Light theme",
+    "toggleHint": "Switch between dark and light theme"
+  },
+  "home": {
+    "title": "Home",
+    "heading": "CVEpiC is being built",
+    "intro": "Rooms, search and labs are on their way. This page is a placeholder."
+  },
+  "footer": {
+    "dataHeading": "Data sources",
+    "dataIntro": "Data comes from these public sources:",
+    "sources": {
+      "cve": "CVE List V5 (CVE Program)",
+      "kev": "Known Exploited Vulnerabilities catalog (CISA)",
+      "epss": "Exploit Prediction Scoring System (FIRST)",
+      "cwe": "Common Weakness Enumeration (MITRE)"
+    },
+    "lastUpdated": "Data last updated:",
+    "lastUpdatedUnknown": "not yet available",
+    "trademark": "CVE is a registered trademark of The MITRE Corporation. CVEpiC is not affiliated with MITRE or the CVE Program.",
+    "licence": "Code under the MIT licence. Written content under CC BY 4.0. © CVEpiC contributors."
+  }
+}

@@ -1,0 +1,41 @@
+// @ts-check
+import { defineConfig } from "astro/config";
+import preact from "@astrojs/preact";
+import tailwindcss from "@tailwindcss/vite";
+import { searchForWorkspaceRoot } from "vite";
+import { fileURLToPath } from "node:url";
+import { CSP_DIRECTIVES, CSP_SCRIPT_SRC, CSP_STYLE_SRC } from "./src/lib/security.ts";
+
+// Static output only. Nothing may be inlined into the HTML: the CSP
+// (script-src 'self', no 'unsafe-inline') would block it. See SECURITY.md.
+export default defineConfig({
+  output: "static",
+  base: "/",
+  trailingSlash: "always",
+  integrations: [preact()],
+  // Astro writes the CSP <meta> itself and adds a sha256 hash for each inline
+  // script/style it must emit (the island loader). Never 'unsafe-inline'.
+  security: {
+    csp: {
+      algorithm: "SHA-256",
+      directives: CSP_DIRECTIVES,
+      scriptDirective: { resources: CSP_SCRIPT_SRC },
+      styleDirective: { resources: CSP_STYLE_SRC },
+    },
+  },
+  build: {
+    inlineStylesheets: "never",
+  },
+  vite: {
+    plugins: [tailwindcss()],
+    build: {
+      assetsInlineLimit: 0,
+    },
+    // UI strings live in ../content/i18n; let the dev server read them.
+    server: {
+      fs: {
+        allow: [searchForWorkspaceRoot(process.cwd()), fileURLToPath(new URL("../content", import.meta.url))],
+      },
+    },
+  },
+});

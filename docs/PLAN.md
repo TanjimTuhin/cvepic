@@ -298,7 +298,7 @@ notice); MB = 1,000,000 bytes.
 ### Site foundation
 
 ### T08 — Astro site scaffold and design system
-Status: TODO · Depends on: T00 · Can run in parallel with T02–T07
+Status: DONE · Depends on: T00 · Can run in parallel with T02–T07
 
 **Build**
 - Astro (static output) + Preact + Tailwind + TypeScript in `site/`.
@@ -313,9 +313,9 @@ Status: TODO · Depends on: T00 · Can run in parallel with T02–T07
 **Do not:** build real pages yet; a placeholder Home is enough.
 
 **Acceptance criteria**
-- [ ] `npm run build` produces a static site; Lighthouse accessibility ≥ 95 on the placeholder
-- [ ] Theme toggle works and is keyboard accessible (test)
-- [ ] ESLint forbids `innerHTML`/`dangerouslySetInnerHTML`/`eval` (rule test)
+- [x] `npm run build` produces a static site; Lighthouse accessibility ≥ 95 on the placeholder
+- [x] Theme toggle works and is keyboard accessible (test)
+- [x] ESLint forbids `innerHTML`/`dangerouslySetInnerHTML`/`eval` (rule test)
 
 ---
 
@@ -632,3 +632,6 @@ Email notification on failure is GitHub's default; document it in README.
 - 2026-12-24 · T07 · `pipeline/validate.py` + `python -m pipeline.run validate` (`all` = fetch → build → validate, one build date): every `.json.gz` must be gzip JSON that passes its schema (new `index`, `vendor`, `lists`, `trends`, `meta` schemas; shards record by record against the record schema, each under its own ID in its own shard); meta date = today, meta index list = index files present, meta total = shard records; any other file is an error. Record count may not fall > 0.5% below `.cache/last-count.json` (written only after a pass; missing/unreadable → skipped with a notice). Deploy size = stored bytes of `--deploy-dir` (default `--out`): > 800 MB `::warning`, > 900 MB `::error` + exit 1. CVE List fetch: a fresh start whose latest release has no baseline falls back to the newest listed release with one (≤ 7 days back) and records that release's date as the baseline date. `.github/workflows/daily-data.yml`: 03:17 UTC + manual, `contents: read`, no secrets/token, SHA-pinned (cache v6.1.0, upload-artifact v7.0.2 added), new cache key per run, uploads `build/data` (7 days).
   Real data (cache of 2026-12-24): validate passes on the T06 build — 27,742 files, 453,546 records, 100.7 MB deployed, 5 m 07 s. First manual run (run 51561992590, 2026-12-24, commit 1732b64, empty cache): **green in 20 m 43 s**. Steps: set up + checkout + Python 2 s, install 5 s, cache restore 0 s (miss, first run), fetch + build + validate 20 m 01 s, artifact upload 15 s, cache save 7 s. Cache saved: `pipeline-cache-51561992590`, 706.2 MB. Artifact `data`: 104.7 MB (zip of the 100.7 MB of `.json.gz` files). Per-phase times inside the pipeline step are not shown: job logs need a signed-in API call. A later run with a warm cache should spend most of its time on build + validate.
   Notes for later tickets (not changed in T07): (1) T25 must run `validate --deploy-dir <site build>` on the full deploy (site + data), since the daily job measures `build/data` only; T25's text still says `meta.json` (now `meta.json.gz`). (2) GitHub turns off scheduled workflows in a public repo after 60 days with no repo activity; a long quiet spell needs a manual re-enable. (3) Each run saves a new ~706 MB cache entry; GitHub evicts the oldest past the 10 GB repo limit, so about 14 entries remain.
+- 2026-12-24 · T08 · `site/`: Astro 7 (static) + Preact + Tailwind 4 + TypeScript; dark default with a light toggle (Preact island, `aria-pressed`, saved in localStorage; blocking `/theme.js` in `<head>` applies it before paint); tokens in `src/styles/global.css` (text, link, focus and four severity colours, each ≥ 4.5:1 on both themes, tested); self-hosted Inter + JetBrains Mono (latin, OFL 1.1); `content/i18n/en.json` + `t()` (missing key throws; test checks every used key and that page text comes only from en.json); BaseLayout with skip link, Navbar (logo, Explore, Paths, Trends, search/progress slots), Footer (4 sources, trademark, last-updated slot); placeholder Home. ESLint bans innerHTML/outerHTML/insertAdjacentHTML/srcdoc/dangerouslySetInnerHTML/`set:html`/document.write/eval/Function (13 cases tested). `SECURITY.md` added. CI site job: Node 24, lint + test + build + Lighthouse. 100 Vitest tests; Lighthouse on the placeholder: accessibility 100, best practices 100.
+  CSP (owner OK at planning): Astro's island loader is inline, so Astro's `security.csp` writes the `<meta>` with CLAUDE.md's directives plus `sha256-` hashes in `script-src` and a `style-src 'self'` + hash (never `'unsafe-inline'`); the build test checks every inline script/style against the hashes. Astro puts the meta at the end of `<head>`, so `/theme.js` and `/favicon.svg` (same origin) load before it (tested, documented). Base path stays `/` (all links use `BASE_URL`; T25 sets it).
+  Left out / notes: `npm audit` reports 9 advisories (2 high) in build-time HTML/SVG parsers pulled in by Astro and @astrojs/preact (denial of service on crafted input; nothing ships to the browser); the only fix offered is a downgrade to Astro 5, so not applied. Nav links to Explore/Paths/Trends 404 until T11/T12 and later.

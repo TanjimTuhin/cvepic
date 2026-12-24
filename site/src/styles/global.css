@@ -1,0 +1,133 @@
+/* CVEpiC design tokens (DESIGN §7.3). Contrast is checked by tests/tokens.test.ts:
+   text and severity text ≥ 4.5:1 on bg and surface, badge text ≥ 4.5:1 on its badge,
+   focus ring ≥ 3:1. Severity is never shown by colour alone (always with a text label). */
+@import "tailwindcss";
+
+/* Self-hosted fonts (SIL Open Font Licence 1.1), latin subset only. */
+@import "@fontsource/inter/latin-400.css";
+@import "@fontsource/inter/latin-600.css";
+@import "@fontsource/inter/latin-700.css";
+@import "@fontsource/jetbrains-mono/latin-400.css";
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b1020;
+  --surface: #151c31;
+  --border: #2b3554;
+  --text: #e6e9f2;
+  --text-muted: #a6afc4;
+  --link: #8ab4ff;
+  --focus: #ffcc4d;
+  --sev-critical-bg: #f87171;
+  --sev-critical-fg: #0b1020;
+  --sev-critical-text: #fca5a5;
+  --sev-high-bg: #fb923c;
+  --sev-high-fg: #0b1020;
+  --sev-high-text: #fdba74;
+  --sev-medium-bg: #facc15;
+  --sev-medium-fg: #0b1020;
+  --sev-medium-text: #fde047;
+  --sev-low-bg: #60a5fa;
+  --sev-low-fg: #0b1020;
+  --sev-low-text: #93c5fd;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #ffffff;
+  --surface: #f3f5fa;
+  --border: #cfd5e1;
+  --text: #111827;
+  --text-muted: #4b5563;
+  --link: #1d4ed8;
+  --focus: #1d4ed8;
+  --sev-critical-bg: #b91c1c;
+  --sev-critical-fg: #ffffff;
+  --sev-critical-text: #b91c1c;
+  --sev-high-bg: #c2410c;
+  --sev-high-fg: #ffffff;
+  --sev-high-text: #b53d0b;
+  --sev-medium-bg: #facc15;
+  --sev-medium-fg: #111827;
+  --sev-medium-text: #854d0e;
+  --sev-low-bg: #1d4ed8;
+  --sev-low-fg: #ffffff;
+  --sev-low-text: #1d4ed8;
+}
+
+/* Expose the tokens to Tailwind as utilities (bg-bg, text-muted, bg-sev-high-bg, …). */
+@theme inline {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-border: var(--border);
+  --color-text: var(--text);
+  --color-muted: var(--text-muted);
+  --color-link: var(--link);
+  --color-focus: var(--focus);
+  --color-sev-critical-bg: var(--sev-critical-bg);
+  --color-sev-critical-fg: var(--sev-critical-fg);
+  --color-sev-critical: var(--sev-critical-text);
+  --color-sev-high-bg: var(--sev-high-bg);
+  --color-sev-high-fg: var(--sev-high-fg);
+  --color-sev-high: var(--sev-high-text);
+  --color-sev-medium-bg: var(--sev-medium-bg);
+  --color-sev-medium-fg: var(--sev-medium-fg);
+  --color-sev-medium: var(--sev-medium-text);
+  --color-sev-low-bg: var(--sev-low-bg);
+  --color-sev-low-fg: var(--sev-low-fg);
+  --color-sev-low: var(--sev-low-text);
+}
+
+@layer base {
+  html {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+  }
+  code,
+  kbd,
+  pre,
+  samp {
+    font-family: var(--font-mono);
+  }
+  a {
+    color: var(--link);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  :focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .skip-link {
+    position: absolute;
+    left: 0.5rem;
+    top: -4rem;
+    z-index: 50;
+    padding: 0.5rem 1rem;
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 0.25rem;
+  }
+  .skip-link:focus {
+    top: 0.5rem;
+  }
+  .theme-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+    color: var(--text);
+    background: var(--surface);
+    cursor: pointer;
+  }
+}

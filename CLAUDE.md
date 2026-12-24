@@ -103,8 +103,11 @@ python -m pipeline.run validate  # check build/data: schemas, today's date, reco
 python -m pipeline.run all       # fetch + build + validate (what the daily workflow runs)
 python -m pipeline.run --sample build --out pipeline/tests/golden/data --date 2026-12-24
                                  # refresh the golden snapshot after an intended change
+npm --prefix site ci             # install site deps (Node >= 22.23; CI uses 24)
 npm --prefix site run dev        # local site
-npm --prefix site test           # unit tests
+npm --prefix site run lint       # ESLint (innerHTML/eval ban) + astro check
+npm --prefix site test           # unit tests (Vitest; also builds once and checks the output)
 npm --prefix site run e2e        # Playwright
 npm --prefix site run build      # static build
+npm --prefix site run lhci       # Lighthouse CI on site/dist (accessibility >= 95)
 ```
