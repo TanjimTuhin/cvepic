@@ -441,15 +441,15 @@ All content is about the fictional app only.
 - [x] Room for a CVE mapped to CWE-89 shows this lab
 
 ### T17 — XSS engine
-Status: TODO · Depends on: T15 · Can run in parallel with T16
+Status: DONE · Depends on: T15 · Can run in parallel with T16
 
 **Build** fictional comment box / search page. The learner's input is **never** rendered as real HTML:
 the engine detects patterns and shows a simulated result (e.g. a fake pop-up drawn by the component).
 Fixed mode shows output encoding.
 
 **Acceptance criteria**
-- [ ] Test proves no learner input reaches the DOM as HTML
-- [ ] Reflected and stored variants covered
+- [x] Test proves no learner input reaches the DOM as HTML
+- [x] Reflected and stored variants covered
 
 ### T18 — Path Traversal engine
 Status: TODO · Depends on: T15 · Can run in parallel with T16
@@ -657,3 +657,5 @@ Email notification on failure is GitHub's default; document it in README.
   Left out: no real engine and no lab wired into rooms (T16–T19); `show` ids are drawn by each engine; the flag is shown as plain text and checked via QuestionBox when an engine wires it up.
 - 2026-12-24 · T16 · `engines/sqli/`: made-up "Quillmoor Library" (shelf search + staff sign-in) in a FakeBrowser; `analyse.ts` = one-pass toy reader of `'<value>'` (`''` escape, standard `--` comment only, OR/AND with SQL precedence, TRUE/FALSE, `=`; anything else = syntax error; no regex, nothing runs); matchers `quote-breaks-query`, `always-true`, `comment-truncation`; `scenario.json` start → quote-found → rows-found → done (every state answers as the toy app really would; flag only on signing in via comment truncation or an always-true password); the simulated query is shown as text with the learner's part marked (underline + bold), Fixed mode shows `?` placeholders with the values listed apart and blocks every path (tested per state and per rule). Room task 4 shows the lab when `engine === "sqli"` (golden CVE-2024-6670 in Room and the static build); other engines keep the placeholder. 675 Vitest, 1232 pytest (default scenario checked against the schema); all JS of the built site ≈ 120 KB.
   Decisions / left out: the flag is shown by `FlagReveal`, **not** asked in a QuestionBox: the flag lives in the scenario JSON (DESIGN §8.1), so a flag question would put a plain answer in the built JS (T14's tested rule); the lab task stays "done when opened" and earns no points. Lab state is not saved across reloads. DESIGN §8.1's "Auto Room inserts the CVE's product name" is not done (the lab stays fully made-up). App texts live in en.json (`engine.sqli`), lab explanations in the scenario (T15 design); SQL text is code in `SqliLab.tsx`.
+- 2026-12-24 · T17 · `engines/xss/`: made-up "Fernhollow Recipe Board" (`fernhollow.example`, recipe search = reflected, comment box = stored) in a FakeBrowser; `analyse.ts` = one-pass, regex-free toy tag reader (text/tag tokens, attribute names; an unfinished tag swallows the rest, so it stays linear); `encode.ts` = HTML output encoding; matchers `html-tag`, `script-tag`, `event-handler`; `scenario.json` start → markup-found → reflected-found → done (flag only from a stored script). `XssLab.tsx` draws tags as labelled text badges, a "script" as a fake pop-up the lab draws itself (closable by keyboard), and the simulated page source as text with the learner's part marked; Fixed mode shows the encoded source and plain text, blocks every path (tested per state and per rule) and mentions CSP. A test renders 12 markup shapes in both fields and both modes and asserts only the lab's own elements/attributes exist, no `on*` attributes, no `<` in attribute values, the literal text is shown, nothing runs. Room task 4 shows the lab for `engine === "xss"` (golden CVE-2020-11023 in Room, build and lighthouserc; a11y 100). 719 Vitest, 1233 pytest; Room island ≈ 52 KB, all built JS ≈ 139 KB.
+  Decisions / left out: same as T16 (flag shown by `FlagReveal`, not asked; lab state not saved; no CVE product name in the lab). The toy reader ignores HTML comments, entities, `javascript:` URLs and other contexts (attribute, URL, script) on purpose: the lab teaches the concept, not bypasses. Up to 5 learner comments are kept in memory; Fixed mode applies to saved comments too, because encoding happens when the page is drawn.

@@ -234,6 +234,20 @@ describe("static build", () => {
     });
   });
 
+  describe("XSS lab (T17)", () => {
+    it("the CWE-79 room of the golden data has the XSS lab in its HTML, with no script and the ethics notice", () => {
+      const doc = new JSDOM(read("room/CVE-2020-11023/index.html")).window.document;
+      const lab = doc.getElementById("task-lab-panel")!;
+      expect(lab.querySelector(".xss-lab .fake-browser")).not.toBeNull();
+      expect(lab.querySelector(".sqli-lab")).toBeNull();
+      expect(lab.textContent).toContain(t("engine.xss.intro"));
+      expect(lab.querySelector("script")).toBeNull();
+      expect(doc.querySelector("main")!.textContent).toContain(t("room.ethics"));
+      const other = new JSDOM(read(STATIC_ROOM)).window.document.getElementById("task-lab-panel")!;
+      expect(other.querySelector(".xss-lab")).toBeNull();
+    });
+  });
+
   describe("rooms (T13)", () => {
     it("every KEV and Featured CVE of the data has a static room with its record as text", () => {
       const ids = new Set<string>([

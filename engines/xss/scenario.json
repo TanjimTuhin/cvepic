@@ -1,0 +1,266 @@
+{
+  "engine": "xss",
+  "app": {
+    "name": "Fernhollow Recipe Board",
+    "view": "search-and-comments"
+  },
+  "states": {
+    "start": {
+      "rules": [
+        {
+          "match": {
+            "field": "comment",
+            "pattern": "script-tag"
+          },
+          "show": "stored-script",
+          "explain": "Your comment was saved with its markup, and the made-up app puts saved comments into the page as HTML. The browser read the script part as code, so it would run for every visitor who opens the board, not only for you. This is stored cross-site scripting.",
+          "goto": "done",
+          "flag": "FLAG{fernhollow-board-script}"
+        },
+        {
+          "match": {
+            "field": "comment",
+            "pattern": "event-handler"
+          },
+          "show": "stored-script",
+          "explain": "Your comment was saved with its markup, and the made-up app puts saved comments into the page as HTML. The browser read the script part as code, so it would run for every visitor who opens the board, not only for you. This is stored cross-site scripting.",
+          "goto": "done",
+          "flag": "FLAG{fernhollow-board-script}"
+        },
+        {
+          "match": {
+            "field": "q",
+            "pattern": "script-tag"
+          },
+          "show": "reflected-script",
+          "explain": "The made-up app copied your search words back into the results page as HTML. The browser read the script part as code and ran it (simulated). This is reflected cross-site scripting: it runs for whoever opens a link that carries those search words.",
+          "goto": "reflected-found"
+        },
+        {
+          "match": {
+            "field": "q",
+            "pattern": "event-handler"
+          },
+          "show": "reflected-script",
+          "explain": "The made-up app copied your search words back into the results page as HTML. The browser read the script part as code and ran it (simulated). This is reflected cross-site scripting: it runs for whoever opens a link that carries those search words.",
+          "goto": "reflected-found"
+        },
+        {
+          "match": {
+            "field": "comment",
+            "pattern": "html-tag"
+          },
+          "show": "stored-markup",
+          "explain": "The made-up app saved your comment and put it into the page as HTML, so the browser read your tag as markup instead of showing it as text. If a tag works, a script can work too.",
+          "goto": "markup-found"
+        },
+        {
+          "match": {
+            "field": "q",
+            "pattern": "html-tag"
+          },
+          "show": "reflected-markup",
+          "explain": "The made-up app copied your search words into the results page as HTML, so the browser read your tag as markup instead of showing it as text. If a tag works, a script can work too.",
+          "goto": "markup-found"
+        },
+        {
+          "match": {
+            "any": true
+          },
+          "show": "normal"
+        }
+      ]
+    },
+    "markup-found": {
+      "rules": [
+        {
+          "match": {
+            "field": "comment",
+            "pattern": "script-tag"
+          },
+          "show": "stored-script",
+          "explain": "Your comment was saved with its markup, and the made-up app puts saved comments into the page as HTML. The browser read the script part as code, so it would run for every visitor who opens the board, not only for you. This is stored cross-site scripting.",
+          "goto": "done",
+          "flag": "FLAG{fernhollow-board-script}"
+        },
+        {
+          "match": {
+            "field": "comment",
+            "pattern": "event-handler"
+          },
+          "show": "stored-script",
+          "explain": "Your comment was saved with its markup, and the made-up app puts saved comments into the page as HTML. The browser read the script part as code, so it would run for every visitor who opens the board, not only for you. This is stored cross-site scripting.",
+          "goto": "done",
+          "flag": "FLAG{fernhollow-board-script}"
+        },
+        {
+          "match": {
+            "field": "q",
+            "pattern": "script-tag"
+          },
+          "show": "reflected-script",
+          "explain": "The made-up app copied your search words back into the results page as HTML. The browser read the script part as code and ran it (simulated). This is reflected cross-site scripting: it runs for whoever opens a link that carries those search words.",
+          "goto": "reflected-found"
+        },
+        {
+          "match": {
+            "field": "q",
+            "pattern": "event-handler"
+          },
+          "show": "reflected-script",
+          "explain": "The made-up app copied your search words back into the results page as HTML. The browser read the script part as code and ran it (simulated). This is reflected cross-site scripting: it runs for whoever opens a link that carries those search words.",
+          "goto": "reflected-found"
+        },
+        {
+          "match": {
+            "field": "comment",
+            "pattern": "html-tag"
+          },
+          "show": "stored-markup",
+          "explain": "The made-up app saved your comment and put it into the page as HTML, so the browser read your tag as markup instead of showing it as text. If a tag works, a script can work too."
+        },
+        {
+          "match": {
+            "field": "q",
+            "pattern": "html-tag"
+          },
+          "show": "reflected-markup",
+          "explain": "The made-up app copied your search words into the results page as HTML, so the browser read your tag as markup instead of showing it as text. If a tag works, a script can work too."
+        },
+        {
+          "match": {
+            "any": true
+          },
+          "show": "normal"
+        }
+      ]
+    },
+    "reflected-found": {
+      "rules": [
+        {
+          "match": {
+            "field": "comment",
+            "pattern": "script-tag"
+          },
+          "show": "stored-script",
+          "explain": "Your comment was saved with its markup, and the made-up app puts saved comments into the page as HTML. The browser read the script part as code, so it would run for every visitor who opens the board, not only for you. This is stored cross-site scripting.",
+          "goto": "done",
+          "flag": "FLAG{fernhollow-board-script}"
+        },
+        {
+          "match": {
+            "field": "comment",
+            "pattern": "event-handler"
+          },
+          "show": "stored-script",
+          "explain": "Your comment was saved with its markup, and the made-up app puts saved comments into the page as HTML. The browser read the script part as code, so it would run for every visitor who opens the board, not only for you. This is stored cross-site scripting.",
+          "goto": "done",
+          "flag": "FLAG{fernhollow-board-script}"
+        },
+        {
+          "match": {
+            "field": "q",
+            "pattern": "script-tag"
+          },
+          "show": "reflected-script",
+          "explain": "The made-up app copied your search words back into the results page as HTML. The browser read the script part as code and ran it (simulated). This is reflected cross-site scripting: it runs for whoever opens a link that carries those search words."
+        },
+        {
+          "match": {
+            "field": "q",
+            "pattern": "event-handler"
+          },
+          "show": "reflected-script",
+          "explain": "The made-up app copied your search words back into the results page as HTML. The browser read the script part as code and ran it (simulated). This is reflected cross-site scripting: it runs for whoever opens a link that carries those search words."
+        },
+        {
+          "match": {
+            "field": "comment",
+            "pattern": "html-tag"
+          },
+          "show": "stored-markup",
+          "explain": "The made-up app saved your comment and put it into the page as HTML, so the browser read your tag as markup instead of showing it as text. If a tag works, a script can work too."
+        },
+        {
+          "match": {
+            "field": "q",
+            "pattern": "html-tag"
+          },
+          "show": "reflected-markup",
+          "explain": "The made-up app copied your search words into the results page as HTML, so the browser read your tag as markup instead of showing it as text. If a tag works, a script can work too."
+        },
+        {
+          "match": {
+            "any": true
+          },
+          "show": "normal"
+        }
+      ]
+    },
+    "done": {
+      "rules": [
+        {
+          "match": {
+            "field": "comment",
+            "pattern": "script-tag"
+          },
+          "show": "stored-script",
+          "explain": "Your comment was saved with its markup, and the made-up app puts saved comments into the page as HTML. The browser read the script part as code, so it would run for every visitor who opens the board, not only for you. This is stored cross-site scripting.",
+          "flag": "FLAG{fernhollow-board-script}"
+        },
+        {
+          "match": {
+            "field": "comment",
+            "pattern": "event-handler"
+          },
+          "show": "stored-script",
+          "explain": "Your comment was saved with its markup, and the made-up app puts saved comments into the page as HTML. The browser read the script part as code, so it would run for every visitor who opens the board, not only for you. This is stored cross-site scripting.",
+          "flag": "FLAG{fernhollow-board-script}"
+        },
+        {
+          "match": {
+            "field": "q",
+            "pattern": "script-tag"
+          },
+          "show": "reflected-script",
+          "explain": "The made-up app copied your search words back into the results page as HTML. The browser read the script part as code and ran it (simulated). This is reflected cross-site scripting: it runs for whoever opens a link that carries those search words."
+        },
+        {
+          "match": {
+            "field": "q",
+            "pattern": "event-handler"
+          },
+          "show": "reflected-script",
+          "explain": "The made-up app copied your search words back into the results page as HTML. The browser read the script part as code and ran it (simulated). This is reflected cross-site scripting: it runs for whoever opens a link that carries those search words."
+        },
+        {
+          "match": {
+            "field": "comment",
+            "pattern": "html-tag"
+          },
+          "show": "stored-markup",
+          "explain": "The made-up app saved your comment and put it into the page as HTML, so the browser read your tag as markup instead of showing it as text. If a tag works, a script can work too."
+        },
+        {
+          "match": {
+            "field": "q",
+            "pattern": "html-tag"
+          },
+          "show": "reflected-markup",
+          "explain": "The made-up app copied your search words into the results page as HTML, so the browser read your tag as markup instead of showing it as text. If a tag works, a script can work too."
+        },
+        {
+          "match": {
+            "any": true
+          },
+          "show": "normal"
+        }
+      ]
+    }
+  },
+  "fixedMode": {
+    "toggle": true,
+    "show": "encoded",
+    "explain": "The fixed app encodes every value for the place it goes: in page text, < becomes &lt; and > becomes &gt;, so the browser shows your markup as plain text and never reads it as a tag or a script. A Content Security Policy that allows no inline scripts is a second safety net."
+  }
+}

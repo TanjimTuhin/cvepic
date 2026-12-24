@@ -1,5 +1,6 @@
 import type { ComponentType, JSX } from "preact";
 import SqliLab from "../../../engines/sqli/SqliLab";
+import XssLab from "../../../engines/xss/XssLab";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { productLabel, vendorLabel } from "../lib/data";
 import type { CveRecord } from "../lib/data-types";
@@ -92,7 +93,7 @@ function Weakness({ record }: Props) {
 }
 
 /** Engines whose simulation lab is built (T16–T18). Other engines keep the placeholder. */
-const LABS: Record<string, ComponentType> = { sqli: SqliLab };
+const LABS: Record<string, ComponentType> = { sqli: SqliLab, xss: XssLab };
 
 function Lab({ record }: Props) {
   const { engine } = record;

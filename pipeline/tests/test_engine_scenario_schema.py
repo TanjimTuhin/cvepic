@@ -29,7 +29,9 @@ ENGINE_SCENARIOS = sorted(ENGINES.glob("*/scenario.json"))
 
 
 def test_engine_scenarios_exist():
-    assert "sqli" in [p.parent.name for p in ENGINE_SCENARIOS]
+    names = [p.parent.name for p in ENGINE_SCENARIOS]
+    assert "sqli" in names
+    assert "xss" in names
 
 
 @pytest.mark.parametrize("path", ENGINE_SCENARIOS, ids=lambda p: p.parent.name)

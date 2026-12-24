@@ -894,4 +894,101 @@
   .sqli-explain {
     margin-top: 0.5rem;
   }
+  /* T17 XSS lab. Tags the browser would read are drawn as bordered text badges; the fake pop-up
+     has a heading and a thick border, so neither relies on colour alone. */
+  .xss-lab h4 {
+    margin-top: 1rem;
+    font-weight: 700;
+  }
+  .xss-goals,
+  .xss-recipes {
+    list-style: decimal;
+    padding-left: 1.5rem;
+  }
+  .xss-recipes {
+    list-style: disc;
+  }
+  .xss-form,
+  .xss-section {
+    margin-top: 1rem;
+  }
+  .xss-form h5,
+  .xss-section h5,
+  .xss-popup h5,
+  .xss-app-name {
+    font-weight: 700;
+  }
+  .xss-field {
+    margin-top: 0.5rem;
+  }
+  .xss-field label {
+    display: block;
+    font-weight: 600;
+  }
+  .xss-field-input {
+    width: 100%;
+    max-width: 24rem;
+    min-height: 2.75rem;
+    padding: 0.25rem 0.5rem;
+    font-family: var(--font-mono);
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--text-muted);
+    border-radius: 0.375rem;
+  }
+  .xss-form .button,
+  .xss-popup .button {
+    margin-top: 0.5rem;
+  }
+  .xss-results {
+    margin-top: 0.5rem;
+    padding: 0.75rem;
+    overflow-wrap: anywhere;
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+  }
+  .xss-comments {
+    list-style: disc;
+    padding-left: 1.5rem;
+    overflow-wrap: anywhere;
+  }
+  .xss-tag {
+    display: inline-block;
+    margin: 0 0.125rem;
+    padding: 0 0.25rem;
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+    border: 1px dashed var(--text-muted);
+    border-radius: 0.25rem;
+  }
+  .xss-popup {
+    margin-bottom: 1rem;
+    padding: 0.75rem;
+    border: 3px double var(--text);
+    border-radius: 0.5rem;
+    background: var(--surface);
+  }
+  .xss-source {
+    margin-top: 0.5rem;
+    padding: 0.75rem;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+  }
+  .xss-input {
+    color: var(--text);
+    background: transparent;
+    font-weight: 700;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+  }
+  .xss-explain {
+    margin-top: 0.5rem;
+  }
 }

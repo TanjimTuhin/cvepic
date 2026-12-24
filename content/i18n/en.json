@@ -420,6 +420,72 @@
           "shelf": "staff"
         }
       }
+    },
+    "xss": {
+      "intro": "This lab is a made-up recipe board. Its search page and its comment box put what you type straight into the page as HTML. Nothing you type is ever really run here: the lab shows, as text, what a browser would do with it. Then switch on Fixed mode to see output encoding stop it.",
+      "goalsHeading": "Your goals",
+      "goals": {
+        "markup": "Make the page read your text as an HTML tag.",
+        "reflected": "Make the search page run a script (reflected).",
+        "stored": "Make a saved comment run a script for every visitor (stored).",
+        "done": "Done",
+        "todo": "Not yet"
+      },
+      "hint": "Useful to know: in HTML, <b>word</b> makes a word bold, a <script> element holds a script, and an attribute such as onclick on a tag holds a script that runs on that event.",
+      "address": "fernhollow.example/board",
+      "welcome": "Share your favourite recipes with the neighbourhood.",
+      "search": {
+        "heading": "Search recipes",
+        "label": "Recipe search",
+        "help": "Try: lemon, bread, soup.",
+        "submit": "Search"
+      },
+      "results": {
+        "heading": "Search results",
+        "for": "Results for:",
+        "none": "Search for a recipe to see the results page.",
+        "found": "Recipes found: {count}",
+        "empty": "No recipes found."
+      },
+      "recipes": {
+        "r1": "Lemon drizzle cake",
+        "r2": "Seeded rye bread",
+        "r3": "Pea and mint soup"
+      },
+      "comment": {
+        "heading": "Leave a comment",
+        "label": "Your comment",
+        "help": "Comments are saved and shown to everyone who opens the board.",
+        "submit": "Post comment"
+      },
+      "comments": {
+        "heading": "Comments",
+        "c1": "The rye bread came out perfectly. Thank you!",
+        "c2": "Could you add a version without eggs?"
+      },
+      "render": {
+        "tag": "[tag read by the browser: {name}]",
+        "endTag": "[end tag read by the browser: {name}]",
+        "script": "[script element: the browser would run its code]"
+      },
+      "popup": {
+        "heading": "Simulated pop-up",
+        "reflected": "A script in the search page ran. It runs for anyone who opens a link with these search words.",
+        "stored": "A script in a saved comment ran. It would run for every visitor who opens the board.",
+        "notice": "Simulation: the lab drew this box itself. Nothing you typed was run.",
+        "close": "Close pop-up"
+      },
+      "source": {
+        "heading": "Page source (simulated)",
+        "notice": "This is the HTML the made-up app builds. It is shown here as text only; it is never put into this page as HTML.",
+        "none": "Search or post a comment to see the HTML the made-up app builds.",
+        "marked": "The part that came from you is highlighted and underlined.",
+        "encoded": "Fixed mode: the app encoded your text before putting it in the page, so < is now &lt; and > is now &gt;. The browser shows it as plain text."
+      },
+      "response": {
+        "heading": "What happened"
+      },
+      "explainLabel": "What happened:"
     }
   }
 }

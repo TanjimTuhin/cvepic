@@ -195,10 +195,27 @@ describe("Room tasks", () => {
     for (const a of record.affected) if (a.product) expect(panel("lab").textContent).not.toContain(a.product);
   });
 
+  it("lab: the golden CWE-79 record (CVE-2020-11023) shows the XSS lab", () => {
+    const record = golden("cve/2020/22.json.gz")["CVE-2020-11023"] as CveRecord;
+    expect(record.cwe).toContain("CWE-79");
+    expect(record.engine).toBe("xss");
+    render(<Room record={record} />);
+    const lab = panel("lab");
+    expect(within(lab).getByRole("region", { hidden: true, name: t("engine.browser.label", { app: "Fernhollow Recipe Board" }) })).toBeTruthy();
+    expect(lab.querySelector(".xss-lab .fake-browser")).not.toBeNull();
+    expect(lab.querySelector(".sqli-lab")).toBeNull();
+    expect(lab.textContent).toContain(t("engine.xss.intro"));
+    expect(lab.textContent).not.toContain(t("room.lab.simulationSoon", { name: t("engines.xss") }));
+    expect(within(lab).getByRole("switch", { hidden: true, name: t("engine.fixed.label") })).toBeTruthy();
+    expect(document.querySelector(".room-ethics")!.textContent).toBe(ETHICS);
+    // The lab is about the made-up app only, never the real product of the record.
+    for (const a of record.affected) if (a.product) expect(lab.textContent!.toLowerCase()).not.toContain(a.product.toLowerCase());
+  });
+
   it("lab: other engines keep their placeholder until their lab exists; no engine = Analyst Lab placeholder", () => {
-    render(<Room record={sampleRecord({ engine: "xss", cwe: ["CWE-79"] })} />);
-    expect(panel("lab").textContent).toContain(t("room.lab.simulationSoon", { name: t("engines.xss") }));
-    expect(panel("lab").querySelector(".sqli-lab, input")).toBeNull();
+    render(<Room record={sampleRecord({ engine: "traversal", cwe: ["CWE-22"] })} />);
+    expect(panel("lab").textContent).toContain(t("room.lab.simulationSoon", { name: t("engines.traversal") }));
+    expect(panel("lab").querySelector(".sqli-lab, .xss-lab, input")).toBeNull();
     cleanup();
     render(<Room record={sampleRecord({ engine: null, engineSource: null })} />);
     expect(panel("lab").textContent).toContain(t("room.lab.analystSoon"));
