@@ -269,7 +269,7 @@ shows "Vendor not specified" (added to the T05 vendor rules, schema v1 updated i
 ---
 
 ### T07 — Validate step and daily data workflow
-Status: IN PROGRESS (waiting for the first manual run) · Depends on: T06
+Status: DONE · Depends on: T06
 
 **Build**
 - `validate`: every output file (`.json.gz`, checked after decompression) passes its schema; total
@@ -282,7 +282,7 @@ Status: IN PROGRESS (waiting for the first manual run) · Depends on: T06
   runs `pipeline.run all`, uploads `build/data` as an artifact. Deploy comes in T25.
 
 **Acceptance criteria**
-- [ ] Workflow runs green from a manual trigger on the real data
+- [x] Workflow runs green from a manual trigger on the real data
 - [x] A deliberately broken file makes validation fail (test)
 - [x] Tests: 799 MB passes quietly, 801 MB warns, 901 MB fails
 
@@ -630,4 +630,4 @@ Email notification on failure is GitHub's default; document it in README.
   Left out / for later: index files have no raw budget (largest index part 3.67 MB raw, 835 KB gzip); product placeholders (`n/a` products) are kept as product names; the schemas for the non-record files come with T07's validate step. (The index raw budget and the product placeholders are closed in the follow-up below; the other-file schemas stay with T07.)
 - 2026-12-24 · T06 follow-up (owner decisions) · Index files get the shard raw budget too (2.5 MB raw, still 1 MB gzip); a year over either is split into more equal parts (tested with a year that is 4 MB raw but small gzip). Placeholder products use the vendor placeholder list (`is_placeholder`): `product`/`productSlug` null, "Product not specified" on the site (schema v1 in place; T09 updated). Real data: 27,742 files, 100.7 MB deployed / 648.0 MB raw, build 9 m 20 s; every file re-read and checked: all gzip, none over budget. Largest shard 1.80 MB raw / 361 KB gzip; largest index part 2.38 MB raw / 506 KB gzip (2021–2023 in 2 parts, 2024–2025 in 3, 2026 in 7); largest vendor file 378 KB raw. 145,930 of 433,963 published records (33.6%) have an affected entry with no product named. Engine coverage unchanged (40.2% all nine, 21.8% MVP three).
 - 2026-12-24 · T07 · `pipeline/validate.py` + `python -m pipeline.run validate` (`all` = fetch → build → validate, one build date): every `.json.gz` must be gzip JSON that passes its schema (new `index`, `vendor`, `lists`, `trends`, `meta` schemas; shards record by record against the record schema, each under its own ID in its own shard); meta date = today, meta index list = index files present, meta total = shard records; any other file is an error. Record count may not fall > 0.5% below `.cache/last-count.json` (written only after a pass; missing/unreadable → skipped with a notice). Deploy size = stored bytes of `--deploy-dir` (default `--out`): > 800 MB `::warning`, > 900 MB `::error` + exit 1. CVE List fetch: a fresh start whose latest release has no baseline falls back to the newest listed release with one (≤ 7 days back) and records that release's date as the baseline date. `.github/workflows/daily-data.yml`: 03:17 UTC + manual, `contents: read`, no secrets/token, SHA-pinned (cache v6.1.0, upload-artifact v7.0.2 added), new cache key per run, uploads `build/data` (7 days).
-  Real data (cache of 2026-12-24): validate passes on the T06 build — 27,742 files, 453,546 records, 100.7 MB deployed, 5 m 07 s. Criterion 1 (workflow green from a manual trigger) waits for the owner's first run after this push.
+  Real data (cache of 2026-12-24): validate passes on the T06 build — 27,742 files, 453,546 records, 100.7 MB deployed, 5 m 07 s. First manual run (run 51561992590, 2026-12-24, commit 1732b64, empty cache): **green in 20 m 43 s**. Steps: set up + checkout + Python 2 s, install 5 s, cache restore 0 s (miss, first run), fetch + build + validate 20 m 01 s, artifact upload 15 s, cache save 7 s. Cache saved: `pipeline-cache-51561992590`, 706.2 MB. Artifact `data`: 104.7 MB (zip of the 100.7 MB of `.json.gz` files). Per-phase times inside the pipeline step are not shown: job logs need a signed-in API call. A later run with a warm cache should spend most of its time on build + validate.
