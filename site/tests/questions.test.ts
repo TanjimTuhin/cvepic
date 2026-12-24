@@ -128,7 +128,9 @@ describe("autoQuestions (public objects: hashes only)", () => {
       // Text answers must not be readable from the question object.
       const spec = byId(specs, q.id)!;
       if (q.kind !== "choice") {
-        const json = JSON.stringify(q).toLowerCase();
+        // salt and answers are checked above to be pure hex; leave them out so a
+        // random hex run such as "89" cannot match a short answer by chance.
+        const json = JSON.stringify({ ...q, salt: "", answers: [] }).toLowerCase();
         for (const a of spec.accept) expect(json, q.id).not.toContain(a.toLowerCase());
       }
     }
