@@ -2,7 +2,12 @@
   "ci": {
     "collect": {
       "staticDistDir": "./dist",
-      "url": ["http://localhost/index.html", "http://localhost/explore/index.html"],
+      "url": [
+        "http://localhost/index.html",
+        "http://localhost/explore/index.html",
+        "http://localhost/room/CVE-2021-41773/index.html",
+        "http://localhost/404.html"
+      ],
       "numberOfRuns": 1,
       "settings": {
         "chromeFlags": "--headless=new --no-sandbox",

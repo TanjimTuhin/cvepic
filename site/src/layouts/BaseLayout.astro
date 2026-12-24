@@ -8,10 +8,12 @@ import { REFERRER_POLICY } from "../lib/security";
 interface Props {
   /** Page title, already translated; the site name is added after it. */
   title: string;
-  /** Ask search engines not to index the page (dev-only pages). */
+  /** Ask search engines not to index the page (dev-only pages, the 404 page). */
   noindex?: boolean;
+  /** Text for the description meta (plain text; Astro escapes it); default: the site tagline. */
+  description?: string;
 }
-const { title, noindex = false } = Astro.props;
+const { title, noindex = false, description = t("site.tagline") } = Astro.props;
 const base = import.meta.env.BASE_URL;
 ---
 
@@ -21,7 +23,7 @@ const base = import.meta.env.BASE_URL;
     <meta charset="utf-8" />
     <meta name="referrer" content={REFERRER_POLICY} />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content={t("site.tagline")} />
+    <meta name="description" content={description} />
     {noindex && <meta name="robots" content="noindex" />}
     <link rel="icon" type="image/svg+xml" href={`${base}favicon.svg`} />
     <title>{`${title} · ${t("site.name")}`}</title>

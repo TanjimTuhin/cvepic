@@ -379,7 +379,7 @@ URL query reflects state (shareable); pagination.
 ---
 
 ### T13 — Room page (Auto Room)
-Status: TODO · Depends on: T09, T10, T05b
+Status: DONE · Depends on: T09, T10, T05b
 
 **Build** `/room/[id]`: header with badges; TaskList left, TaskPanel centre, Facts right
 (stacked on mobile); Auto Room template tasks from DESIGN §9.2; lab task shows a placeholder until
@@ -387,11 +387,11 @@ engines exist; ethics notice; official references.
 Static pre-render at build time for Featured rooms and all KEV CVEs; other IDs use one client-rendered page.
 
 **Acceptance criteria**
-- [ ] A KEV CVE room is present as static HTML in the build (SEO)
-- [ ] Any other valid ID renders client-side; invalid ID shows a "not found" room
-- [ ] CVE description is rendered as text (test with a fixture containing `<script>`)
-- [ ] No score shows "Not scored"; an ADP score is labelled as from ADP (tests)
-- [ ] When `engineSource` is `"inferred"`, the room says the weakness type was inferred from the
+- [x] A KEV CVE room is present as static HTML in the build (SEO)
+- [x] Any other valid ID renders client-side; invalid ID shows a "not found" room
+- [x] CVE description is rendered as text (test with a fixture containing `<script>`)
+- [x] No score shows "Not scored"; an ADP score is labelled as from ADP (tests)
+- [x] When `engineSource` is `"inferred"`, the room says the weakness type was inferred from the
       description (test)
 
 ---
@@ -646,3 +646,6 @@ Email notification on failure is GitHub's default; document it in README.
   Index rows gained a 6th column `engine` (owner-type decision: the filters need it; `generate.py`, `index.schema.json`, golden refreshed, `data-types.ts` regenerated; no `schemaVersion` bump: `meta.json` `schemaVersion` covers every data file, index included, but nothing has shipped yet, so v1 is changed in place as in DESIGN §16.8). Tests: 52 lib + 25 island (golden data) + 4 page + build (Explore CSP checks, JS ≈ 66 KB < 200 KB); Lighthouse accessibility 1.0 on `/explore/` (added to `lighthouserc.json`). 329 Vitest tests, 1216 pytest.
   Left out / notes: no CWE-ID filter (index carries the engine only); "has simulation" = an engine is mapped (labs come with the engine tickets); vendor filter matches the display name, not the slug; `?kev=1` shows KEV CVEs of the loaded years (older years on request).
 - 2026-12-24 · T12 review · No code problems found (CVE ID jump, filters, Back, URL validation, text-only rendering, MiniSearch 7.3.0 pinned with no eval). Corrected the reason for not bumping `schemaVersion` (Log above, DESIGN §6): the index format is versioned by `meta.json` `schemaVersion`; it stays 1 only because no data has been deployed (owner precedent §16.8). After T25 ships, any data file format change must bump it.
+- 2026-12-24 · T13 · `/room/<id>/`: `Room` island (ID h1, title, severity/KEV/EPSS/room-type badges, "Score from ADP" label, ethics notice, TaskList | TaskPanel | Facts, stacked below 64rem) with the six Auto Room tasks (`src/lib/room.ts`): official description as text, affected, weakness type (+ "inferred from the description" / parent-CWE notes, MITRE CWE links), lab placeholder (Simulation or Analyst Lab), detect/fix (vendor fix + MITRE CWE mitigations), https-only references. TaskPanel got an optional controlled mode (TaskList click and `#task-<id>` open a task). Progress (all tasks "Not started") is T14.
+  Static rooms: `pages/room/[id].astro` pre-renders every KEV + Featured CVE of the data folder named by **`CVEPIC_DATA_DIR`** at build time (`src/lib/build-data.ts`, T09 client over files; unset = none; unreadable or a listed ID without a record = build fails). Other IDs (decision): `pages/404.astro` hosts `ClientRoom`, because GitHub Pages serves `404.html` for any missing path, so every room keeps the `/room/<id>/` URL (HTTP status 404, `noindex`); it shows loading / room / "Room not found" / rejected / failed, else "Page not found". CI build and the build test use the golden sample data (6 static rooms); Lighthouse now also checks a room and 404.html (accessibility 1.0). JS: static room and 404 page well under 200 KB (build test). 422 Vitest tests (93 new).
+  Left out / for later: **T25 must build with `CVEPIC_DATA_DIR` pointing at the day's `build/data`** (not tried on the full real data: about 1,500 KEV pages); Featured rooms use the Auto template until their hand-written content exists; the mobile task list is stacked, not folded; Concept Room links wait for those rooms.

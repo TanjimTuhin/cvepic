@@ -3,6 +3,7 @@
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { gunzipSync } from "node:zlib";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { JSDOM } from "jsdom";
@@ -21,6 +22,14 @@ const SOURCE_LINKS = [
 let out: string;
 let files: string[];
 const read = (f: string) => readFileSync(join(out, f), "utf8");
+// Static rooms are built from this data folder (T13): the pipeline's golden sample build.
+const GOLDEN = fileURLToPath(new URL("../../pipeline/tests/golden/data/", import.meta.url));
+const golden = (rel: string) => JSON.parse(gunzipSync(readFileSync(join(GOLDEN, rel))).toString("utf8"));
+const STATIC_ROOM = "room/CVE-2021-41773/index.html";
+/** All golden records by ID (every shard). */
+function goldenRecords(): Record<string, { id: string; description: string; references: string[]; state: string }> {
+  return Object.assign({}, ...walk(join(GOLDEN, "cve")).map((f) => golden(`cve/${f}`)));
+}
 
 function walk(dir: string, base = ""): string[] {
   return readdirSync(dir).flatMap((n) => {
@@ -66,6 +75,7 @@ beforeAll(() => {
   execFileSync(process.execPath, [join(root, "node_modules/astro/bin/astro.mjs"), "build", "--outDir", out], {
     cwd: root,
     stdio: "pipe",
+    env: { ...process.env, CVEPIC_DATA_DIR: GOLDEN },
   });
   files = walk(out);
 });
@@ -88,7 +98,7 @@ describe("static build", () => {
     expect(CSP_STYLE_SRC).toEqual(["'self'"]);
   });
 
-  describe.each(["index.html", "explore/index.html"])("%s", (page) => {
+  describe.each(["index.html", "explore/index.html", STATIC_ROOM, "404.html"])("%s", (page) => {
     let doc: Document;
     let csp: Map<string, string[]>;
     const sha = (text: string) => `'sha256-${createHash("sha256").update(text).digest("base64")}'`;
@@ -163,12 +173,18 @@ describe("static build", () => {
       expect(s!.getAttribute("type")).toBeNull();
     });
 
-    it("links to no other site except the data sources", () => {
+    it("links to no other site except the data sources (rooms: + the record's https references and MITRE CWE pages)", () => {
       const urls = [...doc.querySelectorAll("[href], [src]")].map(
         (e) => e.getAttribute("href") ?? e.getAttribute("src")!,
       );
+      const id = /^room\/(CVE-[0-9-]+)\//.exec(page)?.[1];
+      const refs = id ? goldenRecords()[id].references : [];
       for (const u of urls) {
-        if (/^[a-z]+:/i.test(u) || u.startsWith("//")) expect(SOURCE_LINKS, u).toContain(u);
+        if (!/^[a-z]+:/i.test(u) && !u.startsWith("//")) continue;
+        if (SOURCE_LINKS.includes(u)) continue;
+        expect(id, u).toBeDefined();
+        expect(u, u).toMatch(/^https:\/\//);
+        expect(refs.includes(u) || /^https:\/\/cwe\.mitre\.org\/data\/definitions\/[1-9][0-9]*\.html$/.test(u), u).toBe(true);
       }
     });
   });
@@ -176,6 +192,8 @@ describe("static build", () => {
   it.each([
     ["Home", "index.html", /HomeData/],
     ["Explore", "explore/index.html", /Explore/],
+    ["Static room", STATIC_ROOM, /Room/],
+    ["Client room (404 page)", "404.html", /ClientRoom/],
   ])("%s loads under 200 KB of JavaScript (everything it can reach, uncompressed)", (_name, page, island) => {
     const js = reachableJs(new JSDOM(read(page)).window.document);
     expect(js.length).toBeGreaterThan(1);
@@ -195,6 +213,48 @@ describe("static build", () => {
     );
     const bytes = js.reduce((sum, f) => sum + statSync(join(out, f)).size, inline);
     expect(bytes).toBeLessThan(JS_BUDGET_BYTES);
+  });
+
+  describe("rooms (T13)", () => {
+    it("every KEV and Featured CVE of the data has a static room with its record as text", () => {
+      const ids = new Set<string>([
+        ...golden("lists/kev.json.gz").cves.map((c: { id: string }) => c.id),
+        ...golden("lists/featured.json.gz").cves.map((c: { id: string }) => c.id),
+      ]);
+      expect(ids.size).toBe(6);
+      const records = goldenRecords();
+      for (const id of ids) {
+        const page = `room/${id}/index.html`;
+        expect(files, page).toContain(page);
+        const doc = new JSDOM(read(page)).window.document;
+        expect([...doc.querySelectorAll("h1")].map((h) => h.textContent), id).toEqual([id]);
+        expect(doc.getElementById("task-summary-panel")!.textContent, id).toContain(records[id].description);
+        expect(doc.querySelector("main")!.textContent).toContain(
+          "For learning only. Trying this on systems you do not own or have permission to test is illegal.",
+        );
+      }
+      expect(files.filter((f) => f.startsWith("room/")).sort()).toEqual([...ids].map((id) => `room/${id}/index.html`).sort());
+    });
+
+    it("other IDs get no static page; the 404 page renders them in the browser", () => {
+      for (const id of ["CVE-2018-0845", "CVE-2021-24869", "CVE-2000-1248"]) {
+        expect(files).not.toContain(`room/${id}/index.html`);
+      }
+      const doc = new JSDOM(read("404.html")).window.document;
+      const islands = [...doc.querySelectorAll("astro-island")].map((i) => i.getAttribute("component-url") ?? "");
+      expect(islands.filter((u) => /ClientRoom/.test(u))).toHaveLength(1);
+      expect(doc.querySelector('meta[name="robots"]')?.getAttribute("content")).toBe("noindex");
+    });
+
+    it("asset URLs are absolute, so the 404 page works at any path", () => {
+      const doc = new JSDOM(read("404.html")).window.document;
+      for (const e of doc.querySelectorAll("[href], [src], astro-island")) {
+        for (const a of ["href", "src", "component-url", "renderer-url"]) {
+          const v = e.getAttribute(a);
+          if (v && !v.startsWith("#")) expect(v, `${e.tagName} ${a}`).toMatch(/^(\/|https:\/\/)/);
+        }
+      }
+    });
   });
 
   it("CSS and JS load nothing from other sites", () => {

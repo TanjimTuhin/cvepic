@@ -133,7 +133,60 @@
   "room": {
     "label": "Room type: ",
     "auto": "Auto room",
-    "featured": "Featured room"
+    "featured": "Featured room",
+    "ethics": "For learning only. Trying this on systems you do not own or have permission to test is illegal.",
+    "scoreFromAdp": "Score from ADP, not the CNA",
+    "tasksHeading": "Room tasks",
+    "loading": "Loading the room…",
+    "tasks": {
+      "summary": "Summary",
+      "affected": "Who is affected",
+      "weakness": "This type of weakness",
+      "labSimulation": "Simulation Lab",
+      "labAnalyst": "Analyst Lab",
+      "defend": "How to detect and fix it",
+      "references": "Official references"
+    },
+    "summary": {
+      "official": "Official description from the CVE record:"
+    },
+    "affected": {
+      "intro": "Products and versions named in the CVE record:"
+    },
+    "weakness": {
+      "type": "Weakness type: {name}",
+      "inferred": "This weakness type was inferred from the description; the CVE record does not give a CWE that maps to it.",
+      "parent": "This weakness type was matched through a broader (parent) CWE of the one in the record.",
+      "none": "The CVE record does not name a weakness type.",
+      "cweHeading": "Weakness (CWE) in the record:",
+      "cweLink": "{cwe} on the MITRE CWE site",
+      "concept": "A Concept Room that explains this weakness type in depth is coming later."
+    },
+    "lab": {
+      "simulationSoon": "A safe simulation of {name} in a made-up app will appear here. It is not built yet.",
+      "analystSoon": "There is no simulation for this weakness type yet. An Analyst Lab will appear here: read the CVSS vector, find answers in the advisory, and work out which version has the fix.",
+      "fictional": "Labs use made-up apps only, never the real product."
+    },
+    "defend": {
+      "update": "Check the official references for the vendor's fix or a fixed version, and update to it.",
+      "cwe": "General ways to prevent and detect this weakness are listed under Potential Mitigations and Detection Methods on its MITRE CWE page:",
+      "noCwe": "The record names no CWE, so there is no general guidance to link to."
+    },
+    "references": {
+      "intro": "Official links from the CVE record. They open other sites."
+    },
+    "notFound": {
+      "heading": "Room not found",
+      "text": "There is no published CVE with the ID “{id}”.",
+      "explore": "Search for a CVE on Explore"
+    },
+    "rejected": {
+      "text": "This CVE ID was rejected by the CVE Program, so it has no room. The record's note:"
+    },
+    "error": {
+      "heading": "This room could not load",
+      "text": "The data for this room could not load right now. Please try again later."
+    }
   },
   "card": {
     "vendor": "Vendor:"
@@ -193,5 +246,12 @@
     "deserialization": "Unsafe deserialization",
     "memory-overflow": "Buffer overflow",
     "uaf": "Use after free"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "heading": "Page not found",
+    "text": "There is no page at this address.",
+    "home": "Go to the CVEpiC home page",
+    "noscript": "If you opened a CVE room, it needs JavaScript: it is loaded in your browser from the published data files."
   }
 }

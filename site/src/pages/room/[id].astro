@@ -1,0 +1,27 @@
+---
+// Static room pages (T13, DESIGN §7.4): every KEV and Featured CVE in the data folder named by
+// CVEPIC_DATA_DIR at build time gets its room as HTML (for search engines). Any other ID is
+// rendered in the browser by the 404 page (src/pages/404.astro) at the same /room/<id>/ URL.
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import Room from "../../components/Room";
+import { loadRoomRecords } from "../../lib/build-data";
+import type { CveRecord } from "../../lib/data-types";
+
+export async function getStaticPaths() {
+  const records = await loadRoomRecords(process.env.CVEPIC_DATA_DIR);
+  return records.map((record) => ({ params: { id: record.id }, props: { record } }));
+}
+
+interface Props {
+  record: CveRecord;
+}
+const { record } = Astro.props;
+/** Search snippet: ID + the start of the official description (plain text). */
+const MAX_DESCRIPTION = 200;
+const summary = `${record.id}: ${record.description}`;
+const description = summary.length > MAX_DESCRIPTION ? `${summary.slice(0, MAX_DESCRIPTION - 1)}…` : summary;
+---
+
+<BaseLayout title={record.id} description={description}>
+  <Room client:load record={record} />
+</BaseLayout>

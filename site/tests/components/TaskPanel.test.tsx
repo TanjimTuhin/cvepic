@@ -83,4 +83,18 @@ describe("TaskPanel (accordion)", () => {
     await user.tab();
     expect(document.activeElement?.textContent).toBe("inner");
   });
+
+  it("controlled mode (T13): `open` decides which tasks are open; header clicks call onToggle", async () => {
+    const user = userEvent.setup();
+    const toggled: string[] = [];
+    const { rerender } = render(<TaskPanel tasks={tasks} open={["lab"]} onToggle={(id) => toggled.push(id)} />);
+    const [first, , third] = headers();
+    expect(first.getAttribute("aria-expanded")).toBe("false");
+    expect(third.getAttribute("aria-expanded")).toBe("true");
+    await user.click(first);
+    expect(toggled).toEqual(["overview"]);
+    expect(first.getAttribute("aria-expanded")).toBe("false");
+    rerender(<TaskPanel tasks={tasks} open={["overview", "lab"]} onToggle={(id) => toggled.push(id)} />);
+    expect(headers()[0].getAttribute("aria-expanded")).toBe("true");
+  });
 });

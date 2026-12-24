@@ -491,4 +491,74 @@
     gap: 1rem;
     margin-top: 1.5rem;
   }
+  /* T13 room page: Tasks | Task panel | Facts on wide screens, stacked (tasks first) on narrow ones. */
+  .room-header {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  .room-id {
+    font-size: 1.875rem;
+    font-weight: 700;
+  }
+  .room-title {
+    font-size: 1.125rem;
+    overflow-wrap: anywhere;
+  }
+  .room-badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .room-score-source,
+  .room-note,
+  .room-label {
+    font-size: 0.875rem;
+    color: var(--text-muted);
+  }
+  .room-ethics {
+    margin-top: 1rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+    background: var(--surface);
+    font-size: 0.875rem;
+  }
+  .room-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+    margin-top: 1.5rem;
+  }
+  @media (min-width: 64rem) {
+    .room-layout {
+      grid-template-columns: 13rem minmax(0, 1fr) 17rem;
+      align-items: start;
+    }
+  }
+  .room-main p + p,
+  .room-main p + ul,
+  .room-main ul + p,
+  .room-main blockquote + p {
+    margin-top: 0.75rem;
+  }
+  .room-description {
+    margin-top: 0.5rem;
+    padding-left: 0.75rem;
+    border-left: 3px solid var(--border);
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+  .room-list {
+    margin-top: 0.25rem;
+    padding-left: 1.25rem;
+    list-style: disc;
+  }
+  .room-list a {
+    overflow-wrap: anywhere;
+  }
+  .room-message {
+    max-width: 40rem;
+  }
 }

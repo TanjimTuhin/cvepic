@@ -13,25 +13,34 @@ export interface TaskSection {
 
 interface Props {
   tasks: TaskSection[];
-  /** Ids of the tasks open at first render. */
+  /** Ids of the tasks open at first render (uncontrolled). */
   defaultOpen?: string[];
+  /** Controlled mode: the ids of the open tasks; header clicks call `onToggle` instead. */
+  open?: string[];
+  onToggle?: (id: string) => void;
 }
 
 /**
  * Accordion of room tasks (WAI-ARIA APG accordion): heading buttons with aria-expanded,
  * Enter/Space toggle, ArrowUp/ArrowDown/Home/End move between headers. Several may be open.
  */
-export default function TaskPanel({ tasks, defaultOpen = [] }: Props) {
-  const [open, setOpen] = useState<Set<string>>(() => new Set(defaultOpen));
+export default function TaskPanel({ tasks, defaultOpen = [], open: controlled, onToggle }: Props) {
+  const [own, setOwn] = useState<Set<string>>(() => new Set(defaultOpen));
+  const open = controlled ? new Set(controlled) : own;
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
 
-  const toggle = (id: string) =>
-    setOpen((prev) => {
+  const toggle = (id: string) => {
+    if (controlled) {
+      onToggle?.(id);
+      return;
+    }
+    setOwn((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
       else next.add(id);
       return next;
     });
+  };
 
   const onKeyDown = (e: KeyboardEvent, i: number) => {
     const n = tasks.length;

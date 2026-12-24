@@ -22,7 +22,7 @@ export function safeHttpsUrl(url: string): string | null {
   }
 }
 
-function MoreList<T>({ items, limit, render }: { items: T[]; limit: number; render: (item: T) => ComponentChildren }) {
+export function MoreList<T>({ items, limit, render }: { items: T[]; limit: number; render: (item: T) => ComponentChildren }) {
   const [all, setAll] = useState(false);
   const id = useId();
   const shown = all ? items : items.slice(0, limit);

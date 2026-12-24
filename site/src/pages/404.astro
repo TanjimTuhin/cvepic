@@ -1,0 +1,13 @@
+---
+// 404 page (T13). A static host (GitHub Pages) serves 404.html for every missing path. For
+// /room/<id>/ of a CVE without a static room this page loads the record in the browser and
+// shows its room (same URL as the static rooms); any other path shows "Page not found".
+import BaseLayout from "../layouts/BaseLayout.astro";
+import ClientRoom from "../components/ClientRoom";
+import { t } from "../lib/i18n";
+---
+
+<BaseLayout title={t("notFound.title")} noindex>
+  <noscript><p class="home-message">{t("notFound.noscript")}</p></noscript>
+  <ClientRoom client:load />
+</BaseLayout>

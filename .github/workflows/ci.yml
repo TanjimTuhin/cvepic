@@ -52,6 +52,9 @@ jobs:
       - name: Test
         run: npm test
       - name: Build
+        # Static rooms (T13) from the committed golden sample data, so Lighthouse checks a room.
+        env:
+          CVEPIC_DATA_DIR: ../pipeline/tests/golden/data
         run: npm run build
       - name: Lighthouse (accessibility >= 95)
         run: npm run lhci

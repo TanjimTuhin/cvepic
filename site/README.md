@@ -9,6 +9,7 @@ npm run dev         # local site at http://localhost:4321
 npm run lint        # ESLint (incl. the innerHTML/eval ban) + astro check
 npm test            # Vitest (also builds the site once and checks the output)
 npm run build       # static build into dist/
+CVEPIC_DATA_DIR=../build/data npm run build   # same, plus a static room for every KEV/Featured CVE in that data
 npm run lhci        # Lighthouse CI on dist/ (accessibility >= 95); set CHROME_PATH if Chrome is not found
 ```
 
