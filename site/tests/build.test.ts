@@ -99,7 +99,8 @@ beforeAll(async () => {
   execFileSync(process.execPath, [join(root, "node_modules/astro/bin/astro.mjs"), "build", "--outDir", out], {
     cwd: root,
     stdio: "pipe",
-    env: { ...process.env, CVEPIC_DATA_DIR: GOLDEN },
+    // A production build, as in the deploy workflow (not the test mode Vitest puts in process.env).
+    env: { ...productionEnv(), CVEPIC_DATA_DIR: GOLDEN },
   });
   files = walk(out);
   fundamentals = Object.fromEntries((await loadContentRooms("fundamentals")).map((r) => [r.id, r]));
