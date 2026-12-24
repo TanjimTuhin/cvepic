@@ -592,14 +592,14 @@ Status: DONE · Depends on: T08
 ### Quality and launch
 
 ### T24 — End-to-end, accessibility and performance checks
-Status: IN PROGRESS · Depends on: T11–T19
+Status: DONE · Depends on: T11–T19
 
 **Build** Playwright tests for: Home → search → room → lab → answer → progress saved; theme toggle;
 mobile viewport. axe-core on Home, Explore, Room. Lighthouse CI budgets (performance ≥ 90,
 accessibility ≥ 95, room JS < 200 KB). Add to `ci.yml`.
 
 **Acceptance criteria**
-- [ ] All checks green in CI
+- [x] All checks green in CI (CI run 51623541441: site, e2e + axe + Lighthouse, pytest + ruff all success)
 
 ### T25 — Deploy to GitHub Pages · GATE (MVP done)
 Status: TODO · Depends on: T07, T24

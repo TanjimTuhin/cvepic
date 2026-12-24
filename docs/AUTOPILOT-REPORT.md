@@ -50,6 +50,8 @@ _Status summary is written here when the autopilot stops._
 - **T23, action for you:** GitHub private vulnerability reporting is **off** on the repo, so the "Report a vulnerability" link (About, `SECURITY.md`, `security.txt`) 404s for others until you enable it (Settings → Code security). No settings were changed. `security.txt` is served at `/cvepic/.well-known/` (Pages project sites cannot serve the domain root); its `Expires` (2027-12-01) must be renewed yearly.
 - T23: licences stated as already in README/DESIGN (MIT code, CC BY 4.0 `content/`); About is linked from the footer only.
 
+- T24: Playwright Chromium would not download on this PC, so local e2e runs use installed Chrome via `PW_CHANNEL=chrome`; CI uses Playwright's Chromium (green). Fonts are now preloaded at the top of `<body>` (fixed layout shift that put performance at 0.82–0.88). Home and `/me` still shift ~0.13 when data loads (scores ≥ 0.95).
+
 ## Ticket summaries
 
 ### T09 — Data client library · DONE
@@ -126,3 +128,8 @@ _Status summary is written here when the autopilot stops._
 - `/about/` (how it works, four sources with terms links, verbatim CWE notice, ethics notice, trademark line, licences), shared source list in footer, `SECURITY.md`, RFC 9116 `security.txt`.
 - Review fixed an inaccurate "word for word" claim about descriptions. 1109 site tests green.
 - Commits e26a41e, 858c037.
+
+### T24 — End-to-end, accessibility and performance checks · DONE
+- Playwright (25 tests: main learner flow, theme, mobile, axe on 5 pages × 2 themes + 4 labs, external requests blocked), local static server, Lighthouse on 14 pages (perf ≥ 0.90, a11y ≥ 0.95, script ≤ 200 KB); new `browser` CI job.
+- Review: no problems; added more server traversal tests. CI run 51623541441 green on the first try.
+- Commits 7b3cc25, d4f4b08.
