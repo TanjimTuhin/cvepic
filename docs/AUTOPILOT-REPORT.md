@@ -17,6 +17,9 @@ _Status summary is written here when the autopilot stops._
 
 - T11: Home links to `/explore/?q=` and `/explore/?kev=1` (T12 must accept both) and `/paths/beginner/` (T21). "Today's count" from DESIGN §7.1 left out: `meta.json` has no such total. Home also shows the "For learning only…" line under the search box.
 
+- **T12 changed the data format:** search index rows gained a 6th column `engine` (needed for the weakness-type and "has simulation" filters). Kept inside `schemaVersion` 1 because nothing has shipped yet (same precedent as DESIGN §16.8); DESIGN.md §6 index line updated. Any data format change after T25 ships must bump `schemaVersion`. Please confirm.
+- T12: no CWE-ID filter (index carries engine only); vendor filter is "name contains"; `?kev=1` shows exploited CVEs from loaded years (newest 2 first, more on request); "has simulation" = an engine is mapped.
+
 ## Ticket summaries
 
 ### T09 — Data client library · DONE
@@ -33,3 +36,8 @@ _Status summary is written here when the autopilot stops._
 - Home: no-JS search form to Explore, `HomeData` island (stats, Featured row, recently exploited) with per-section friendly empty/error messages.
 - Review fixed the JS budget check (missed backtick imports and inline scripts); Home ≈ 42 KB JS, 239 site tests green.
 - Commits e194e82, f71c6db.
+
+### T12 — Explore page: search and filters · DONE
+- `/explore/` island: CVE ID jump, MiniSearch 7.3.0 (pinned) over year indexes (newest first, more on demand), 6 filters, URL state + Back/Forward, paging; Explore ≈ 65 KB JS.
+- Review found no code bugs; corrected the schemaVersion reasoning in docs. 329 site tests, 1216 pipeline tests green.
+- Commits 2858c16, 84bc4b5.
