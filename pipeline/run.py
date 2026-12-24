@@ -6,7 +6,9 @@ fetch: brings the CVE List V5 store in DIR/cvelist up to the latest release, dow
 what is new (T03), then downloads and checks CISA KEV, FIRST EPSS and the MITRE CWE list into
 DIR (T04). The first source that fails stops the run with exit code 1.
 --sample uses the fixtures in pipeline/tests/fixtures/{cves,feeds} instead of the network.
-build is still a stub (normalise arrives in T05, files in T06).
+build: normalises every CVE record with KEV and EPSS (T05) and checks it against the record
+schema; any record that cannot be normalised or fails the schema stops the run with exit code 1.
+Writing the static files arrives in T06.
 """
 
 from __future__ import annotations
@@ -14,10 +16,15 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from collections.abc import Iterable
 from pathlib import Path
 
+import jsonschema
+
+from pipeline.models import SCHEMA_VERSION
+from pipeline.normalize import normalize
 from pipeline.sources import cwe, epss, kev
-from pipeline.sources.cvelist import Client, fetch_cvelist
+from pipeline.sources.cvelist import Client, Store, fetch_cvelist
 from pipeline.sources.cwe import fetch_cwe, parse_cwe
 from pipeline.sources.epss import fetch_epss, parse_epss
 from pipeline.sources.feed import Feed
@@ -27,6 +34,7 @@ from pipeline.sources.kev import fetch_kev, parse_kev
 REPO_ROOT = Path(__file__).resolve().parent.parent
 FIXTURE_DIR = Path(__file__).resolve().parent / "tests" / "fixtures" / "cves"
 FEED_FIXTURE_DIR = Path(__file__).resolve().parent / "tests" / "fixtures" / "feeds"
+SCHEMA_PATH = Path(__file__).resolve().parent / "schema" / "cve.schema.json"
 DEFAULT_CACHE_DIR = REPO_ROOT / ".cache"
 
 
@@ -73,8 +81,54 @@ def fetch(sample: bool, cache_dir: Path, client: Client | None = None) -> int:
     return 0
 
 
-def build(sample: bool) -> int:
-    print("build: stub, nothing generated yet (normalise arrives in T05, files in T06)")
+class BuildError(Exception):
+    pass
+
+
+def _build_inputs(sample: bool, cache_dir: Path) -> tuple[Iterable[dict], dict, dict]:
+    """CVE JSON 5 records, KEV records and EPSS records: fixtures, or the fetch cache."""
+    if sample:
+        return (
+            load_sample_records(),
+            parse_kev(FEED_FIXTURE_DIR / kev.FILENAME).records,
+            parse_epss(FEED_FIXTURE_DIR / epss.FILENAME).records,
+        )
+    store = Store(Path(cache_dir) / "cvelist")
+    needed = [store.baseline_path, Path(cache_dir) / kev.FILENAME, Path(cache_dir) / epss.FILENAME]
+    missing = [p.name for p in needed if not p.is_file()]
+    if missing:
+        raise BuildError(f"no fetch cache in {cache_dir} (missing {', '.join(missing)}); "
+                         "run fetch first")
+    return (
+        store.iter_records(),
+        parse_kev(Path(cache_dir) / kev.FILENAME).records,
+        parse_epss(Path(cache_dir) / epss.FILENAME).records,
+    )
+
+
+def build(sample: bool, cache_dir: Path = DEFAULT_CACHE_DIR) -> int:
+    """Normalise every record and check it against the schema. Files are written in T06."""
+    try:
+        records, kev_records, epss_records = _build_inputs(sample, cache_dir)
+        schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
+        validator = jsonschema.Draft202012Validator(schema)
+        counts = {"PUBLISHED": 0, "REJECTED": 0}
+        for n, raw in enumerate(records, start=1):
+            try:
+                record = normalize(raw, kev_records, epss_records)
+            except ValueError as exc:
+                raise BuildError(f"record {n}: {exc}") from exc
+            error = next(iter(validator.iter_errors(record)), None)
+            if error is not None:
+                raise BuildError(f"{record['id']}: record fails the schema: {error.message}")
+            counts[record["state"]] += 1
+    except (BuildError, FetchError) as exc:
+        print(f"build: error: {exc}", file=sys.stderr)
+        return 1
+    total = sum(counts.values())
+    print(f"build: normalised {total} records ({counts['PUBLISHED']} published, "
+          f"{counts['REJECTED']} rejected), all valid against schema v{SCHEMA_VERSION}; "
+          "files are written in T06")
     return 0
 
 
@@ -94,7 +148,7 @@ def main(argv: list[str] | None = None, *, client: Client | None = None) -> int:
         if code:
             return code
     if args.command in ("build", "all"):
-        return build(args.sample)
+        return build(args.sample, args.cache_dir)
     return 0
 
 

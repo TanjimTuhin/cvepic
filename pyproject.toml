@@ -6,13 +6,13 @@ requires-python = ">=3.12"
 license = "MIT"
 dependencies = [
   "jsonschema>=4.21",
+  "pyyaml>=6",
   "requests>=2.32",
 ]
 
 [project.optional-dependencies]
 dev = [
   "pytest>=8",
-  "pyyaml>=6",
   "ruff>=0.6",
 ]
 

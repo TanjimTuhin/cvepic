@@ -122,7 +122,7 @@ parent relations). Each returns a dict keyed by CVE ID or CWE ID.
 ---
 
 ### T05 — Normalize and clean
-Status: TODO · Depends on: T03, T04
+Status: DONE · Depends on: T03, T04
 
 **Build**
 - Merge sources into one record per CVE (DESIGN §6). Skip REJECTED records from rooms but keep
@@ -140,13 +140,13 @@ Status: TODO · Depends on: T03, T04
 - Title: use the CNA title if present, else the first sentence of the description (max 120 chars).
 
 **Acceptance criteria**
-- [ ] Every fixture produces a record that passes the schema
-- [ ] Test: HTML/script in a description comes out as plain text
-- [ ] Test: two vendor spellings in fixtures map to one vendor
-- [ ] Test: a reference tagged `exploit` and a link to a denylisted host are both dropped;
+- [x] Every fixture produces a record that passes the schema
+- [x] Test: HTML/script in a description comes out as plain text
+- [x] Test: two vendor spellings in fixtures map to one vendor
+- [x] Test: a reference tagged `exploit` and a link to a denylisted host are both dropped;
       an official advisory link on a similar-looking host is kept (no false positive)
-- [ ] Test: a record with no CNA or ADP score gets `cvss: null`; ADP-only gets `source: "adp"`
-- [ ] Test: CNA CWEs win over ADP CWEs (`cweSource: "cna"`); CVE-2023-34362 (no CNA CWE, CISA
+- [x] Test: a record with no CNA or ADP score gets `cvss: null`; ADP-only gets `source: "adp"`
+- [x] Test: CNA CWEs win over ADP CWEs (`cweSource: "cna"`); CVE-2023-34362 (no CNA CWE, CISA
       gives CWE-89) gets `cwe: ["CWE-89"]`, `cweSource: "adp"`; a record with neither gets
       `cwe: []`, `cweSource: null`
 
@@ -515,3 +515,5 @@ Email notification on failure is GitHub's default; document it in README.
 - 2026-12-24 · T04 · `pipeline/sources/{kev,epss,cwe}.py` + shared `feed.py` (download → parse → replace cached file; capped size; every error starts with the source name, nothing falls back to old data). KEV → `{added, due}`, EPSS → `{score, percentile}` (both match the schema), CWE → `{name, kind, status, usage, parents}` with parents from `ChildOf` in view 1000, as in the spike. Built-in XML parser; any DOCTYPE/ENTITY is refused (owner OK, no `defusedxml`). `run.py fetch` runs all four sources; CWE is fetched every run (2 MB; owner OK). T02's 6 skipped `kev` fixture checks now run.
   Fixtures are cut-down real files of 2026-12-23. Full real files parse cleanly: KEV 1,867, EPSS 433,425, CWE 1,479 entries (985 weaknesses, 431 groupings, 63 views; no dangling parents). Noted: CWE 5.x calls categories "groupings" (the spike read only `<Categories>`; the parser reads both). The T03 fixture builder stores zips uncompressed (harmless, test-only).
   Self-review fixes: the DOCTYPE/ENTITY guard could be bypassed with UTF-16 XML (byte scan only); expat now refuses any DOCTYPE/entity in any encoding, and unreadable encodings are a clear error. EPSS has an unzipped-size cap (gzip bomb). EPSS `score_date`, KEV `catalogVersion` and the CWE `Version` must match their known formats (they reach `meta.json`). The CWE fixture now carries MITRE's copyright designation and licence, as the CWE Terms of Use require of every copy. **For T23:** the site will show CWE names, also a copy, so the About page must reproduce the same notice.
+- 2026-12-24 · T05 · `pipeline/normalize.py` turns a CVE JSON 5 record + KEV + EPSS into a schema-v1 record: CVSS = CNA's newest version, else first ADP with a score, else null (severity computed from the score when missing); CWE = CNA, else ADP; dates trimmed to the day; REJECTED kept with its reason and no scores. `clean.py`: owner option B (formatting tags removed, other tags shown as `‹option›`, no markup can survive; `< 102.2` kept), title = CNA title else first sentence, both max 120; `index_description` (300) for T06. `references.py` + `exploit_hosts.txt` (10 owner-approved hosts, label-boundary match, `exploit`/`x_refsource_EXPLOIT-DB` tags dropped, https only). `vendors.py` + `vendor_aliases.yaml` (20 owner-approved aliases, no suffix stripping). `build` normalises and schema-checks every record; files come in T06. `pyyaml` is now a runtime dependency.
+  Left out: `engine`/`engineSource`/`featured` stay null/false until T06. Not run on the full real CVE List (the 710 MB store is not downloaded here; T07 runs it in CI). Open for later: more vendor aliases need the real data (spike lists spellings only for its top 15); `huntr.com`, `hackerone.com`, `seclists.org` and PoC repos on `github.com` are not filtered (owner decision; revisit per path).

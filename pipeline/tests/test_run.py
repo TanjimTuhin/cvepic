@@ -146,6 +146,51 @@ def test_sample_fetch_never_uses_the_client(tmp_path):
     assert not (tmp_path / "cvelist").exists()
 
 
+def test_sample_build_normalises_and_validates_every_fixture(capsys):
+    assert run.main(["--sample", "build"]) == 0
+    out = capsys.readouterr().out
+    assert "build: normalised 13 records (12 published, 1 rejected)" in out
+    assert "all valid against schema v1" in out
+
+
+def test_build_from_the_fetch_cache(tmp_path, capsys):
+    run.main(["--cache-dir", str(tmp_path), "fetch"], client=_fake_github(GOOD_RELEASE))
+    capsys.readouterr()
+    assert run.main(["--cache-dir", str(tmp_path), "build"]) == 0
+    # the CVE List fixture release holds 4 records (baseline 3 + 1 new in the delta)
+    assert "build: normalised 4 records (4 published, 0 rejected)" in capsys.readouterr().out
+
+
+def test_build_without_a_fetch_cache_fails_clearly(tmp_path, capsys):
+    assert run.main(["--cache-dir", str(tmp_path), "build"]) == 1
+    err = capsys.readouterr().err
+    assert "build: error" in err and "run fetch first" in err
+
+
+def test_build_fails_loudly_on_a_record_that_cannot_be_normalised(tmp_path, capsys, monkeypatch):
+    bad = run.load_sample_records()
+    bad[0]["cveMetadata"]["cveId"] = "<script>"
+    monkeypatch.setattr(run, "load_sample_records", lambda: bad)
+    assert run.main(["--sample", "build"]) == 1
+    assert "build: error" in capsys.readouterr().err
+
+
+def test_build_fails_loudly_on_a_schema_invalid_record(capsys, monkeypatch):
+    from pipeline import normalize as normalize_module
+
+    real = normalize_module.normalize
+
+    def broken(*args, **kwargs):
+        record = real(*args, **kwargs)
+        record["references"] = ["http://not-https.example"]
+        return record
+
+    monkeypatch.setattr(run, "normalize", broken)
+    assert run.main(["--sample", "build"]) == 1
+    err = capsys.readouterr().err
+    assert "build: error" in err and "schema" in err
+
+
 def test_default_cache_dir_is_dot_cache_at_repo_root():
     assert run.DEFAULT_CACHE_DIR == REPO_ROOT / ".cache"
 
