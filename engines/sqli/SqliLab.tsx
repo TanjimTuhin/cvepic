@@ -4,7 +4,8 @@ import { FixedModeToggle, FlagReveal } from "../core/LabControls";
 import { t } from "../core/i18n";
 import { MAX_INPUT_LENGTH, setFixed, startRun, step, type Outcome } from "../core/runner";
 import { analyseValue } from "./analyse";
-import { sqliScenario as scenario } from "./lab-data";
+import type { Scenario } from "../core/scenario";
+import { sqliScenario } from "./lab-data";
 import { sqliMatchers } from "./matchers";
 
 /** One piece of the simulated query; `input` pieces came from the learner. */
@@ -117,7 +118,15 @@ function Query({ shown }: { shown: Shown | null }) {
  * sign-in. The engine core decides every outcome from the scenario's named matchers; this
  * component only draws the app, the simulated query (text, learner input marked) and the answer.
  */
-export default function SqliLab() {
+export interface SqliLabProps {
+  /**
+   * The lab's scenario: the engine default, or a Featured room's tailored one (T22). It must be
+   * a validated scenario for this engine (`validateScenario` with this engine's matchers).
+   */
+  scenario?: Scenario;
+}
+
+export default function SqliLab({ scenario = sqliScenario }: SqliLabProps = {}) {
   const id = useId();
   const [run, setRun] = useState(startRun);
   const [shown, setShown] = useState<Shown | null>(null);

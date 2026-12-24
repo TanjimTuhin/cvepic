@@ -30,6 +30,9 @@ let files: string[];
 /** The Fundamentals rooms (T21), by ID. */
 let fundamentals: Record<string, ContentRoomData>;
 const FUNDAMENTALS_ROOM = "fundamentals/what-is-a-cve/index.html";
+/** The Featured rooms (T22), by ID. */
+let featured: Record<string, ContentRoomData>;
+const FEATURED_ROOM = "featured/cve-2024-6670/index.html";
 const BEGINNER_PATH = "paths/beginner/index.html";
 const read = (f: string) => readFileSync(join(out, f), "utf8");
 // Static rooms are built from this data folder (T13): the pipeline's golden sample build.
@@ -89,6 +92,7 @@ beforeAll(async () => {
   });
   files = walk(out);
   fundamentals = Object.fromEntries((await loadContentRooms("fundamentals")).map((r) => [r.id, r]));
+  featured = Object.fromEntries((await loadContentRooms("featured")).map((r) => [r.id, r]));
 });
 afterAll(() => rmSync(out, { recursive: true, force: true }));
 
@@ -109,7 +113,18 @@ describe("static build", () => {
     expect(CSP_STYLE_SRC).toEqual(["'self'"]);
   });
 
-  describe.each(["index.html", "explore/index.html", STATIC_ROOM, "404.html", "me/index.html", FUNDAMENTALS_ROOM, BEGINNER_PATH])("%s", (page) => {
+  describe.each([
+    "index.html",
+    "explore/index.html",
+    STATIC_ROOM,
+    "404.html",
+    "me/index.html",
+    FUNDAMENTALS_ROOM,
+    BEGINNER_PATH,
+    "featured/cve-2024-6670/index.html",
+    "featured/cve-2020-11023/index.html",
+    "featured/cve-2021-41773/index.html",
+  ])("%s", (page) => {
     let doc: Document;
     let csp: Map<string, string[]>;
     const sha = (text: string) => `'sha256-${createHash("sha256").update(text).digest("base64")}'`;
@@ -188,9 +203,9 @@ describe("static build", () => {
       const urls = [...doc.querySelectorAll("[href], [src]")].map(
         (e) => e.getAttribute("href") ?? e.getAttribute("src")!,
       );
-      const content = /^fundamentals\/([a-z0-9-]+)\//.exec(page)?.[1];
+      const content = /^(fundamentals|featured)\/([a-z0-9-]+)\//.exec(page);
       if (content) {
-        const sources = fundamentals[content].sources.map((s) => s.url);
+        const sources = (content[1] === "featured" ? featured : fundamentals)[content[2]].sources.map((s) => s.url);
         for (const u of urls.filter((u) => /^[a-z]+:/i.test(u) || u.startsWith("//"))) {
           expect(SOURCE_LINKS.includes(u) || sources.includes(u), u).toBe(true);
         }
@@ -217,6 +232,9 @@ describe("static build", () => {
     ["My progress", "me/index.html", /MyProgress/],
     ["Fundamentals room", FUNDAMENTALS_ROOM, /ContentRoom/],
     ["Beginner path", BEGINNER_PATH, /ThemeToggle/],
+    ["Featured room (SQL Injection lab)", FEATURED_ROOM, /FeaturedRoom/],
+    ["Featured room (XSS lab)", "featured/cve-2020-11023/index.html", /FeaturedRoom/],
+    ["Featured room (Path Traversal lab)", "featured/cve-2021-41773/index.html", /FeaturedRoom/],
   ])("%s loads under 200 KB of JavaScript (everything it can reach, uncompressed)", (_name, page, island) => {
     const js = reachableJs(new JSDOM(read(page)).window.document);
     expect(js.length).toBeGreaterThan(1);
@@ -266,14 +284,14 @@ describe("static build", () => {
       }
     });
 
-    it("the Beginner path page lists the 4 Fundamentals rooms and the 3 Featured CVE rooms, each built", () => {
+    it("the Beginner path page lists the 4 Fundamentals rooms and the 3 Featured rooms, each built", () => {
       const doc = new JSDOM(read(BEGINNER_PATH)).window.document;
       const links = [...doc.querySelectorAll("ol.path-rooms > li h3 a")].map((a) => a.getAttribute("href")!);
       expect(links).toEqual([
         ...ids.map((id) => `/fundamentals/${id}/`),
-        "/room/CVE-2024-6670/",
-        "/room/CVE-2020-11023/",
-        "/room/CVE-2021-41773/",
+        "/featured/cve-2024-6670/",
+        "/featured/cve-2020-11023/",
+        "/featured/cve-2021-41773/",
       ]);
       for (const href of links) expect(files).toContain(`${href.slice(1)}index.html`);
       expect(doc.querySelectorAll("main astro-island")).toHaveLength(0);
@@ -283,6 +301,60 @@ describe("static build", () => {
       const home = new JSDOM(read("index.html")).window.document;
       expect(home.querySelector("a[href='/paths/beginner/']")).not.toBeNull();
       expect(files).toContain(BEGINNER_PATH);
+    });
+  });
+
+  describe("Featured rooms (T22)", () => {
+    const LAB: Record<string, string> = { sqli: ".sqli-lab", xss: ".xss-lab", traversal: ".traversal-lab" };
+
+    it("each Featured room is a static page with its whole text and its engine's lab, as elements and text only", () => {
+      const ids = Object.keys(featured).sort();
+      expect(ids).toEqual(["cve-2020-11023", "cve-2021-41773", "cve-2024-6670"]);
+      expect(files.filter((f) => f.startsWith("featured/")).sort()).toEqual(ids.map((id) => `featured/${id}/index.html`));
+      for (const id of ids) {
+        const doc = new JSDOM(read(`featured/${id}/index.html`)).window.document;
+        const room = doc.querySelector("main article.room")!;
+        expect([...doc.querySelectorAll("h1")].map((h) => h.textContent), id).toEqual([featured[id].title]);
+        expect(doc.querySelector("main")!.textContent).toContain(t("room.ethics"));
+        for (const task of featured[id].tasks) {
+          const panel = doc.getElementById(`task-${task.id}-panel`);
+          expect(panel, `${id} ${task.id}`).not.toBeNull();
+          expect(panel!.textContent, `${id} ${task.id}`).not.toMatch(/\]\(|\*\*/);
+        }
+        const lab = doc.getElementById("task-lab-panel")!;
+        expect(lab.querySelector(`${LAB[featured[id].featured!.engine]} .fake-browser`), id).not.toBeNull();
+        expect(room.querySelector("script, style, iframe, object, embed"), id).toBeNull();
+        for (const el of room.querySelectorAll("*")) for (const a of el.getAttributeNames()) expect(a.startsWith("on"), `${id} ${a}`).toBe(false);
+        for (const a of room.querySelectorAll("a[href^='https:']")) expect(a.getAttribute("rel"), id).toBe("noopener noreferrer");
+        for (const a of room.querySelectorAll("a[href^='/']")) {
+          const href = a.getAttribute("href")!.split("#")[0];
+          // /room/<id>/ pages exist for KEV/Featured CVEs of the data; others are served by 404.html.
+          if (/^\/room\/CVE-/.test(href) && !files.includes(`${href.slice(1)}index.html`)) continue;
+          expect(files, `${id} links to ${href}`).toContain(`${href.slice(1)}index.html`);
+        }
+      }
+    });
+
+    it("the static Auto Rooms of the three CVEs link to their Featured room, and the Featured rooms link back", () => {
+      for (const [id, room] of Object.entries(featured)) {
+        const cve = room.featured!.cve;
+        expect(files, cve).toContain(`room/${cve}/index.html`);
+        const auto = new JSDOM(read(`room/${cve}/index.html`)).window.document;
+        expect(auto.querySelector(`a[href='/featured/${id}/']`), cve).not.toBeNull();
+        const page = new JSDOM(read(`featured/${id}/index.html`)).window.document;
+        expect(page.querySelector(`main a[href='/room/${cve}/']`), id).not.toBeNull();
+      }
+    });
+
+    it("Home's Featured row gets the Featured room pages (island props)", () => {
+      const home = new JSDOM(read("index.html")).window.document;
+      const island = [...home.querySelectorAll("astro-island")].find((i) => i.getAttribute("component-url")?.includes("HomeData"))!;
+      for (const id of Object.keys(featured)) expect(island.getAttribute("props"), id).toContain(`/featured/${id}/`);
+    });
+
+    it("the tailored flags are in the Featured pages only, not in the shared Auto Room bundles", () => {
+      const flags = ["FLAG{quillmoor-open-shelf}", "FLAG{fernhollow-attribute-script}", "FLAG{thistledown-outside-the-folder}"];
+      for (const f of files.filter((f) => f.endsWith(".js"))) for (const flag of flags) expect(read(f).includes(flag), `${f} ${flag}`).toBe(false);
     });
   });
 

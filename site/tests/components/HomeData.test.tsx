@@ -74,6 +74,22 @@ describe("HomeData with the sample data", () => {
     expect(labels).toEqual(ids.map(() => `${t("room.label")}${t("room.featured")}`));
   });
 
+  it("links a Featured CVE with a hand-written room to that room, the others to their Auto Room (T22)", async () => {
+    const ids: string[] = golden("lists/featured.json.gz").cves.map((c: { id: string }) => c.id);
+    const [first, ...rest] = ids;
+    render(<HomeData data={client()} featuredRooms={{ [first]: "/featured/x-room/", "CVE-2099-0001": "/featured/other/" }} />);
+    const featured = section("home.featured.heading");
+    expect((await within(featured).findByRole("link", { name: first })).getAttribute("href")).toBe("/featured/x-room/");
+    for (const id of rest) expect(within(featured).getByRole("link", { name: id }).getAttribute("href")).toBe(`/room/${id}/`);
+  });
+
+  it("ignores a Featured room link that is not a site path", async () => {
+    const [first] = golden("lists/featured.json.gz").cves.map((c: { id: string }) => c.id);
+    render(<HomeData data={client()} featuredRooms={{ [first]: "javascript:alert(1)" }} />);
+    const link = await within(section("home.featured.heading")).findByRole("link", { name: first });
+    expect(link.getAttribute("href")).toBe(`/room/${first}/`);
+  });
+
   it("lists the most recently exploited CVEs from kev.json, newest first, as cards", async () => {
     render(<HomeData data={client()} />);
     const kevRow = section("home.kev.heading");

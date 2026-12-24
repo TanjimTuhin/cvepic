@@ -73,7 +73,15 @@ function Section<T>(props: {
  * recently exploited row from kev.json. Each section loads on its own; empty or failed data
  * shows a friendly message. Source text (titles, vendors) is rendered as text only.
  */
-export default function HomeData({ data = defaultSource }: { data?: HomeDataSource }) {
+export default function HomeData({
+  data = defaultSource,
+  featuredRooms = {},
+}: {
+  data?: HomeDataSource;
+  /** CVE ID -> its hand-written Featured room page (built from content/featured/, T22). */
+  featuredRooms?: Readonly<Record<string, string>>;
+}) {
+  const featuredHref = (id: string) => (Object.hasOwn(featuredRooms, id) && featuredRooms[id].startsWith("/") ? featuredRooms[id] : roomHref(id));
   const meta = useData(() => data.getMeta());
   const featured = useData(() => data.getList("featured"));
   const kev = useData(() => data.getList("kev"));
@@ -111,7 +119,7 @@ export default function HomeData({ data = defaultSource }: { data?: HomeDataSour
                 <li key={c.id}>
                   <article class="cve-card">
                     <h3 class="cve-card-id">
-                      <a href={roomHref(c.id)}>{c.id}</a>
+                      <a href={featuredHref(c.id)}>{c.id}</a>
                     </h3>
                     <p class="cve-card-title">{c.title}</p>
                     <div class="cve-card-badges">

@@ -525,6 +525,12 @@
     background: var(--surface);
     font-size: 0.875rem;
   }
+  .room-featured-link {
+    margin-top: 0.75rem;
+  }
+  .featured-lab {
+    margin-top: 1rem;
+  }
   .room-layout {
     display: grid;
     grid-template-columns: minmax(0, 1fr);

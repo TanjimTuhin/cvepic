@@ -6,6 +6,11 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, posix, resolve } from "node:path";
 import { parseDocument } from "yaml";
 import { checkRoom, listRoomFiles, loadContext, parseRoom, ROOM_FOLDERS } from "../../scripts/content/check";
+import type { MatcherRegistry } from "../../../engines/core/matchers";
+import { validateScenario } from "../../../engines/core/scenario";
+import { sqliMatchers } from "../../../engines/sqli/matchers";
+import { traversalMatchers } from "../../../engines/traversal/matchers";
+import { xssMatchers } from "../../../engines/xss/matchers";
 import { parseBlocks, splitSections, type Block, type LinkResolver } from "./markdown";
 import type { Difficulty, Question } from "./questions";
 import { roomTypeOf, type ContentFolder, type RoomType } from "./content-types";
@@ -20,6 +25,17 @@ export interface ContentTask {
   questions: Question[];
 }
 
+/** What a Featured room adds (T22): its CVE, its engine and its tailored lab scenario. */
+export interface FeaturedInfo {
+  cve: string;
+  engine: string;
+  /** The scenario JSON as in the file, checked against the engine's matchers at build time. */
+  scenario: unknown;
+}
+
+/** Engines that have a Simulation Lab, with their named matchers (a Featured room needs one). */
+export const LAB_MATCHERS: Readonly<Record<string, MatcherRegistry>> = { sqli: sqliMatchers, xss: xssMatchers, traversal: traversalMatchers };
+
 export interface ContentRoomData {
   /** Progress key and URL path: `<folder>/<id>`. */
   key: string;
@@ -31,6 +47,8 @@ export interface ContentRoomData {
   sources: { title: string; url: string }[];
   intro: Block[];
   tasks: ContentTask[];
+  /** Featured rooms only. */
+  featured?: FeaturedInfo;
 }
 
 export type PathRoom =
@@ -99,6 +117,16 @@ export function contentLinkResolver(folder: string, base = "/"): LinkResolver {
 type Obj = Record<string, unknown>;
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 
+/** The checked scenario of a Featured room (throws with the validator's messages). */
+function featuredInfo(fm: Obj, repoRoot: string, where: string): FeaturedInfo {
+  const engine = str(fm.engine);
+  if (!Object.hasOwn(LAB_MATCHERS, engine)) throw new Error(`content: ${where}: engine "${engine}" has no Simulation Lab yet; a Featured room needs one`);
+  const scenario = JSON.parse(readFileSync(join(repoRoot, str(fm.scenario)), "utf8")) as unknown;
+  const checked = validateScenario(scenario, LAB_MATCHERS[engine]);
+  if (!checked.ok) throw new Error(`content: ${where}: scenario ${str(fm.scenario)} is invalid: ${checked.errors.join("; ")}`);
+  return { cve: str(fm.cve), engine, scenario };
+}
+
 function toRoom(folder: ContentFolder, fm: Obj, body: string, base: string): ContentRoomData {
   const resolveLink = contentLinkResolver(folder, base);
   const { intro, sections } = splitSections(body);
@@ -148,7 +176,10 @@ export async function loadContentRooms(folder: ContentFolder, opts: Options = {}
     if (errors.length > 0) throw new Error(`content: room failed content:check:\n${errors.join("\n")}`);
     const parsed = parseRoom(text);
     if (!parsed.ok) throw new Error(`content: ${file}: ${parsed.error}`);
-    rooms.push(toRoom(folder, parsed.frontmatter as Obj, parsed.body, base));
+    const fm = parsed.frontmatter as Obj;
+    const room = toRoom(folder, fm, parsed.body, base);
+    if (folder === "featured") room.featured = featuredInfo(fm, repoRoot, file);
+    rooms.push(room);
   }
   return rooms.sort((a, b) => (a.id < b.id ? -1 : 1));
 }
@@ -210,4 +241,21 @@ export function listPaths(opts: Options = {}): string[] {
     .filter((n) => /^[a-z0-9]+(?:-[a-z0-9]+)*\.yaml$/.test(n))
     .map((n) => n.slice(0, -".yaml".length))
     .sort();
+}
+
+/**
+ * CVE ID -> its Featured room page, for every room in content/featured/ (build-time; read from the
+ * frontmatter only). Home and the static Auto Rooms use it to point to the hand-written room.
+ */
+export function featuredRoomHrefs(opts: Options = {}): Record<string, string> {
+  const { contentDir, base } = dirs(opts);
+  const root = base.endsWith("/") ? base : `${base}/`;
+  const out: Record<string, string> = {};
+  for (const file of listRoomFiles(contentDir).filter((f) => resolve(dirname(f)) === resolve(contentDir, "featured"))) {
+    const parsed = parseRoom(readFileSync(file, "utf8"));
+    if (!parsed.ok) throw new Error(`content: ${file}: ${parsed.error}`);
+    const fm = parsed.frontmatter as Obj;
+    if (CVE_RE.test(str(fm.cve)) && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(str(fm.id))) out[str(fm.cve)] = `${root}featured/${str(fm.id)}/`;
+  }
+  return Object.fromEntries(Object.entries(out).sort(([a], [b]) => (a < b ? -1 : 1)));
 }

@@ -42,6 +42,19 @@ describe("Room header", () => {
     expect(header().textContent).toContain(t("room.featured"));
   });
 
+  it("links to the CVE's hand-written Featured room when there is one (T22); none otherwise", () => {
+    render(<Room record={sampleRecord({ featured: true })} featuredHref="/featured/cve-2099-0001/" />);
+    const link = screen.getByRole("link", { name: t("room.featuredLinkText") });
+    expect(link.getAttribute("href")).toBe("/featured/cve-2099-0001/");
+    expect(document.body.textContent).toContain(t("room.featuredLink"));
+    cleanup();
+    render(<Room record={sampleRecord()} />);
+    expect(screen.queryByRole("link", { name: t("room.featuredLinkText") })).toBeNull();
+    cleanup();
+    render(<Room record={sampleRecord()} featuredHref="javascript:alert(1)" />);
+    expect(screen.queryByRole("link", { name: t("room.featuredLinkText") })).toBeNull();
+  });
+
   it("no score shows Not scored (header and facts)", () => {
     render(<Room record={sampleRecord({ cvss: null })} />);
     expect(within(header()).getByText(t("severity.notScored"))).toBeTruthy();

@@ -5,7 +5,8 @@ import { FixedModeToggle, FlagReveal } from "../core/LabControls";
 import { t } from "../core/i18n";
 import { MAX_INPUT_LENGTH, setFixed, startRun, step, type Outcome } from "../core/runner";
 import { ALLOW_LIST, BASE_DIR, fakeFileKey } from "./fs";
-import { traversalScenario as scenario } from "./lab-data";
+import type { Scenario } from "../core/scenario";
+import { traversalScenario } from "./lab-data";
 import { traversalMatchers } from "./matchers";
 import { fixedCheck, resolveDownload } from "./resolve";
 
@@ -103,7 +104,15 @@ function PathPanel({ shown }: { shown: Shown | null }) {
  * core decides every outcome from the scenario's named matchers; this component draws, as text,
  * the path the app builds, the simulated server log and the invented file it would send.
  */
-export default function TraversalLab() {
+export interface TraversalLabProps {
+  /**
+   * The lab's scenario: the engine default, or a Featured room's tailored one (T22). It must be
+   * a validated scenario for this engine (`validateScenario` with this engine's matchers).
+   */
+  scenario?: Scenario;
+}
+
+export default function TraversalLab({ scenario = traversalScenario }: TraversalLabProps = {}) {
   const id = useId();
   const [run, setRun] = useState(startRun);
   const [file, setFile] = useState("");

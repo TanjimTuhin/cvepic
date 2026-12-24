@@ -2,7 +2,7 @@ import type { ComponentChildren, ComponentType, JSX } from "preact";
 import AnalystLab from "../../../engines/analyst/AnalystLab";
 import { readCweCatalog } from "../../../engines/analyst/distractors";
 import { ANALYST_TASKS, analystQuestions, type AnalystTaskId, type CatalogState } from "../../../engines/analyst/tasks";
-import SqliLab from "../../../engines/sqli/SqliLab";
+import SqliLab, { type SqliLabProps } from "../../../engines/sqli/SqliLab";
 import TraversalLab from "../../../engines/traversal/TraversalLab";
 import XssLab from "../../../engines/xss/XssLab";
 import { useEffect, useRef, useState } from "preact/hooks";
@@ -28,6 +28,8 @@ interface Props {
 }
 
 interface RoomProps extends Props {
+  /** The page of this CVE's hand-written Featured room, when there is one (T22). */
+  featuredHref?: string;
   /** Loads the MITRE CWE catalog for the Analyst Lab (tests pass their own). */
   loadCwe?: () => Promise<DataResult<CweCatalog>>;
 }
@@ -102,7 +104,7 @@ function Weakness({ record }: Props) {
 }
 
 /** Engines whose simulation lab is built (T16–T18). Other engines keep the placeholder. */
-const LABS: Record<string, ComponentType> = { sqli: SqliLab, xss: XssLab, traversal: TraversalLab };
+const LABS: Record<string, ComponentType<SqliLabProps>> = { sqli: SqliLab, xss: XssLab, traversal: TraversalLab };
 
 interface LabProps extends Props {
   catalog: CatalogState;
@@ -246,7 +248,7 @@ function useRoomProgress(record: CveRecord, open: string[], loadCwe: () => Promi
  * Task 4 shows the engine's simulation lab when it is built (SQL Injection, XSS, Path Traversal: T16–T18),
  * a placeholder for an engine not built yet, or the Analyst Lab when no engine is mapped (T19).
  */
-export default function Room({ record, loadCwe = getCweCatalog }: RoomProps) {
+export default function Room({ record, featuredHref, loadCwe = getCweCatalog }: RoomProps) {
   const tasks = roomTasks(record);
   const [open, setOpen] = useState<string[]>(["summary"]);
   const openTask = (id: string) => setOpen((prev) => (prev.includes(id) ? prev : [...prev, id]));
@@ -327,6 +329,11 @@ export default function Room({ record, loadCwe = getCweCatalog }: RoomProps) {
         </p>
       </header>
       <p class="room-ethics">{t("room.ethics")}</p>
+      {featuredHref !== undefined && featuredHref.startsWith("/") && !featuredHref.startsWith("//") && (
+        <p class="room-featured-link">
+          {t("room.featuredLink")} <a href={featuredHref}>{t("room.featuredLinkText")}</a>
+        </p>
+      )}
       <div class="room-layout">
         <div class="room-tasks">
           <TaskList tasks={tasks.map((x) => ({ ...x, status: status(x.id) }))} onSelect={openTask} />

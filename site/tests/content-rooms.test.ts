@@ -135,13 +135,13 @@ describe("the real content (T21)", () => {
     for (const room of rooms) for (const s of room.sources) expect(s.url, `${room.id}: ${s.url}`).toMatch(OFFICIAL);
   });
 
-  it("the Beginner path lists the 4 Fundamentals rooms, then the 3 Featured CVEs", async () => {
+  it("the Beginner path lists the 4 Fundamentals rooms, then the 3 Featured rooms (T22)", async () => {
     const path = await loadPath("beginner");
     expect(path.rooms.map((r) => r.key)).toEqual([
       ...FUNDAMENTALS.map((id) => `fundamentals/${id}`),
-      "CVE-2024-6670",
-      "CVE-2020-11023",
-      "CVE-2021-41773",
+      "featured/cve-2024-6670",
+      "featured/cve-2020-11023",
+      "featured/cve-2021-41773",
     ]);
   });
 });

@@ -135,6 +135,8 @@
     "label": "Room type: ",
     "auto": "Auto room",
     "featured": "Featured room",
+    "featuredLink": "There is a hand-written Featured room about this CVE: its story, timeline and a tailored lab.",
+    "featuredLinkText": "Open the Featured room",
     "ethics": "For learning only. Trying this on systems you do not own or have permission to test is illegal.",
     "scoreFromAdp": "Score from ADP, not the CNA",
     "tasksHeading": "Room tasks",
@@ -809,7 +811,12 @@
       "hard": "Hard"
     },
     "sourcesHeading": "Sources",
-    "sourcesIntro": "The official pages the facts in this room come from. They open other sites."
+    "sourcesIntro": "The official pages the facts in this room come from. They open other sites.",
+    "featured": {
+      "cve": "About {id}",
+      "labUnavailable": "This room's lab could not be loaded. The rest of the room still works.",
+      "labNote": "The lab below is a simulation in a made-up app, not the real product."
+    }
   },
   "paths": {
     "roomsHeading": "Rooms in this path",

@@ -50,3 +50,22 @@ def test_there_are_invalid_fixtures():
 def test_invalid_fixture_is_rejected(path):
     doc = json.loads(path.read_text(encoding="utf-8"))
     assert not Draft202012Validator(SCHEMA).is_valid(doc)
+
+
+# T22: each Featured room's tailored scenario (content/featured/<room id>.scenario.json).
+FEATURED = Path(__file__).resolve().parents[2] / "content" / "featured"
+FEATURED_SCENARIOS = sorted(FEATURED.glob("*.scenario.json"))
+FEATURED_ENGINES = {"cve-2024-6670": "sqli", "cve-2020-11023": "xss", "cve-2021-41773": "traversal"}
+
+
+def test_featured_scenarios_exist():
+    names = {p.name.removesuffix(".scenario.json") for p in FEATURED_SCENARIOS}
+    assert names == set(FEATURED_ENGINES)
+
+
+@pytest.mark.parametrize("path", FEATURED_SCENARIOS, ids=lambda p: p.name)
+def test_featured_scenario_is_valid(path):
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    Draft202012Validator(SCHEMA).validate(doc)
+    assert doc["engine"] == FEATURED_ENGINES[path.name.removesuffix(".scenario.json")]
+    assert (FEATURED / path.name.replace(".scenario.json", ".md")).is_file()

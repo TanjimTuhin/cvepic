@@ -5,6 +5,7 @@
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import Room from "../../components/Room";
 import { loadRoomRecords } from "../../lib/build-data";
+import { featuredRoomHrefs } from "../../lib/content";
 import type { CveRecord } from "../../lib/data-types";
 
 export async function getStaticPaths() {
@@ -16,6 +17,8 @@ interface Props {
   record: CveRecord;
 }
 const { record } = Astro.props;
+/** A link to the hand-written Featured room of this CVE, if there is one (T22); this Auto Room stays. */
+const featuredHref = featuredRoomHrefs({ base: import.meta.env.BASE_URL })[record.id];
 /** Search snippet: ID + the start of the official description (plain text). */
 const MAX_DESCRIPTION = 200;
 const summary = `${record.id}: ${record.description}`;
@@ -23,5 +26,5 @@ const description = summary.length > MAX_DESCRIPTION ? `${summary.slice(0, MAX_D
 ---
 
 <BaseLayout title={record.id} description={description}>
-  <Room client:load record={record} />
+  <Room client:load record={record} featuredHref={featuredHref} />
 </BaseLayout>

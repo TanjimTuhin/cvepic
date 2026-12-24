@@ -5,7 +5,8 @@ import { t } from "../core/i18n";
 import { MAX_INPUT_LENGTH, setFixed, startRun, step, type Outcome } from "../core/runner";
 import { readMarkup } from "./analyse";
 import { encodeHtml } from "./encode";
-import { xssScenario as scenario } from "./lab-data";
+import type { Scenario } from "../core/scenario";
+import { xssScenario } from "./lab-data";
 import { xssMatchers } from "./matchers";
 
 type Form = "search" | "comment";
@@ -124,7 +125,15 @@ function Source({ shown }: { shown: Shown | null }) {
  * matchers; this component only draws, as text, what a browser would do. A "script" never runs:
  * the pop-up is a box the lab draws itself.
  */
-export default function XssLab() {
+export interface XssLabProps {
+  /**
+   * The lab's scenario: the engine default, or a Featured room's tailored one (T22). It must be
+   * a validated scenario for this engine (`validateScenario` with this engine's matchers).
+   */
+  scenario?: Scenario;
+}
+
+export default function XssLab({ scenario = xssScenario }: XssLabProps = {}) {
   const id = useId();
   const [run, setRun] = useState(startRun);
   const [shown, setShown] = useState<Shown | null>(null);

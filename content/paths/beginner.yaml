@@ -9,6 +9,6 @@ rooms:
   - fundamentals/reading-a-cvss-score
   - fundamentals/cwe-and-weakness-types
   - fundamentals/kev-and-epss
-  - CVE-2024-6670
-  - CVE-2020-11023
-  - CVE-2021-41773
+  - featured/cve-2024-6670
+  - featured/cve-2020-11023
+  - featured/cve-2021-41773

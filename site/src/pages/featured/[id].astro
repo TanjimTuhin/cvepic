@@ -1,0 +1,22 @@
+---
+// Featured rooms (T22, DESIGN §9.1 Level 2): one static page per content/featured/<id>.md. The
+// build checks each room with the content:check rules and its tailored scenario with the engine's
+// matchers first (src/lib/content.ts); the room text is rendered as elements and text only.
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import FeaturedRoom from "../../components/FeaturedRoom";
+import { loadContentRooms, type ContentRoomData } from "../../lib/content";
+
+export async function getStaticPaths() {
+  const rooms = await loadContentRooms("featured", { base: import.meta.env.BASE_URL });
+  return rooms.map((room) => ({ params: { id: room.id }, props: { room } }));
+}
+
+interface Props {
+  room: ContentRoomData;
+}
+const { room } = Astro.props;
+---
+
+<BaseLayout title={room.title} description={room.summary}>
+  <FeaturedRoom client:load room={room} />
+</BaseLayout>

@@ -1,3 +1,4 @@
+import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { ContentRoomData } from "../lib/content";
 import { roomTypeOf } from "../lib/content-types";
@@ -13,6 +14,8 @@ import type { TaskStatus } from "./TaskStatus";
 
 interface Props {
   room: ContentRoomData;
+  /** Extra content drawn at the end of a task, by task ID (a Featured room's lab, T22). */
+  extras?: Readonly<Record<string, ComponentChildren>>;
 }
 
 /** Saved progress of a hand-written room (T14 store, key `<folder>/<id>`); the room works without it. */
@@ -39,11 +42,11 @@ function useProgress(key: string) {
 }
 
 /**
- * A hand-written room (Fundamentals, T21): title, summary, the ethics notice, the introduction,
+ * A hand-written room (Fundamentals T21, Featured T22 via FeaturedRoom): title, summary, the ethics notice, the introduction,
  * TaskList | TaskPanel | Sources. The room text arrives as a tree of text nodes (src/lib/markdown.ts)
  * and is rendered as elements and text only. Questions carry salt + answer hashes, never answers.
  */
-export default function ContentRoom({ room }: Props) {
+export default function ContentRoom({ room, extras = {} }: Props) {
   const ids = room.tasks.map((x) => x.id);
   const [open, setOpen] = useState<string[]>(ids.slice(0, 1));
   const openTask = (id: string) => setOpen((prev) => (prev.includes(id) ? prev : [...prev, id]));
@@ -108,6 +111,7 @@ export default function ContentRoom({ room }: Props) {
             <span class="sr-only">{t("room.label")}</span>
             {t(`content.types.${roomTypeOf(room.folder)}`)}
           </span>
+          {room.featured && <span class="room-label">{t("content.featured.cve", { id: room.featured.cve })}</span>}
           <span class="room-label">{t("content.difficulty", { level: t(`content.difficulties.${room.difficulty}`) })}</span>
         </p>
       </header>
@@ -135,6 +139,7 @@ export default function ContentRoom({ room }: Props) {
               content: (
                 <>
                   <RoomText blocks={x.blocks} />
+                  {Object.hasOwn(extras, x.id) && extras[x.id]}
                   {x.questions.length > 0 && (
                     <section class="questions" aria-label={t("questionBox.heading")}>
                       <h4 class="questions-heading">{t("questionBox.heading")}</h4>
