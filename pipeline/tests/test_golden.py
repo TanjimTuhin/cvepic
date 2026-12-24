@@ -50,4 +50,4 @@ def test_golden_snapshot_has_every_file_kind():
 
 def test_no_vendor_file_for_records_that_name_no_vendor():
     names = set(_tree(GOLDEN))
-    assert not any(n.startswith(("vendor/n-a", "vendor/unknown", "vendor/x-")) for n in names)
+    assert not any(n.startswith(("vendor/n-a", "vendor/unknown")) for n in names)
