@@ -1,6 +1,30 @@
 # Autopilot report
 
-_Status summary is written here when the autopilot stops._
+## Status when the autopilot stopped (2026-12-24)
+
+- **Done (DONE in PLAN, CI green):** T09, T10, T11, T12, T13, T14, T15, T16, T17, T18, T19, T20, T23, T24.
+- **Waiting for you (WAITING FOR HUMAN):**
+  - **T21** Fundamentals rooms + Beginner path: check the facts, open every source, and judge the language (checklist under T21 in `docs/PLAN.md`).
+  - **T22** Three Featured Rooms: check facts and dates, open the sources, and go through the §9.6 checklist (under T22 in `docs/PLAN.md`).
+  - **T25** Deploy: the workflow is built and tested, and it is **not live**. Go-live steps are below.
+- **Blocked:** none.
+
+### How to go live (T25), exactly
+1. GitHub → *Settings → Pages → Build and deployment → Source*: **GitHub Actions**.
+2. `gh variable set CVEPIC_DEPLOY --body true` (or *Settings → Secrets and variables → Actions → Variables*). Until this is set, the `deploy` job is skipped on every run.
+3. *Settings → Code security*: enable **Private vulnerability reporting** (the security contact links point there).
+4. *Actions → Deploy → Run workflow* (or push, or wait for Daily data at 03:17 UTC), then `gh run watch`. Both jobs must be green.
+5. Open https://tanjimtuhin.github.io/cvepic/ and check: the footer date, a KEV room (`/cvepic/room/CVE-2021-44228/`), a non-KEV room opened from Explore, and `/cvepic/.well-known/security.txt`. Then go through the DESIGN §12 list under T25 in `docs/PLAN.md`, plus the beginner test.
+
+### How to view the site locally
+```
+npm --prefix site ci
+# Git Bash (PowerShell: $env:CVEPIC_DATA_DIR="../pipeline/tests/golden/data"; npm --prefix site run build)
+CVEPIC_DATA_DIR=../pipeline/tests/golden/data npm --prefix site run build
+npm --prefix site run serve      # http://127.0.0.1:4321/  (sample data: 15 CVEs)
+```
+For live editing: `npm --prefix site run dev` (http://localhost:4321/, add `/dev/components/` for the component gallery).
+For real data: `python -m pipeline.run fetch` and `python -m pipeline.run build` (about 15 min), then build with `CVEPIC_DATA_DIR=../build/data`.
 
 ## Start check
 
@@ -51,6 +75,9 @@ _Status summary is written here when the autopilot stops._
 - T23: licences stated as already in README/DESIGN (MIT code, CC BY 4.0 `content/`); About is linked from the footer only.
 
 - T24: Playwright Chromium would not download on this PC, so local e2e runs use installed Chrome via `PW_CHANNEL=chrome`; CI uses Playwright's Chromium (green). Fonts are now preloaded at the top of `<body>` (fixed layout shift that put performance at 0.82–0.88). Home and `/me` still shift ~0.13 when data loads (scores ≥ 0.95).
+
+- **T25:** the deploy job is gated by the repository variable `CVEPIC_DEPLOY == 'true'` (not set). It is the only job in any workflow with `pages: write`/`id-token: write`. Pages is also disabled. The base path comes from `CVEPIC_BASE` (default `/<repo>/`). The footer "last updated" is read from `meta.json.gz` at build time.
+- T25: Deploy reuses the Daily data artifact only if `pipeline/` and `pyproject.toml` are unchanged since the commit that built it; otherwise it runs the pipeline (about 20 min). A full-size local build gave 453,546 records, 1,880 pages (1,867 static rooms) and 156 MB in total, 16% of the Pages limit.
 
 ## Ticket summaries
 
@@ -133,3 +160,8 @@ _Status summary is written here when the autopilot stops._
 - Playwright (25 tests: main learner flow, theme, mobile, axe on 5 pages × 2 themes + 4 labs, external requests blocked), local static server, Lighthouse on 14 pages (perf ≥ 0.90, a11y ≥ 0.95, script ≤ 200 KB); new `browser` CI job.
 - Review: no problems; added more server traversal tests. CI run 51623541441 green on the first try.
 - Commits 7b3cc25, d4f4b08.
+
+### T25 — Deploy to GitHub Pages · WAITING FOR HUMAN
+- `deploy.yml` (push, after Daily data, manual) builds site + real data under `/cvepic/`, validates data and size, and uploads the Pages artifact; the `deploy` job stays gated and was skipped on every run.
+- Review: gate verified; fixed the T08 build test so it builds in production mode. The first Deploy build was red (the artifact predated T12's index format); fixed on attempt 1. Deploy run 51630095133 is green with the deploy job skipped.
+- Commits 2066627, b6c4425, plus "T25: rebuild data when the artifact predates the pipeline code".

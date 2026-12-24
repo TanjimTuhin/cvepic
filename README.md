@@ -29,7 +29,7 @@ Two workflows publish the site; no data is ever committed to git.
    sources, builds `build/data/` and validates it, then uploads it as the artifact `data` (kept 7 days).
 2. **Deploy** (`.github/workflows/deploy.yml`) runs on every push to `main`, after each successful
    Daily data run, and by hand. Its `build` job downloads the newest `data` artifact (or runs
-   the pipeline itself if none is left), builds the site with that data (`CVEPIC_DATA_DIR`, so
+   the pipeline itself if none is left, or if `pipeline/` changed since that artifact was built), builds the site with that data (`CVEPIC_DATA_DIR`, so
    every KEV and Featured CVE gets a static room and the footer shows the data date) under the
    base path `/<repo>/`, copies the data to `dist/data/`, checks the data and the size of the
    whole site (warning over 800 MB, failure over 900 MB; the Pages limit is 1 GB) and uploads the
