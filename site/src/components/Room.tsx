@@ -260,11 +260,8 @@ export default function Room({ record, loadCwe = getCweCatalog }: RoomProps) {
       if (id) openTask(id);
     };
     fromHash();
-    // Keep the window we subscribed on: Preact may run this cleanup late (after a
-    // test environment has removed the globals), and it must still unsubscribe.
-    const win = window;
-    win.addEventListener("hashchange", fromHash);
-    return () => win.removeEventListener("hashchange", fromHash);
+    addEventListener("hashchange", fromHash);
+    return () => removeEventListener("hashchange", fromHash);
   }, []);
 
   const doneCount = tasks.filter((x) => done(x.id)).length;
