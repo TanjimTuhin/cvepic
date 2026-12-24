@@ -154,7 +154,7 @@ Python-এ লেখা একটা pipeline প্রতিদিন GitHub Ac
 }
 ```
 
-`cvss.source` হলো `"cna"` বা `"adp"`; কোনো score না থাকলে `cvss` = `null` (সাইটে "Not scored")। `engineSource` হলো `"cwe"`, `"cwe-parent"` বা `"inferred"`; `engine` null হলে এটাও null (§16.5, §16.6)। `cwe` আসে CNA থেকে; CNA কোনো CWE না দিলে ADP (CISA) থেকে। `cweSource` হলো `"cna"` বা `"adp"`; `cwe` খালি হলে null (§16.8)।
+`references`-এ শুধু `https://` লিংক থাকে: `http://` লিংক বাদ না দিয়ে `https://`-এ বদলানো হয়, তারপর একই লিংক একবারই রাখা হয় (অন্য scheme বাদ)। `exploit` tag ও exploit/PoC সাইটের লিংক বাদ (§16.4)। `cvss.source` হলো `"cna"` বা `"adp"`; কোনো score না থাকলে `cvss` = `null` (সাইটে "Not scored")। `engineSource` হলো `"cwe"`, `"cwe-parent"` বা `"inferred"`; `engine` null হলে এটাও null (§16.5, §16.6)। `cwe` আসে CNA থেকে; CNA কোনো CWE না দিলে ADP (CISA) থেকে। `cweSource` হলো `"cna"` বা `"adp"`; `cwe` খালি হলে null (§16.8)।
 
 **ফাইলের বিন্যাস**
 

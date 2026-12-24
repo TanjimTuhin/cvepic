@@ -53,4 +53,4 @@ class CveRecord(TypedDict):
     engine: str | None
     engineSource: EngineSource | None  # None exactly when engine is None
     featured: bool
-    references: list[str]  # https:// only
+    references: list[str]  # https:// only (http:// sources are rewritten to https://)

@@ -59,7 +59,8 @@ docs/          DESIGN.md, PLAN.md, spike-report.md, writing guide
 - Never commit generated data (`/data` build output) to git. It is built in CI and deployed.
 - CVSS: prefer the CNA's score; fall back to other ADP/NVD scores only if present. Record which.
 - Treat every field from a source as **untrusted text**: strip HTML in the pipeline,
-  render as text in the site. Reference links: `https://` only.
+  render as text in the site. Reference links: stored as `https://` only; rewrite `http://`
+  to `https://`, then de-duplicate (other schemes are dropped).
 - Every record carries `schemaVersion`. Changing the schema = bump it and update the JSON Schema.
 
 ## Security rules for the site itself

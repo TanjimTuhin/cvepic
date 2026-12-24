@@ -5,7 +5,8 @@
   score with that CVSS version's bands.
 - CWE (§16.8): the CNA's CWE IDs, else the ADP (CISA) CWE IDs; `cweSource` says which.
 - Text: every field is untrusted; it goes through clean.strip_html (plain text, no markup).
-- References: CNA + ADP, https only, no exploit tags or exploit/PoC hosts (§16.4).
+- References: CNA + ADP; http:// rewritten to https://, then de-duplicated; no exploit tags or
+  exploit/PoC hosts (§6, §16.4).
 - REJECTED records are kept (the index shows their state) with no scores or KEV/EPSS.
 - `engine`, `engineSource` and `featured` are set in T06; here they are null / false.
 Odd or missing fields never crash the normaliser; only a bad CVE ID or state is an error.

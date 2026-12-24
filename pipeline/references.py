@@ -1,4 +1,5 @@
-"""Reference links: https only, never exploit-tagged, never to an exploit/PoC site (DESIGN §16.4).
+"""Reference links: stored as https:// only (http:// is rewritten to https://, then duplicates are
+removed), never exploit-tagged, never to an exploit/PoC site (DESIGN §6, §16.4).
 
 A host is denied when it equals a denylist entry or is a subdomain of one (label boundary), so
 `www.exploit-db.com` is denied but `notexploit-db.com` and `exploit-db.com.example.org` are not.
@@ -47,10 +48,16 @@ def is_denied(host: str, denylist: frozenset[str]) -> bool:
 
 
 def _usable_url(url: object) -> str | None:
+    """The URL with an https:// scheme, or None. http:// is rewritten to https:// (owner
+    decision after T05); the scheme is matched case-insensitively. Other schemes are dropped."""
     if not isinstance(url, str):
         return None
     url = url.strip()
-    if not url.startswith("https://") or _BAD_URL_CHARS.search(url):
+    scheme, sep, rest = url.partition("://")
+    if not sep or scheme.lower() not in ("http", "https"):
+        return None
+    url = "https://" + rest
+    if _BAD_URL_CHARS.search(url):
         return None
     try:
         host = urlsplit(url).hostname

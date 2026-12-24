@@ -138,6 +138,30 @@ def test_official_advisory_is_kept_and_only_https_remains():
     assert all(u.startswith("https://") for r in RAW for u in norm(r)["references"])
 
 
+@pytest.mark.parametrize(("cve_id", "kept", "total"), [
+    # owner decision after T05: http:// rewritten to https://, then de-duplicated.
+    # Counted independently: 11023 drops 64 duplicates + 2 Packet Storm links (was 63 kept);
+    # 41773 drops 25 duplicates + 8 Packet Storm links (was 13 kept).
+    ("CVE-2020-11023", 66, 132),
+    ("CVE-2021-41773", 26, 59),
+])
+def test_reference_counts_after_http_rewrite(cve_id, kept, total):
+    raw = RAW[cve_id]["containers"]
+    all_refs = [r for c in [raw["cna"], *raw.get("adp", [])] for r in c.get("references", [])]
+    assert len(all_refs) == total
+    assert len(norm(cve_id)["references"]) == kept
+
+
+def test_http_references_in_fixtures_are_kept_as_https():
+    raw = RAW["CVE-2021-41773"]["containers"]["cna"]["references"]
+    http = [r["url"] for r in raw if r["url"].startswith("http://")]
+    assert http, "fixture has http:// references"
+    kept = norm("CVE-2021-41773")["references"]
+    for url in http:
+        if "packetstorm" not in url:
+            assert "https://" + url.removeprefix("http://") in kept
+
+
 def test_adp_references_are_merged_without_duplicates():
     raw = with_adp(
         base(references=[{"url": "https://a.example/1"}]),

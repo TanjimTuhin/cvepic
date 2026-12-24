@@ -1,4 +1,5 @@
-"""Reference filtering: https only, no exploit-tagged links, no links to exploit/PoC sites."""
+"""Reference filtering: http:// rewritten to https://, then de-duplicated; no exploit-tagged
+links, no links to exploit/PoC sites."""
 
 import json
 from pathlib import Path
@@ -108,10 +109,39 @@ def test_userinfo_cannot_hide_a_denylisted_host():
     assert filter_references(refs("https://msrc.microsoft.com@www.exploit-db.com/x")) == []
 
 
+@pytest.mark.parametrize(("url", "expected"), [
+    ("http://vendor.example/advisory", "https://vendor.example/advisory"),
+    ("HTTP://vendor.example/advisory", "https://vendor.example/advisory"),
+    ("HTTPS://vendor.example/advisory", "https://vendor.example/advisory"),
+    ("http://lists.apache.org/thread/abc?x=1#frag", "https://lists.apache.org/thread/abc?x=1#frag"),
+    ("http://vendor.example:8080/a", "https://vendor.example:8080/a"),
+])
+def test_http_is_rewritten_to_https(url, expected):
+    """Owner decision (after T05): http:// links are rewritten to https://, not dropped."""
+    assert filter_references(refs(url)) == [expected]
+
+
+def test_http_and_https_forms_of_one_link_become_one():
+    out = filter_references(refs(
+        "http://a.example/1", "https://a.example/1", "https://b.example/2", "HTTP://a.example/1",
+    ))
+    assert out == ["https://a.example/1", "https://b.example/2"]
+
+
+def test_rewritten_http_link_to_a_denylisted_host_is_still_dropped():
+    assert filter_references(refs("http://packetstormsecurity.com/files/1/x.html")) == []
+    assert filter_references(refs("http://www.exploit-db.com/exploits/1")) == []
+
+
+def test_rewritten_http_link_tagged_exploit_is_still_dropped():
+    assert filter_references(refs("http://vendor.example/a", tags=["exploit"])) == []
+
+
 @pytest.mark.parametrize("url", [
-    "http://vendor.example/advisory",
-    "HTTPS://vendor.example/advisory",  # the schema needs a literal lowercase https://
     "ftp://vendor.example/file",
+    "httpx://vendor.example/file",
+    "http//vendor.example/file",
+    "http://",
     "javascript:alert(1)",
     "//vendor.example/x",
     "https://",

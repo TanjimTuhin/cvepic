@@ -135,7 +135,7 @@ Status: DONE · Depends on: T03, T04
 - **Exploit references (DESIGN §16.4):** drop every reference tagged `exploit`, and every link whose
   host is on a small denylist of known exploit/PoC hosting sites (e.g. exploit-db.com,
   packetstormsecurity.com). The denylist is a data file in `pipeline/` with its own tests.
-  Keep `https://` only, as before.
+  Store `https://` only: rewrite `http://` to `https://`, then de-duplicate (owner decision after T05).
 - `pipeline/vendor_aliases.yaml` seeded from the spike report; lowercase, trimmed vendor/product names.
 - Title: use the CNA title if present, else the first sentence of the description (max 120 chars).
 
@@ -149,6 +149,42 @@ Status: DONE · Depends on: T03, T04
 - [x] Test: CNA CWEs win over ADP CWEs (`cweSource: "cna"`); CVE-2023-34362 (no CNA CWE, CISA
       gives CWE-89) gets `cwe: ["CWE-89"]`, `cweSource: "adp"`; a record with neither gets
       `cwe: []`, `cweSource: null`
+
+---
+
+### T05b — Filter exploit-detail references
+Status: TODO · Depends on: T05 · Owner decision after T05 (2026-12-24)
+
+**Goal:** drop links that give step-by-step exploit detail on hosts T05 had to keep, because the
+same hosts also carry official notices (CLAUDE.md: never link exploit or PoC code).
+
+**Build** (rules by host **and path**, in a tested data file next to `exploit_hosts.txt`):
+- `huntr.com`: drop bounty/report pages (they contain reproduction steps).
+- `hackerone.com`: drop report pages (`/reports/…`).
+- `seclists.org`: drop Full Disclosure (`/fulldisclosure/…`); keep oss-security (`/oss-sec/…`)
+  and other lists.
+- `github.com`: keep only links into the **affected project's** repository that are an advisory
+  (`/security/advisories/GHSA-…`, or `github.com/advisories/GHSA-…`), a commit (`/commit/…`),
+  a pull request (`/pull/…`), an issue (`/issues/…`) or a release (`/releases/…`). Drop every other
+  GitHub link. Drop any repository whose **name** says poc/exploit (e.g. `CVE-2021-41773-PoC`).
+- Same rules apply after the http → https rewrite; the result is still de-duplicated.
+
+**Decide at the start of the session (ask the owner):**
+- "Affected project": how a repository is matched to the record (e.g. `affected[].repo`,
+  `collectionURL`/`packageName`, or vendor/product names), and what happens when it cannot be matched.
+- Repo **description** check ("description says poc/exploit"): needs the GitHub API (unauthenticated
+  limit 60 calls/hour, no secrets allowed), so it cannot run per link in the daily build as is.
+  Options: name only, a cached lookup, or a hand-kept list.
+
+**Do not:** fetch the linked pages; change the T05 host denylist; touch the site.
+
+**Acceptance criteria**
+- [ ] Tests use real reference URLs copied from real CVE records (fixture records added if needed)
+      for each rule: huntr report, HackerOne report, Full Disclosure post (dropped), oss-security
+      post (kept), GitHub advisory / commit / pull / issue / release of the affected project (kept),
+      a PoC repository and an unrelated repository (dropped)
+- [ ] No false positive: an official advisory on each of these hosts is kept
+- [ ] Log entry reports how many references the new rules drop on the real data, per rule
 
 ---
 
@@ -279,7 +315,7 @@ URL query reflects state (shareable); pagination.
 ---
 
 ### T13 — Room page (Auto Room)
-Status: TODO · Depends on: T09, T10
+Status: TODO · Depends on: T09, T10, T05b
 
 **Build** `/room/[id]`: header with badges; TaskList left, TaskPanel centre, Facts right
 (stacked on mobile); Auto Room template tasks from DESIGN §9.2; lab task shows a placeholder until
@@ -517,3 +553,4 @@ Email notification on failure is GitHub's default; document it in README.
   Self-review fixes: the DOCTYPE/ENTITY guard could be bypassed with UTF-16 XML (byte scan only); expat now refuses any DOCTYPE/entity in any encoding, and unreadable encodings are a clear error. EPSS has an unzipped-size cap (gzip bomb). EPSS `score_date`, KEV `catalogVersion` and the CWE `Version` must match their known formats (they reach `meta.json`). The CWE fixture now carries MITRE's copyright designation and licence, as the CWE Terms of Use require of every copy. **For T23:** the site will show CWE names, also a copy, so the About page must reproduce the same notice.
 - 2026-12-24 · T05 · `pipeline/normalize.py` turns a CVE JSON 5 record + KEV + EPSS into a schema-v1 record: CVSS = CNA's newest version, else first ADP with a score, else null (severity computed from the score when missing); CWE = CNA, else ADP; dates trimmed to the day; REJECTED kept with its reason and no scores. `clean.py`: owner option B (formatting tags removed, other tags shown as `‹option›`, no markup can survive; `< 102.2` kept), title = CNA title else first sentence, both max 120; `index_description` (300) for T06. `references.py` + `exploit_hosts.txt` (10 owner-approved hosts, label-boundary match, `exploit`/`x_refsource_EXPLOIT-DB` tags dropped, https only). `vendors.py` + `vendor_aliases.yaml` (20 owner-approved aliases, no suffix stripping). `build` normalises and schema-checks every record; files come in T06. `pyyaml` is now a runtime dependency.
   Left out: `engine`/`engineSource`/`featured` stay null/false until T06. Not run on the full real CVE List (the 710 MB store is not downloaded here; T07 runs it in CI). Open for later: more vendor aliases need the real data (spike lists spellings only for its top 15); `huntr.com`, `hackerone.com`, `seclists.org` and PoC repos on `github.com` are not filtered (owner decision; revisit per path).
+- 2026-12-24 · T05 follow-up (owner decisions) · `http://` references are now rewritten to `https://` and de-duplicated, not dropped (CLAUDE.md, DESIGN §6, tests; CVE-2020-11023 keeps 66 of 132, CVE-2021-41773 keeps 26 of 59). Added ticket T05b (exploit-detail references; T13 depends on it). First real local run: fetch 232 s (757 MB cache), build 199 s, 453,546 records (433,963 published, 19,583 rejected), all schema-valid; compact JSON of all records 540.5 MB (101.1 MB gzip). 29,381 raw vendor spellings give 27,551 vendors; about 1,051 groups still split, mostly by company suffixes (`, inc.`, `corporation`, `llc`) and spacing (`wp chill`/`wpchill`). This is for a later alias ticket. No data committed.
