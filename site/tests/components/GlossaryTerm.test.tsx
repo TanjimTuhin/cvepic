@@ -66,6 +66,32 @@ describe("GlossaryTerm", () => {
     expect(tip.hidden).toBe(true);
   });
 
+  it("Escape hides a tooltip opened by hover alone (WCAG 1.4.13 dismissible)", async () => {
+    const { user, trigger, tip } = setup();
+    await user.hover(trigger);
+    expect(tip.hidden).toBe(false);
+    expect(document.activeElement).not.toBe(trigger);
+    await user.keyboard("{Escape}");
+    expect(tip.hidden).toBe(true);
+  });
+
+  it("stays hidden after Escape when the pointer then leaves", async () => {
+    const { user, trigger, tip } = setup();
+    await user.tab();
+    await user.hover(trigger);
+    await user.keyboard("{Escape}");
+    await user.unhover(trigger);
+    expect(tip.hidden).toBe(true);
+  });
+
+  it("stays open while focused when the pointer leaves (WCAG 1.4.13 persistent)", async () => {
+    const { user, trigger, tip } = setup();
+    await user.tab();
+    await user.hover(trigger);
+    await user.unhover(trigger);
+    expect(tip.hidden).toBe(false);
+  });
+
   it("can show other text than the term", () => {
     render(<GlossaryTerm term="CVE" definition="An ID.">CVE IDs</GlossaryTerm>);
     expect(screen.getByRole("button", { name: "CVE IDs" })).not.toBeNull();
