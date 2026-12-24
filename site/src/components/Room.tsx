@@ -1,4 +1,5 @@
-import type { JSX } from "preact";
+import type { ComponentType, JSX } from "preact";
+import SqliLab from "../../../engines/sqli/SqliLab";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { productLabel, vendorLabel } from "../lib/data";
 import type { CveRecord } from "../lib/data-types";
@@ -90,14 +91,19 @@ function Weakness({ record }: Props) {
   );
 }
 
+/** Engines whose simulation lab is built (T16–T18). Other engines keep the placeholder. */
+const LABS: Record<string, ComponentType> = { sqli: SqliLab };
+
 function Lab({ record }: Props) {
+  const { engine } = record;
+  const SimLab = engine && Object.hasOwn(LABS, engine) ? LABS[engine] : null;
   return (
     <div class="room-lab">
-      <p>
-        {record.engine
-          ? t("room.lab.simulationSoon", { name: engineName(record.engine) })
-          : t("room.lab.analystSoon")}
-      </p>
+      {SimLab ? (
+        <SimLab />
+      ) : (
+        <p>{engine ? t("room.lab.simulationSoon", { name: engineName(engine) }) : t("room.lab.analystSoon")}</p>
+      )}
       <p class="room-note">{t("room.lab.fictional")}</p>
     </div>
   );
@@ -202,7 +208,7 @@ function useRoomProgress(record: CveRecord, open: string[]) {
 /**
  * An Auto Room (DESIGN §7.1 layout, §9.2 template): header with badges, the ethics notice,
  * TaskList | TaskPanel | Facts. Every record field is untrusted text and is rendered as text.
- * The labs come with the engine tickets (a placeholder for now).
+ * Task 4 shows the engine's simulation lab when it is built (SQL Injection, T16), else a placeholder.
  */
 export default function Room({ record }: Props) {
   const tasks = roomTasks(record);

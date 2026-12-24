@@ -196,6 +196,7 @@ describe("static build", () => {
     ["Home", "index.html", /HomeData/],
     ["Explore", "explore/index.html", /Explore/],
     ["Static room", STATIC_ROOM, /Room/],
+    ["Static room with the SQL Injection lab", "room/CVE-2024-6670/index.html", /Room/],
     ["Client room (404 page)", "404.html", /ClientRoom/],
     ["My progress", "me/index.html", /MyProgress/],
   ])("%s loads under 200 KB of JavaScript (everything it can reach, uncompressed)", (_name, page, island) => {
@@ -217,6 +218,20 @@ describe("static build", () => {
     );
     const bytes = js.reduce((sum, f) => sum + statSync(join(out, f)).size, inline);
     expect(bytes).toBeLessThan(JS_BUDGET_BYTES);
+  });
+
+  describe("SQL Injection lab (T16)", () => {
+    it("the CWE-89 room of the golden data has the lab in its HTML; a traversal room keeps the placeholder", () => {
+      const sqli = new JSDOM(read("room/CVE-2024-6670/index.html")).window.document;
+      const lab = sqli.getElementById("task-lab-panel")!;
+      expect(lab.querySelector(".sqli-lab .fake-browser")).not.toBeNull();
+      expect(lab.textContent).toContain(t("engine.sqli.intro"));
+      expect(lab.querySelector("script")).toBeNull();
+      expect(sqli.querySelector("main")!.textContent).toContain(t("room.ethics"));
+      const other = new JSDOM(read(STATIC_ROOM)).window.document.getElementById("task-lab-panel")!;
+      expect(other.querySelector(".sqli-lab")).toBeNull();
+      expect(other.textContent).toContain(t("room.lab.simulationSoon", { name: t("engines.traversal") }));
+    });
   });
 
   describe("rooms (T13)", () => {

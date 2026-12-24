@@ -429,7 +429,7 @@ ESLint rule banning `fetch`, `XMLHttpRequest`, `WebSocket`, `eval`, `Function`, 
 ---
 
 ### T16 — SQL Injection engine
-Status: TODO · Depends on: T15
+Status: DONE · Depends on: T15
 
 **Build** engine + default scenario: fictional login form and search box; matchers for
 "quote breaks the query", "always-true condition", "comment truncation"; shows the simulated query
@@ -437,8 +437,8 @@ text so the learner sees what changed; Fixed mode shows a parameterised query.
 All content is about the fictional app only.
 
 **Acceptance criteria**
-- [ ] Scenario tests for each state; Fixed mode blocks every path
-- [ ] Room for a CVE mapped to CWE-89 shows this lab
+- [x] Scenario tests for each state; Fixed mode blocks every path
+- [x] Room for a CVE mapped to CWE-89 shows this lab
 
 ### T17 — XSS engine
 Status: TODO · Depends on: T15 · Can run in parallel with T16
@@ -655,3 +655,5 @@ Email notification on failure is GitHub's default; document it in README.
 - 2026-12-24 · T15 · `engines/core/`: `scenario.ts` (DESIGN §8.1 types + hand-written validator, no Ajv; returns a frozen copy with known keys only; goto targets and matcher names checked) and `scenario.schema.json` (same fixtures checked by pytest/jsonschema and Vitest); `matchers.ts` (frozen named registry; unknown or throwing matcher = no match); `runner.ts` (pure `startRun`/`step`/`setFixed`; first matching rule wins; flag kept once revealed; inputs cut at 500 chars; Fixed mode blocks every rule that names a matcher, no state change, no flag); `FakeBrowser`, `FakeTerminal` (`role="log"`, line kinds by prefix words), `FixedModeToggle` (`role="switch"`, state in words), `FlagReveal` (live region); strings under `engine.*` in en.json.
   Lint: `engines/eslint.config.js` = site rules + ban on fetch/XMLHttpRequest/WebSocket/EventSource/importScripts/sendBeacon/eval/Function/document.cookie (also via window/globalThis/self and `["…"]`) and dynamic `import()`; `npm run lint` = `eslint . ../engines && astro check` (tsconfig includes `../engines`, preact resolved from site via `paths` + Vite `resolve.dedupe`). Tests in `site/tests/engines/` (96 Vitest, 14 pytest): 624 Vitest, 1230 pytest.
   Left out: no real engine and no lab wired into rooms (T16–T19); `show` ids are drawn by each engine; the flag is shown as plain text and checked via QuestionBox when an engine wires it up.
+- 2026-12-24 · T16 · `engines/sqli/`: made-up "Quillmoor Library" (shelf search + staff sign-in) in a FakeBrowser; `analyse.ts` = one-pass toy reader of `'<value>'` (`''` escape, standard `--` comment only, OR/AND with SQL precedence, TRUE/FALSE, `=`; anything else = syntax error; no regex, nothing runs); matchers `quote-breaks-query`, `always-true`, `comment-truncation`; `scenario.json` start → quote-found → rows-found → done (every state answers as the toy app really would; flag only on signing in via comment truncation or an always-true password); the simulated query is shown as text with the learner's part marked (underline + bold), Fixed mode shows `?` placeholders with the values listed apart and blocks every path (tested per state and per rule). Room task 4 shows the lab when `engine === "sqli"` (golden CVE-2024-6670 in Room and the static build); other engines keep the placeholder. 675 Vitest, 1232 pytest (default scenario checked against the schema); all JS of the built site ≈ 120 KB.
+  Decisions / left out: the flag is shown by `FlagReveal`, **not** asked in a QuestionBox: the flag lives in the scenario JSON (DESIGN §8.1), so a flag question would put a plain answer in the built JS (T14's tested rule); the lab task stays "done when opened" and earns no points. Lab state is not saved across reloads. DESIGN §8.1's "Auto Room inserts the CVE's product name" is not done (the lab stays fully made-up). App texts live in en.json (`engine.sqli`), lab explanations in the scenario (T15 design); SQL text is code in `SqliLab.tsx`.

@@ -6,6 +6,13 @@ import { afterEach, describe, expect, it } from "vitest";
 import Room from "../../src/components/Room";
 import { t } from "../../src/lib/i18n";
 import { sampleRecord } from "./sample";
+import { readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { gunzipSync } from "node:zlib";
+import type { CveRecord } from "../../src/lib/data-types";
+
+const GOLDEN = resolve(process.cwd(), "../pipeline/tests/golden/data");
+const golden = (rel: string) => JSON.parse(gunzipSync(readFileSync(join(GOLDEN, rel))).toString("utf8"));
 
 afterEach(() => {
   cleanup();
@@ -166,15 +173,43 @@ describe("Room tasks", () => {
     expect(panel("weakness").textContent).toContain(t("room.weakness.none"));
   });
 
-  it("lab: a placeholder until the engines exist (simulation or Analyst Lab)", () => {
+  it("lab: a CWE-89 (sqli) room shows the SQL Injection lab in place of the placeholder", () => {
     render(<Room record={sampleRecord()} />);
-    expect(panel("lab").textContent).toContain(t("room.lab.simulationSoon", { name: t("engines.sqli") }));
+    const lab = panel("lab");
+    expect(within(lab).getByRole("region", { hidden: true, name: t("engine.browser.label", { app: "Quillmoor Library" }) })).toBeTruthy();
+    expect(lab.textContent).not.toContain(t("room.lab.simulationSoon", { name: t("engines.sqli") }));
+    expect(lab.textContent).toContain(t("room.lab.fictional"));
+    expect(within(lab).getByRole("switch", { hidden: true, name: t("engine.fixed.label") })).toBeTruthy();
+    // The ethics notice stays on the page with the lab.
+    expect(document.querySelector(".room-ethics")!.textContent).toBe(ETHICS);
+  });
+
+  it("lab: the golden CWE-89 record (CVE-2024-6670) shows the SQL Injection lab", () => {
+    const record = golden("cve/2024/13.json.gz")["CVE-2024-6670"] as CveRecord;
+    expect(record.cwe).toContain("CWE-89");
+    expect(record.engine).toBe("sqli");
+    render(<Room record={record} />);
+    expect(panel("lab").querySelector(".sqli-lab .fake-browser")).not.toBeNull();
+    expect(panel("lab").textContent).toContain(t("engine.sqli.intro"));
+    // The lab is about the made-up app only, never the real product of the record.
+    for (const a of record.affected) if (a.product) expect(panel("lab").textContent).not.toContain(a.product);
+  });
+
+  it("lab: other engines keep their placeholder until their lab exists; no engine = Analyst Lab placeholder", () => {
+    render(<Room record={sampleRecord({ engine: "xss", cwe: ["CWE-79"] })} />);
+    expect(panel("lab").textContent).toContain(t("room.lab.simulationSoon", { name: t("engines.xss") }));
+    expect(panel("lab").querySelector(".sqli-lab, input")).toBeNull();
     cleanup();
     render(<Room record={sampleRecord({ engine: null, engineSource: null })} />);
     expect(panel("lab").textContent).toContain(t("room.lab.analystSoon"));
     // T19: the Analyst Lab never asks about versions or vendors, so the placeholder must not promise it.
     expect(t("room.lab.analystSoon")).not.toMatch(/version|vendor/i);
     expect(panel("lab").querySelector("input, textarea")).toBeNull();
+  });
+
+  it("lab: an engine name that is an Object.prototype key gets the placeholder, not a lab", () => {
+    render(<Room record={sampleRecord({ engine: "constructor" })} />);
+    expect(panel("lab").textContent).toContain(t("room.lab.simulationSoon", { name: "constructor" }));
   });
 
   it("defend: points to the official fix and the MITRE CWE mitigations", () => {

@@ -1,0 +1,263 @@
+{
+  "engine": "sqli",
+  "app": {
+    "name": "Quillmoor Library",
+    "view": "search-and-sign-in"
+  },
+  "states": {
+    "start": {
+      "rules": [
+        {
+          "match": {
+            "field": "username",
+            "pattern": "comment-truncation"
+          },
+          "show": "signed-in",
+          "explain": "In SQL, -- starts a comment. Your quote closed the user name, and everything after -- was ignored, including the password check, so the made-up app signed you in without a password.",
+          "goto": "done",
+          "flag": "FLAG{quillmoor-staff-desk}"
+        },
+        {
+          "match": {
+            "field": "password",
+            "pattern": "always-true"
+          },
+          "show": "signed-in",
+          "explain": "Your quote closed the password text, and OR added a condition that is always true. The whole check passed without the real password, so the made-up app signed you in.",
+          "goto": "done",
+          "flag": "FLAG{quillmoor-staff-desk}"
+        },
+        {
+          "match": {
+            "field": "q",
+            "pattern": "always-true"
+          },
+          "show": "all-rows",
+          "explain": "Your quote closed the text, and OR added a condition that is always true. Every row matched, so the made-up app listed every book, even the staff-only one it normally hides.",
+          "goto": "rows-found"
+        },
+        {
+          "match": {
+            "field": "username",
+            "pattern": "quote-breaks-query"
+          },
+          "show": "error-sql-syntax",
+          "explain": "Your quote ended the app's text too early, so the rest of the query no longer made sense and the made-up database reported an error. An error like this shows that what you type becomes part of the query itself.",
+          "goto": "quote-found"
+        },
+        {
+          "match": {
+            "field": "password",
+            "pattern": "quote-breaks-query"
+          },
+          "show": "error-sql-syntax",
+          "explain": "Your quote ended the app's text too early, so the rest of the query no longer made sense and the made-up database reported an error. An error like this shows that what you type becomes part of the query itself.",
+          "goto": "quote-found"
+        },
+        {
+          "match": {
+            "field": "q",
+            "pattern": "quote-breaks-query"
+          },
+          "show": "error-sql-syntax",
+          "explain": "Your quote ended the app's text too early, so the rest of the query no longer made sense and the made-up database reported an error. An error like this shows that what you type becomes part of the query itself.",
+          "goto": "quote-found"
+        },
+        {
+          "match": {
+            "any": true
+          },
+          "show": "normal"
+        }
+      ]
+    },
+    "quote-found": {
+      "rules": [
+        {
+          "match": {
+            "field": "username",
+            "pattern": "comment-truncation"
+          },
+          "show": "signed-in",
+          "explain": "In SQL, -- starts a comment. Your quote closed the user name, and everything after -- was ignored, including the password check, so the made-up app signed you in without a password.",
+          "goto": "done",
+          "flag": "FLAG{quillmoor-staff-desk}"
+        },
+        {
+          "match": {
+            "field": "password",
+            "pattern": "always-true"
+          },
+          "show": "signed-in",
+          "explain": "Your quote closed the password text, and OR added a condition that is always true. The whole check passed without the real password, so the made-up app signed you in.",
+          "goto": "done",
+          "flag": "FLAG{quillmoor-staff-desk}"
+        },
+        {
+          "match": {
+            "field": "q",
+            "pattern": "always-true"
+          },
+          "show": "all-rows",
+          "explain": "Your quote closed the text, and OR added a condition that is always true. Every row matched, so the made-up app listed every book, even the staff-only one it normally hides.",
+          "goto": "rows-found"
+        },
+        {
+          "match": {
+            "field": "username",
+            "pattern": "quote-breaks-query"
+          },
+          "show": "error-sql-syntax",
+          "explain": "Your quote ended the app's text too early, so the rest of the query no longer made sense and the made-up database reported an error. An error like this shows that what you type becomes part of the query itself."
+        },
+        {
+          "match": {
+            "field": "password",
+            "pattern": "quote-breaks-query"
+          },
+          "show": "error-sql-syntax",
+          "explain": "Your quote ended the app's text too early, so the rest of the query no longer made sense and the made-up database reported an error. An error like this shows that what you type becomes part of the query itself."
+        },
+        {
+          "match": {
+            "field": "q",
+            "pattern": "quote-breaks-query"
+          },
+          "show": "error-sql-syntax",
+          "explain": "Your quote ended the app's text too early, so the rest of the query no longer made sense and the made-up database reported an error. An error like this shows that what you type becomes part of the query itself."
+        },
+        {
+          "match": {
+            "any": true
+          },
+          "show": "normal"
+        }
+      ]
+    },
+    "rows-found": {
+      "rules": [
+        {
+          "match": {
+            "field": "username",
+            "pattern": "comment-truncation"
+          },
+          "show": "signed-in",
+          "explain": "In SQL, -- starts a comment. Your quote closed the user name, and everything after -- was ignored, including the password check, so the made-up app signed you in without a password.",
+          "goto": "done",
+          "flag": "FLAG{quillmoor-staff-desk}"
+        },
+        {
+          "match": {
+            "field": "password",
+            "pattern": "always-true"
+          },
+          "show": "signed-in",
+          "explain": "Your quote closed the password text, and OR added a condition that is always true. The whole check passed without the real password, so the made-up app signed you in.",
+          "goto": "done",
+          "flag": "FLAG{quillmoor-staff-desk}"
+        },
+        {
+          "match": {
+            "field": "q",
+            "pattern": "always-true"
+          },
+          "show": "all-rows",
+          "explain": "Your quote closed the text, and OR added a condition that is always true. Every row matched, so the made-up app listed every book, even the staff-only one it normally hides."
+        },
+        {
+          "match": {
+            "field": "username",
+            "pattern": "quote-breaks-query"
+          },
+          "show": "error-sql-syntax",
+          "explain": "Your quote ended the app's text too early, so the rest of the query no longer made sense and the made-up database reported an error. An error like this shows that what you type becomes part of the query itself."
+        },
+        {
+          "match": {
+            "field": "password",
+            "pattern": "quote-breaks-query"
+          },
+          "show": "error-sql-syntax",
+          "explain": "Your quote ended the app's text too early, so the rest of the query no longer made sense and the made-up database reported an error. An error like this shows that what you type becomes part of the query itself."
+        },
+        {
+          "match": {
+            "field": "q",
+            "pattern": "quote-breaks-query"
+          },
+          "show": "error-sql-syntax",
+          "explain": "Your quote ended the app's text too early, so the rest of the query no longer made sense and the made-up database reported an error. An error like this shows that what you type becomes part of the query itself."
+        },
+        {
+          "match": {
+            "any": true
+          },
+          "show": "normal"
+        }
+      ]
+    },
+    "done": {
+      "rules": [
+        {
+          "match": {
+            "field": "username",
+            "pattern": "comment-truncation"
+          },
+          "show": "signed-in",
+          "explain": "In SQL, -- starts a comment. Your quote closed the user name, and everything after -- was ignored, including the password check, so the made-up app signed you in without a password."
+        },
+        {
+          "match": {
+            "field": "password",
+            "pattern": "always-true"
+          },
+          "show": "signed-in",
+          "explain": "Your quote closed the password text, and OR added a condition that is always true. The whole check passed without the real password, so the made-up app signed you in."
+        },
+        {
+          "match": {
+            "field": "q",
+            "pattern": "always-true"
+          },
+          "show": "all-rows",
+          "explain": "Your quote closed the text, and OR added a condition that is always true. Every row matched, so the made-up app listed every book, even the staff-only one it normally hides."
+        },
+        {
+          "match": {
+            "field": "username",
+            "pattern": "quote-breaks-query"
+          },
+          "show": "error-sql-syntax",
+          "explain": "Your quote ended the app's text too early, so the rest of the query no longer made sense and the made-up database reported an error. An error like this shows that what you type becomes part of the query itself."
+        },
+        {
+          "match": {
+            "field": "password",
+            "pattern": "quote-breaks-query"
+          },
+          "show": "error-sql-syntax",
+          "explain": "Your quote ended the app's text too early, so the rest of the query no longer made sense and the made-up database reported an error. An error like this shows that what you type becomes part of the query itself."
+        },
+        {
+          "match": {
+            "field": "q",
+            "pattern": "quote-breaks-query"
+          },
+          "show": "error-sql-syntax",
+          "explain": "Your quote ended the app's text too early, so the rest of the query no longer made sense and the made-up database reported an error. An error like this shows that what you type becomes part of the query itself."
+        },
+        {
+          "match": {
+            "any": true
+          },
+          "show": "normal"
+        }
+      ]
+    }
+  },
+  "fixedMode": {
+    "toggle": true,
+    "show": "normal",
+    "explain": "The fixed app uses a parameterised query: the query text never changes, and what you type is sent separately as a value. Quotes, OR and -- are then just characters in that value, so the made-up app answers normally."
+  }
+}

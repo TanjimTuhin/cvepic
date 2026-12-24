@@ -351,6 +351,75 @@
     },
     "flag": {
       "found": "Flag found:"
+    },
+    "sqli": {
+      "intro": "This lab is a made-up library app. Its search box and sign-in form paste what you type straight into a database query. Watch the simulated query change as you type, then switch on Fixed mode to see why the same input no longer works.",
+      "goalsHeading": "Your goals",
+      "goals": {
+        "quote": "Make the query break with a quote.",
+        "allRows": "Make the search list every book, even hidden ones.",
+        "signIn": "Sign in to the staff desk without knowing the password.",
+        "done": "Done",
+        "todo": "Not yet"
+      },
+      "hint": "Useful to know: text in a query sits between single quotes, OR joins conditions, and -- starts a comment that hides the rest of the line.",
+      "address": "quillmoor.example/catalogue",
+      "welcome": "Welcome to the reading room catalogue.",
+      "search": {
+        "heading": "Find books by shelf",
+        "label": "Shelf",
+        "help": "Shelves: maps, science, history.",
+        "submit": "Search"
+      },
+      "login": {
+        "heading": "Staff sign-in",
+        "username": "User name",
+        "password": "Password",
+        "submit": "Sign in"
+      },
+      "query": {
+        "heading": "Simulated query",
+        "notice": "This is how the made-up app builds its query. Nothing is sent to a database; nothing runs.",
+        "marked": "The part that came from you is highlighted and underlined.",
+        "none": "Submit a form to see the query the made-up app builds.",
+        "params": "Values sent separately:",
+        "param": "Value {n}:"
+      },
+      "response": {
+        "heading": "App response",
+        "none": "No response yet."
+      },
+      "result": {
+        "error": "Database error (simulated): the query has a syntax error.",
+        "noBooks": "No books on that shelf.",
+        "books": "Books found: {count}",
+        "hidden": "Staff only, normally hidden",
+        "loginFailed": "Sign-in failed: wrong user name or password.",
+        "signedIn": "Signed in to the staff desk. The password was never checked."
+      },
+      "explainLabel": "What happened:",
+      "books": {
+        "b1": {
+          "title": "The River Atlas",
+          "shelf": "maps"
+        },
+        "b2": {
+          "title": "Stars for Beginners",
+          "shelf": "science"
+        },
+        "b3": {
+          "title": "A Short History of Bread",
+          "shelf": "history"
+        },
+        "b4": {
+          "title": "Old Harbour Charts",
+          "shelf": "maps"
+        },
+        "b5": {
+          "title": "Reading-room key log",
+          "shelf": "staff"
+        }
+      }
     }
   }
 }

@@ -10,7 +10,8 @@ from pathlib import Path
 import pytest
 from jsonschema import Draft202012Validator
 
-CORE = Path(__file__).resolve().parents[2] / "engines" / "core"
+ENGINES = Path(__file__).resolve().parents[2] / "engines"
+CORE = ENGINES / "core"
 SCHEMA = json.loads((CORE / "scenario.schema.json").read_text(encoding="utf-8"))
 INVALID = sorted((CORE / "fixtures" / "invalid").glob("*.json"))
 
@@ -22,6 +23,20 @@ def test_schema_is_valid_draft_2020_12():
 def test_toy_scenario_is_valid():
     toy = json.loads((CORE / "fixtures" / "toy-scenario.json").read_text(encoding="utf-8"))
     Draft202012Validator(SCHEMA).validate(toy)
+
+
+ENGINE_SCENARIOS = sorted(ENGINES.glob("*/scenario.json"))
+
+
+def test_engine_scenarios_exist():
+    assert "sqli" in [p.parent.name for p in ENGINE_SCENARIOS]
+
+
+@pytest.mark.parametrize("path", ENGINE_SCENARIOS, ids=lambda p: p.parent.name)
+def test_engine_default_scenario_is_valid(path):
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    Draft202012Validator(SCHEMA).validate(doc)
+    assert doc["engine"] == path.parent.name
 
 
 def test_there_are_invalid_fixtures():

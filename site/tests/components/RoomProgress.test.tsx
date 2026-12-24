@@ -49,7 +49,9 @@ describe("questions in the room", () => {
     expect(within(panel("summary")).getByRole("group", { name: t("questions.kev.prompt") })).toBeTruthy();
     expect(within(panel("summary")).getByRole("group", { name: t("questions.cvssAv.prompt", { part: "AV:N" }) })).toBeTruthy();
     expect(within(panel("weakness")).getByRole("textbox", { name: t("questions.cwe.prompt"), hidden: true })).toBeTruthy();
-    for (const id of ["affected", "lab", "defend", "references"]) expect(panel(id).querySelector("input"), id).toBeNull();
+    for (const id of ["affected", "defend", "references"]) expect(panel(id).querySelector("input"), id).toBeNull();
+    // The sqli lab has its own made-up app forms, but no question box (its flag is shown, not asked).
+    expect(panel("lab").querySelector(".question")).toBeNull();
   });
 
   it("a wrong answer gives feedback and no points; a right one updates points and status", async () => {
