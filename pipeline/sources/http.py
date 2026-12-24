@@ -1,4 +1,5 @@
-"""Small HTTP client for the pipeline: https only, retry with exponential backoff, atomic downloads.
+"""Small HTTP client for the pipeline: https only (also after redirects), retry with exponential
+backoff, atomic size-capped downloads.
 
 Retries connection errors, timeouts, HTTP 429 and 5xx; never retries other 4xx. Sends a generic
 User-Agent and no credentials.
@@ -55,8 +56,11 @@ class HttpClient:
 
         return self._with_retry(url, once)
 
-    def download(self, url: str, dest: Path) -> int:
-        """Stream url into dest. dest only changes when the whole body arrived."""
+    def download(self, url: str, dest: Path, max_bytes: int | None = None) -> int:
+        """Stream url into dest. dest only changes when the whole body arrived.
+
+        Stops (without retrying) once more than max_bytes arrive.
+        """
         dest = Path(dest)
         part = dest.with_name(dest.name + ".part")
 
@@ -66,8 +70,13 @@ class HttpClient:
             try:
                 with open(part, "wb") as f:
                     for chunk in resp.iter_content(chunk_size=CHUNK):
-                        f.write(chunk)
                         size += len(chunk)
+                        if max_bytes is not None and size > max_bytes:
+                            raise FetchError(f"{url}: sent more than {max_bytes} bytes")
+                        f.write(chunk)
+            except FetchError:
+                part.unlink(missing_ok=True)
+                raise
             except (requests.RequestException, OSError) as exc:
                 part.unlink(missing_ok=True)
                 raise _Retryable(f"download interrupted: {exc}") from exc
@@ -90,6 +99,10 @@ class HttpClient:
             )
         except (requests.ConnectionError, requests.Timeout) as exc:
             raise _Retryable(f"{type(exc).__name__}: {exc}") from exc
+        final_url = getattr(resp, "url", None) or url
+        if not str(final_url).startswith("https://"):
+            resp.close()
+            raise FetchError(f"{url}: redirected to a non-https URL ({final_url})")
         status = resp.status_code
         if status in RETRY_STATUS:
             resp.close()

@@ -32,6 +32,7 @@ class FakeGitHub:
         self.releases = releases
         self.sizes = sizes or {}
         self.downloads = []
+        self.max_bytes = []
         self.api_calls = []
 
     def release_json(self, tag):
@@ -54,9 +55,10 @@ class FakeGitHub:
             return self.release_json(tag)
         raise FetchError(f"{url}: HTTP 404")
 
-    def download(self, url, dest):
+    def download(self, url, dest, max_bytes=None):
         tag, name = url.removeprefix(DOWNLOAD_PREFIX).split("/")
         self.downloads.append(name)
+        self.max_bytes.append(max_bytes)
         shutil.copyfile(FIXTURES / self.releases[tag][name], dest)
         return dest.stat().st_size
 
@@ -202,6 +204,30 @@ def test_download_urls_must_point_at_the_cvelist_repo(tmp_path):
 def test_downloads_are_cleaned_up(tmp_path):
     first_run(tmp_path)
     assert not list((tmp_path / "cvelist").glob("downloads/*"))
+
+
+def test_downloads_are_capped_at_the_listed_size(tmp_path):
+    gh = first_run(tmp_path / "a")
+    sizes = [(FIXTURES / n).stat().st_size for n in (DAY1_BASELINE, DAY1_1300)]
+    assert gh.max_bytes == sizes
+
+
+@pytest.mark.parametrize("mangle", [
+    lambda r: ["not", "a", "dict"],
+    lambda r: {**r, "assets": "oops"},
+    lambda r: {**r, "assets": ["oops"]},
+    lambda r: {**r, "assets": [{**r["assets"][0], "name": 42}]},
+    lambda r: {**r, "assets": [{k: v for k, v in r["assets"][0].items() if k != "size"}]},
+    lambda r: {**r, "assets": [{**r["assets"][0], "size": "big"}]},
+])
+def test_malformed_release_json_fails_clearly(tmp_path, mangle):
+    gh = FakeGitHub("cve_2026-12-20_1300Z", {"cve_2026-12-20_1300Z": day1_hourly()})
+    original = gh.release_json
+    gh.release_json = lambda tag: mangle(original(tag))
+    with pytest.raises(FetchError):
+        fetch_cvelist(tmp_path, gh)
+    assert gh.downloads == []
+    assert Store(tmp_path / "cvelist").load_state() is None
 
 
 def test_unknown_latest_tag_fails_clearly(tmp_path):

@@ -7,8 +7,9 @@ from pipeline.sources.http import FetchError, HttpClient
 
 
 class FakeResponse:
-    def __init__(self, status=200, body=b"", json_data=None, fail_after=None):
+    def __init__(self, status=200, body=b"", json_data=None, fail_after=None, url=None):
         self.status_code = status
+        self.url = url  # final URL after redirects; None = same as requested
         self._body = body
         self._json = json_data
         self._fail_after = fail_after
@@ -39,6 +40,8 @@ class FakeSession:
         outcome = self.outcomes.pop(0)
         if isinstance(outcome, Exception):
             raise outcome
+        if outcome.url is None:
+            outcome.url = url
         return outcome
 
 
@@ -103,6 +106,33 @@ def test_only_https_urls_are_fetched():
     with pytest.raises(FetchError, match="https"):
         c.get_json("http://api.example/x")
     assert session.calls == []
+
+
+def test_redirect_to_plain_http_is_refused(tmp_path):
+    resp = FakeResponse(body=b"data", url="http://mirror.example/a.zip")
+    c, session, sleeps = client([resp])
+    with pytest.raises(FetchError, match="redirected to a non-https URL"):
+        c.download("https://dl.example/a.zip", tmp_path / "a.zip")
+    assert len(session.calls) == 1 and sleeps == [] and resp.closed
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_redirect_to_https_is_followed(tmp_path):
+    c, _, _ = client([FakeResponse(body=b"data", url="https://objects.example/a.zip")])
+    assert c.download("https://dl.example/a.zip", tmp_path / "a.zip") == 4
+
+
+def test_download_larger_than_max_bytes_stops_early(tmp_path):
+    c, session, sleeps = client([FakeResponse(body=b"x" * 64)])
+    with pytest.raises(FetchError, match="more than 8 bytes"):
+        c.download("https://dl.example/a.zip", tmp_path / "a.zip", max_bytes=8)
+    assert len(session.calls) == 1 and sleeps == []  # not retried: it would fail again
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_download_of_exactly_max_bytes_is_fine(tmp_path):
+    c, _, _ = client([FakeResponse(body=b"x" * 8)])
+    assert c.download("https://dl.example/a.zip", tmp_path / "a.zip", max_bytes=8) == 8
 
 
 def test_download_writes_the_file(tmp_path):

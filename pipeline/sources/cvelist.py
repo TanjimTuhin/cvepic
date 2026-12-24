@@ -50,7 +50,7 @@ class CorruptZipError(FetchError):
 
 class Client(Protocol):
     def get_json(self, url: str) -> Any: ...
-    def download(self, url: str, dest: Path) -> int: ...
+    def download(self, url: str, dest: Path, max_bytes: int | None = None) -> int: ...
 
 
 # --- releases ---------------------------------------------------------------
@@ -81,10 +81,21 @@ def parse_tag(tag: str) -> Release:
     return Release(tag=tag, day=day, hour=m.group(2))
 
 
-def find_asset(release: dict, kind: Kind) -> dict:
+def find_asset(release: Any, kind: Kind) -> dict:
+    """The release's baseline or delta asset. The API response is untrusted: check its shape."""
+    if not isinstance(release, dict) or not isinstance(release.get("assets"), list):
+        raise ValueError("malformed release JSON: no assets list")
     marker = _ASSET_MARKERS[kind]
-    for asset in release.get("assets", []):
-        if marker in asset.get("name", "") and asset["name"].endswith(".zip"):
+    for asset in release["assets"]:
+        if not isinstance(asset, dict) or not isinstance(asset.get("name"), str):
+            raise ValueError(f"malformed asset in release {release.get('tag_name')!r}")
+        name = asset["name"]
+        if marker in name and name.endswith(".zip"):
+            size = asset.get("size")
+            if not isinstance(size, int) or isinstance(size, bool) or size < 0:
+                raise ValueError(f"malformed size for asset {name!r}")
+            if not isinstance(asset.get("browser_download_url"), str):
+                raise ValueError(f"malformed download URL for asset {name!r}")
             return asset
     raise ValueError(f"no {kind} asset in release {release.get('tag_name')!r}")
 
@@ -302,15 +313,15 @@ def fetch_cvelist(cache_dir: Path, client: Client) -> FetchResult:
                 asset = find_asset(releases[step.tag], step.kind)
             except ValueError as exc:
                 raise FetchError(str(exc)) from exc
-            url = asset.get("browser_download_url", "")
+            url = asset["browser_download_url"]
             if not url.startswith(f"{DOWNLOAD_PREFIX}{step.tag}/"):
                 raise FetchError(f"unexpected download URL for {step.tag}: {url!r}")
             path = store.downloads_dir / f"{i:02d}-{step.kind}.zip"
-            client.download(url, path)
-            if path.stat().st_size != asset.get("size"):
+            client.download(url, path, max_bytes=asset["size"])
+            if path.stat().st_size != asset["size"]:
                 raise CorruptZipError(
                     f"corrupt zip {asset['name']}: size {path.stat().st_size} "
-                    f"differs from the release listing ({asset.get('size')})"
+                    f"differs from the release listing ({asset['size']})"
                 )
             if step.kind == "baseline":
                 inner = store.downloads_dir / f"{i:02d}-inner.zip"
