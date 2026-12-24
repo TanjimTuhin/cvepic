@@ -34,6 +34,8 @@ _Status summary is written here when the autopilot stops._
 
 - T17: the toy tag reader deliberately ignores HTML comments, entities and `javascript:` URLs, to stay on the concept and away from bypass tricks. Toy app: "Fernhollow Recipe Board" on `fernhollow.example`.
 
+- T18: on purpose only `/` is a separator and nothing is decoded (no encoding/OS tricks); the fixed app compares exact names against an allow-list. Toy app: "Thistledown Print Shop" on `thistledown.example`.
+
 ## Ticket summaries
 
 ### T09 — Data client library · DONE
@@ -80,3 +82,8 @@ _Status summary is written here when the autopilot stops._
 - `engines/xss/`: fictional recipe board with reflected (search) and stored (comments) cases, regex-free tag reader, drawn fake pop-up, Fixed mode shows encoded output; a DOM test proves no input becomes HTML. CWE-79 rooms show the lab.
 - Review fixed pop-up focus return / Escape (accessibility). 720 site tests green; Lighthouse 1.0 on the XSS room.
 - Commits 7f3f740, ed2f2b4.
+
+### T18 — Path Traversal engine · DONE
+- `engines/traversal/`: fictional print-shop download page, in-memory disk of 5 invented files, regex-free resolver, FakeTerminal server log; Fixed mode shows normalisation + base-dir + allow-list checks. CWE-22 rooms show the lab.
+- Review: no problems found, no changes. 765 site tests, 1234 pipeline tests green.
+- Commit b83dd9c.
