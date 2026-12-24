@@ -113,6 +113,18 @@ describe("static build", () => {
     expect(files).toContain("theme.js");
   });
 
+  it("every page's footer shows the data build date from meta.json.gz (T25)", () => {
+    const updated: string = golden("meta.json.gz").updated;
+    const pages = files.filter((f) => f.endsWith(".html"));
+    expect(pages.length).toBeGreaterThan(5);
+    for (const f of pages) {
+      const doc = new JSDOM(read(f)).window.document;
+      const time = doc.querySelector('footer [data-slot="last-updated"] time');
+      expect(time?.getAttribute("datetime"), f).toBe(updated);
+      expect(time?.textContent, f).toBe(updated);
+    }
+  });
+
   it("leaves the dev-only pages out of the production build", () => {
     expect(files.filter((f) => f.startsWith("dev/") || f.includes("/dev/"))).toEqual([]);
     for (const f of files.filter((f) => f.endsWith(".html"))) expect(read(f), f).not.toContain("data-component=");
@@ -579,5 +591,80 @@ describe("static build", () => {
         expect(l.hasAttribute("crossorigin"), page).toBe(true);
       }
     }
+  });
+});
+
+// T25: a build for GitHub Pages (a project site under /cvepic/). Every same-site URL in the
+// output must start with the base path, or the page breaks once Pages serves it from /cvepic/.
+// In this file (not its own) so the two builds never run at the same time.
+/**
+ * process.env without what Vitest adds to it (BASE_URL=/, NODE_ENV=test, MODE, DEV, ...): a
+ * child build would take BASE_URL=/ from it instead of the configured base, as on no real host.
+ */
+function productionEnv(): NodeJS.ProcessEnv {
+  const vitestKeys = ["BASE_URL", "ASSETS_PREFIX", "SITE", "MODE", "DEV", "PROD", "SSR", "NODE_ENV", "TEST", "VITEST"];
+  return Object.fromEntries(Object.entries(process.env).filter(([k]) => !vitestKeys.includes(k) && !k.startsWith("VITEST_")));
+}
+
+describe("build with CVEPIC_BASE=/cvepic/ (GitHub Pages project site, T25)", () => {
+  const BASE = "/cvepic/";
+  let baseOut: string;
+  let baseFiles: string[];
+  const readBase = (f: string) => readFileSync(join(baseOut, f), "utf8");
+
+  beforeAll(() => {
+    baseOut = mkdtempSync(join(tmpdir(), "cvepic-build-base-"));
+    execFileSync(process.execPath, [join(root, "node_modules/astro/bin/astro.mjs"), "build", "--outDir", baseOut], {
+      cwd: root,
+      stdio: "pipe",
+      env: { ...productionEnv(), CVEPIC_DATA_DIR: GOLDEN, CVEPIC_BASE: BASE },
+    });
+    baseFiles = walk(baseOut);
+  });
+  afterAll(() => rmSync(baseOut, { recursive: true, force: true }));
+
+  it("writes the files at the root of the output (Pages serves them under the base)", () => {
+    for (const f of ["index.html", "404.html", "theme.js", ".well-known/security.txt", STATIC_ROOM]) {
+      expect(baseFiles).toContain(f);
+    }
+  });
+
+  it("every same-site URL in every page starts with the base path", () => {
+    const attrs = ["href", "src", "action", "component-url", "renderer-url", "before-hydration-url"];
+    const pages = baseFiles.filter((f) => f.endsWith(".html"));
+    expect(pages.length).toBeGreaterThan(5);
+    let checked = 0;
+    for (const f of pages) {
+      const doc = new JSDOM(readBase(f)).window.document;
+      for (const u of attrs.flatMap((a) => [...doc.querySelectorAll(`[${a}]`)].map((e) => e.getAttribute(a)!))) {
+        if (/^(https:|mailto:|#)/.test(u)) continue;
+        expect(u.startsWith(BASE), `${f}: ${u}`).toBe(true);
+        checked += 1;
+      }
+    }
+    expect(checked).toBeGreaterThan(100);
+  });
+
+  it("every url(...) in the CSS (fonts) starts with the base path", () => {
+    const css = baseFiles.filter((f) => f.endsWith(".css"));
+    expect(css.length).toBeGreaterThan(0);
+    for (const f of css) {
+      for (const m of readBase(f).matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/g)) {
+        if (m[1].startsWith("data:")) continue;
+        expect(m[1].startsWith(BASE), `${f}: ${m[1]}`).toBe(true);
+      }
+    }
+  });
+
+  it("the browser code is built with the base path (data client, 404 room loader)", () => {
+    const js = baseFiles.filter((f) => f.endsWith(".js") && f.startsWith("_astro/")).map(readBase).join("\n");
+    expect(js).toContain(`\`${BASE}\``);
+  });
+
+  it("the footer shows the data build date here too", () => {
+    const doc = new JSDOM(readBase("index.html")).window.document;
+    expect(doc.querySelector('footer [data-slot="last-updated"] time')?.getAttribute("datetime")).toBe(
+      golden("meta.json.gz").updated,
+    );
   });
 });

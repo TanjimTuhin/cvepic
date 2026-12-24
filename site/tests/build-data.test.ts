@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
-import { fileFetch, loadRoomRecords } from "../src/lib/build-data";
+import { fileFetch, loadDataUpdated, loadRoomRecords } from "../src/lib/build-data";
 
 const GOLDEN = fileURLToPath(new URL("../../pipeline/tests/golden/data/", import.meta.url));
 const golden = (rel: string) => JSON.parse(gunzipSync(readFileSync(join(GOLDEN, rel))).toString("utf8"));
@@ -55,6 +55,37 @@ describe("loadRoomRecords", () => {
     const d = copyGolden();
     writeFileSync(join(d, "lists/featured.json.gz"), "not json");
     await expect(loadRoomRecords(d)).rejects.toThrow(/featured/);
+  });
+});
+
+describe("loadDataUpdated (T25: footer \"last updated\")", () => {
+  it("returns the build date of meta.json.gz", async () => {
+    expect(await loadDataUpdated(GOLDEN)).toBe(golden("meta.json.gz").updated);
+    expect(await loadDataUpdated(GOLDEN)).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+
+  it("no data folder set: no date", async () => {
+    expect(await loadDataUpdated(undefined)).toBeNull();
+    expect(await loadDataUpdated("")).toBeNull();
+  });
+
+  it("a data folder that does not exist fails the build", async () => {
+    await expect(loadDataUpdated(join(tmpdir(), "cvepic-no-such-folder-xyz"))).rejects.toThrow(/CVEPIC_DATA_DIR/);
+  });
+
+  it("a corrupt or missing meta.json.gz fails the build", async () => {
+    const d = copyGolden();
+    writeFileSync(join(d, "meta.json.gz"), "not json");
+    await expect(loadDataUpdated(d)).rejects.toThrow(/meta/);
+    rmSync(join(d, "meta.json.gz"));
+    await expect(loadDataUpdated(d)).rejects.toThrow(/meta/);
+  });
+
+  it("a date that is not YYYY-MM-DD fails the build", async () => {
+    const d = copyGolden();
+    const meta = golden("meta.json.gz");
+    writeFileSync(join(d, "meta.json.gz"), gzipSync(JSON.stringify({ ...meta, updated: "<b>today</b>" })));
+    await expect(loadDataUpdated(d)).rejects.toThrow(/meta/);
   });
 });
 

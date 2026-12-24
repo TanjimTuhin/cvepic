@@ -1,0 +1,150 @@
+name: Deploy
+
+# Build the site with the day's data and deploy it to GitHub Pages (T25).
+#
+# The build job runs on every trigger: it takes the newest `data` artifact of a successful
+# Daily data run (or runs the pipeline when none is left), builds the site with it, checks the
+# whole deploy and uploads the Pages artifact. The deploy job runs ONLY when the owner has set
+# the repository variable CVEPIC_DEPLOY to `true` (and Pages is set to "GitHub Actions").
+# Until then nothing is published. Go-live steps: README.md, "Deploy".
+
+on:
+  push:
+    branches: [main]
+  workflow_run:
+    workflows: ["Daily data"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+# One Pages deploy at a time; a queued one waits, a running one is never cancelled.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: build site + data
+    # After Daily data only when it succeeded (it runs by schedule or by hand, never for a PR).
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       (github.event.workflow_run.event == 'schedule' ||
+        github.event.workflow_run.event == 'workflow_dispatch'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      actions: read # read the Daily data run's artifact (the automatic token, no secret)
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - name: Install pipeline
+        run: python -m pip install -e .
+
+      - name: Find the newest Daily data artifact
+        id: data
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          TRIGGER_RUN: ${{ github.event.workflow_run.id }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" = "workflow_run" ]; then
+            run_id="$TRIGGER_RUN"
+          else
+            run_id=$(gh api "repos/$REPO/actions/workflows/daily-data.yml/runs?branch=main&status=success&per_page=1" \
+              --jq '.workflow_runs[0].id // empty')
+          fi
+          artifact=""
+          if [[ "$run_id" =~ ^[0-9]+$ ]]; then
+            artifact=$(gh api "repos/$REPO/actions/runs/$run_id/artifacts?name=data" \
+              --jq '[.artifacts[] | select(.expired == false)][0].id // empty')
+          fi
+          if [ -n "$artifact" ]; then
+            echo "Using the data of Daily data run $run_id"
+            echo "run-id=$run_id" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice title=Data::No Daily data artifact is available; running the pipeline here"
+          fi
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: steps.data.outputs.run-id != ''
+        with:
+          name: data
+          path: build/data
+          run-id: ${{ steps.data.outputs.run-id }}
+          github-token: ${{ github.token }}
+      # No artifact (none yet, or older than its 7 days): build the data here. The fetch cache is
+      # only restored, never saved (the Daily data workflow owns it).
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.data.outputs.run-id == ''
+        with:
+          path: .cache
+          key: pipeline-cache-deploy-${{ github.run_id }}
+          restore-keys: pipeline-cache-
+      - name: Fetch, build and validate the data
+        if: steps.data.outputs.run-id == ''
+        run: python -m pipeline.run all
+
+      - name: Install site
+        working-directory: site
+        run: npm ci
+      - name: Build site
+        working-directory: site
+        env:
+          # Static rooms for every KEV and Featured CVE (T13); "last updated" from meta.json.gz.
+          CVEPIC_DATA_DIR: ../build/data
+          # A project site is served under /<repo>/. Set the repository variable CVEPIC_BASE
+          # to "/" if the site moves to its own domain.
+          CVEPIC_BASE: ${{ vars.CVEPIC_BASE || format('/{0}/', github.event.repository.name) }}
+        run: npm run build
+      - name: Add the data to the site
+        run: |
+          set -euo pipefail
+          test ! -e site/dist/data
+          cp -R build/data site/dist/data
+      - name: Check data and deploy size
+        run: |
+          set -euo pipefail
+          updated=$(python -c "import gzip, json; print(json.load(gzip.open('site/dist/data/meta.json.gz'))['updated'])")
+          python -m pipeline.run validate --out site/dist/data --date "$updated" \
+            --cache-dir "$RUNNER_TEMP/validate" --deploy-dir site/dist
+          age=$(( ( $(date -u +%s) - $(date -u -d "$updated" +%s) ) / 86400 ))
+          if [ "$age" -gt 2 ]; then
+            echo "::warning title=Old data::The data was built on $updated ($age days ago)"
+          fi
+          rooms=$(find site/dist/room -name index.html | wc -l)
+          size=$(du -sb site/dist | cut -f1)
+          echo "Data of $updated, $rooms static rooms, $size bytes" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: site/dist
+          include-hidden-files: true # .well-known/security.txt (T23)
+          retention-days: 1
+
+  deploy:
+    name: deploy to GitHub Pages
+    needs: build
+    # The gate: the owner sets this repository variable to go live (README, "Deploy").
+    if: vars.CVEPIC_DEPLOY == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        id: deployment

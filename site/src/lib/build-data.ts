@@ -62,3 +62,31 @@ export async function loadRoomRecords(dir: string | undefined): Promise<CveRecor
   }
   return records.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }
+
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const updatedCache = new Map<string, Promise<string | null>>();
+
+/**
+ * The build date of the data folder (meta.json.gz `updated`, YYYY-MM-DD), for the footer's
+ * "last updated" (T25). Not set: null. Set but unreadable: the build fails. Read once per folder.
+ */
+export function loadDataUpdated(dir: string | undefined): Promise<string | null> {
+  if (!dir) return Promise.resolve(null);
+  const root = resolve(dir);
+  let result = updatedCache.get(root);
+  if (!result) {
+    result = readUpdated(root);
+    updatedCache.set(root, result);
+    result.catch(() => updatedCache.delete(root));
+  }
+  return result;
+}
+
+async function readUpdated(root: string): Promise<string | null> {
+  if (!existsSync(root) || !statSync(root).isDirectory()) fail(`${root} is not a folder`);
+  const meta = await createDataClient({ baseUrl: BASE, fetch: fileFetch(root) }).getMeta();
+  if (!meta.ok) fail(`meta.json.gz could not be read (${meta.error.kind})`);
+  const updated: unknown = meta.value.updated;
+  if (typeof updated !== "string" || !DATE_RE.test(updated)) fail("meta.json.gz has no YYYY-MM-DD build date");
+  return updated;
+}

@@ -602,7 +602,7 @@ accessibility ≥ 95, room JS < 200 KB). Add to `ci.yml`.
 - [x] All checks green in CI (CI run 51623541441: site, e2e + axe + Lighthouse, pytest + ruff all success)
 
 ### T25 — Deploy to GitHub Pages · GATE (MVP done)
-Status: TODO · Depends on: T07, T24
+Status: WAITING FOR HUMAN · Depends on: T07, T24
 
 **Build** `deploy.yml`: on push to `main` and after the daily data job, build site + data and
 deploy with the official Pages actions (pinned). Data is not committed. Show "last updated" from `meta.json`.
@@ -615,6 +615,42 @@ Email notification on failure is GitHub's default; document it in README.
 **Human check (owner)**
 - [ ] Ask one beginner to finish a Featured Room alone; note what confused them
 - [ ] Approve the MVP. Phase 2 tickets get written after this.
+
+**Built so far (2026-12-24):** `deploy.yml` builds and checks the full site on every push to
+`main`, after each successful Daily data run and by hand, and uploads the Pages artifact, but
+its `deploy` job is skipped until the repository variable `CVEPIC_DEPLOY` is `true`. Pages is
+not enabled yet; nothing has been published. The two criteria above can only be checked live.
+
+**Go-live steps for the owner**
+1. GitHub → repo → *Settings → Pages → Build and deployment → Source*: **GitHub Actions**.
+2. *Settings → Secrets and variables → Actions → Variables → New repository variable*:
+   `CVEPIC_DEPLOY` = `true` (or `gh variable set CVEPIC_DEPLOY --body true`).
+3. *Settings → Code security → Private vulnerability reporting*: **Enable** (T23: the security
+   contact links there and 404s until then).
+4. *Actions → Deploy → Run workflow* on `main` (or `gh workflow run deploy.yml`), or push, or wait
+   for the next Daily data run (03:17 UTC). Watch it: `gh run watch`. Both jobs must be green.
+5. Open <https://tanjimtuhin.github.io/cvepic/>: Home stats and the footer date show today's
+   data; a KEV room (e.g. `/cvepic/room/CVE-2021-44228/`) loads as a static page; a non-KEV CVE
+   from Explore opens through the 404 room loader; `/cvepic/.well-known/security.txt` loads.
+6. Next morning: the Daily data run is followed by a Deploy run and the footer date moves on.
+7. Then go through the MVP Definition of Done (DESIGN §12) below and tick the criteria.
+
+**MVP Definition of Done (DESIGN §12): state from the repository, 2026-12-24**
+- [ ] Every published CVE can be found in search and opens as a room: built (T12 search index
+      for all years, T13 static KEV/Featured rooms + 404 room loader for all others); **check live**.
+- [ ] Data updates daily by itself; an email comes on failure: Daily data green (T07, run
+      51561992590) and Deploy follows it; GitHub emails on failure by default (README);
+      **check live** (one green day, and your Actions notification setting).
+- [ ] SQL Injection, XSS, Path Traversal engines tested, with Fixed mode: done in the repo (T16–T18 DONE, CI green).
+- [ ] 3 Featured Rooms, 4 Fundamentals rooms and the Beginner path passed the review checklist:
+      **waiting for you** (T21, T22 WAITING FOR HUMAN).
+- [ ] Analyst Lab works on CVEs with no engine: done in the repo (T19 DONE); check one live.
+- [ ] Progress is kept in the browser; export/import works: done in the repo (T14, T24 e2e); check once live.
+- [ ] All CI tests pass, Lighthouse ≥ 90, CSP on: green in CI (T24); **check live** (CSP meta
+      present on the live pages, no console CSP errors).
+- [ ] Monthly cost 0: public repo, GitHub-hosted runners and Pages are free; no paid service
+      is used. **Check** *Settings → Billing* shows no charges after a week.
+- [ ] A new learner finished a Featured Room without help: **you** (Human check above).
 
 ---
 
@@ -714,3 +750,6 @@ Email notification on failure is GitHub's default; document it in README.
 - 2026-12-24 · T24 · Playwright 1.66.1 + @axe-core/playwright 4.14.1 (`npm run e2e`, `tests/e2e/`): Home → search → Explore (year filter) → room → Simulation Lab used → wrong then right answer → solved after reload and listed on `/me`; theme toggle persists across reload/pages; Pixel 7: no sideways scroll on 7 pages, nav/theme/search/room question usable by touch; axe (WCAG 2.2 AA + best practice) on Home/Explore/Auto/Featured/`/me` in both themes and with 4 labs open: no serious/critical. Every request off localhost is aborted and fails the test. Site served by `scripts/serve.ts` (no deps; dist + golden data at `/data/`, 404.html like Pages; unit-tested incl. traversal).
   LHCI now runs on that server, 3 runs median, filesystem upload: performance ≥ 0.90, accessibility ≥ 0.95, `resource-summary:script:size` ≤ 200 KB on 14 pages. Real problem found and fixed: web-font swap shifted the page (CLS up to 0.38, perf 0.82); Inter 400/600/700 are now preloaded at the top of `<body>` (after the CSP meta; build-tested). ci.yml: new `browser` job (chromium only, `--with-deps`, no new actions, `contents: read`). Verified locally (all green); **CI confirmation pending push**.
   Left out / notes: Home and `/me` still have CLS ≈ 0.13 from data loading in (scores ≥ 0.95, not fixed); no Playwright browser cache in CI (would need a new action); locally the Playwright Chromium download stalled, so local runs used `PW_CHANNEL=chrome`.
+- 2026-12-24 · T25 plan · `.github/workflows/deploy.yml` (push to main, Daily data `workflow_run` success, manual): build job gets the newest unexpired `data` artifact of a successful Daily data run (else runs the pipeline), builds the site with `CVEPIC_DATA_DIR` and base `/<repo>/` (new `CVEPIC_BASE`, default `/`), copies data to `dist/data/`, validates data + deploy size of the whole site, uploads the Pages artifact (hidden files on, for `.well-known/`). Deploy job gated on repo variable `CVEPIC_DEPLOY == 'true'` (unset now, Pages off: nothing deploys). Footer "last updated" from `meta.json.gz` at build time. Tests first (workflow rules in pytest, base + footer in Vitest); full-size local build from `.cache`; README go-live steps. Status WAITING FOR HUMAN (live checks).
+- 2026-12-24 · T25 · `.github/workflows/deploy.yml` as planned: top-level `permissions: {}`; `build` (`contents: read`, `actions: read`, automatic token only) finds the newest unexpired `data` artifact (the triggering run after Daily data; else the newest successful run), falls back to `pipeline.run all` with a restore-only cache, builds with `CVEPIC_DATA_DIR=../build/data` and `CVEPIC_BASE` (`vars.CVEPIC_BASE` or `/<repo>/`), copies data to `dist/data/`, runs `validate --deploy-dir site/dist`, warns on data older than 2 days, uploads the Pages artifact (`include-hidden-files` for `.well-known/`, 1 day); `deploy` (`pages`/`id-token: write`, `environment: github-pages`) only `if: vars.CVEPIC_DEPLOY == 'true'`; concurrency `pages`, never cancelled. New pins verified against the action repos: download-artifact v8.0.2, cache/restore v6.1.0, upload-pages-artifact v5.0.1, deploy-pages v5.0.1. `src/lib/base.ts` (`siteBase`, validated) sets Astro `base`; footer shows `<time>` of `meta.json.gz` `updated` at build time (`loadDataUpdated`; build fails if meta is unreadable). README: Deploy section, failure emails, go-live steps. Tests: 8 new workflow tests (gate, permissions, triggers, steps), `siteBase`/`loadDataUpdated` units, footer date on every built page, and a second build with base `/cvepic/` (every same-site URL and CSS `url()` starts with the base). 1141 Vitest, 1253 pytest.
+  Full-size local run (real `.cache` of 2026-12-24): pipeline build 453,546 records, 27,743 files, 101.1 MB; site build with that data and base `/cvepic/` 20 s, 1,880 pages (1,867 static rooms); validate of the whole deploy 171 s: 29,657 files, 156.3 MB (16% of the 1 GB Pages limit). Not done: no deploy (owner gate; Pages off), so the live criteria stay open. Found: Vitest puts `BASE_URL=/`, `NODE_ENV=test` etc. into `process.env`, which a child `astro build` inherits (the existing T08 build test builds in dev JSX mode with local paths in the JS); the new base build strips them, the old one is unchanged (out of scope).

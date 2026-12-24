@@ -6,12 +6,14 @@ import { searchForWorkspaceRoot } from "vite";
 import { fileURLToPath } from "node:url";
 import { devPages } from "./src/lib/dev-pages.ts";
 import { CSP_DIRECTIVES, CSP_SCRIPT_SRC, CSP_STYLE_SRC } from "./src/lib/security.ts";
+import { siteBase } from "./src/lib/base.ts";
 
 // Static output only. Nothing may be inlined into the HTML: the CSP
 // (script-src 'self', no 'unsafe-inline') would block it. See SECURITY.md.
 export default defineConfig({
   output: "static",
-  base: "/",
+  // "/" locally; the deploy workflow sets CVEPIC_BASE=/<repo>/ for GitHub Pages (T25).
+  base: siteBase(process.env.CVEPIC_BASE),
   trailingSlash: "always",
   // devPages(): /dev/components on `astro dev` only, never in the build.
   integrations: [preact(), devPages()],

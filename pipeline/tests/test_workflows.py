@@ -118,3 +118,108 @@ def test_daily_workflow_runs_the_whole_pipeline_and_uploads_the_data():
     assert 1 <= upload["retention-days"] <= 7
     checkout = _step_using(workflow, "actions/checkout")["with"]
     assert checkout["persist-credentials"] is False
+
+
+# --- deploy workflow (T25) ------------------------------------------------------
+
+DEPLOY = WORKFLOW_DIR / "deploy.yml"
+DEPLOY_GATE = "vars.CVEPIC_DEPLOY == 'true'"
+
+
+def _deploy():
+    return _load(DEPLOY)
+
+
+def _job_steps(job):
+    return job.get("steps", [])
+
+
+def _job_step_using(job, action):
+    found = [s for s in _job_steps(job) if s.get("uses", "").startswith(f"{action}@")]
+    assert len(found) == 1, f"expected one {action} step"
+    return found[0]
+
+
+def test_deploy_workflow_runs_on_push_to_main_after_daily_data_and_by_hand():
+    triggers = _triggers(_deploy())
+    assert set(triggers) == {"push", "workflow_run", "workflow_dispatch"}
+    assert triggers["push"]["branches"] == ["main"]
+    run = triggers["workflow_run"]
+    assert run["workflows"] == [_daily()["name"]]  # must match the Daily data workflow's name
+    assert run["types"] == ["completed"]
+    assert run["branches"] == ["main"]
+
+
+def test_deploy_build_job_skips_a_failed_or_foreign_daily_data_run():
+    build = _deploy()["jobs"]["build"]
+    condition = " ".join(build["if"].split())
+    assert "github.event_name != 'workflow_run'" in condition
+    assert "github.event.workflow_run.conclusion == 'success'" in condition
+    # Daily data runs only by schedule or by hand (never for a pull request).
+    assert "github.event.workflow_run.event == 'schedule'" in condition
+    assert "github.event.workflow_run.event == 'workflow_dispatch'" in condition
+
+
+def test_deploy_workflow_grants_nothing_by_default_and_least_privilege_per_job():
+    workflow = _deploy()
+    assert workflow["permissions"] == {}
+    jobs = workflow["jobs"]
+    assert set(jobs) == {"build", "deploy"}
+    assert jobs["build"]["permissions"] == {"contents": "read", "actions": "read"}
+    assert jobs["deploy"]["permissions"] == {"pages": "write", "id-token": "write"}
+    text = DEPLOY.read_text(encoding="utf-8")
+    assert "secrets." not in text and "GITHUB_TOKEN" not in text
+
+
+def test_only_the_gated_deploy_job_can_write_pages_in_any_workflow():
+    for path in WORKFLOWS:
+        workflow = _load(path)
+        assert "pages" not in workflow["permissions"] and "id-token" not in workflow["permissions"]
+        for name, job in workflow["jobs"].items():
+            perms = job.get("permissions", {})
+            if "pages" in perms or "id-token" in perms:
+                assert (path, name) == (DEPLOY, "deploy"), f"{path.name}:{name} may not deploy"
+
+
+def test_deploy_job_is_gated_by_the_owner_variable_and_uses_the_pages_environment():
+    deploy = _deploy()["jobs"]["deploy"]
+    assert deploy["needs"] == "build"
+    assert " ".join(deploy["if"].split()) == DEPLOY_GATE  # unset variable = no deploy
+    assert deploy["environment"]["name"] == "github-pages"
+    assert deploy["environment"]["url"] == "${{ steps.deployment.outputs.page_url }}"
+    assert [s["uses"].split("@")[0] for s in _job_steps(deploy)] == ["actions/deploy-pages"]
+    assert 0 < deploy["timeout-minutes"] <= 30
+
+
+def test_deploy_workflow_never_cancels_a_running_deploy():
+    concurrency = _deploy()["concurrency"]
+    assert concurrency["group"] == "pages"
+    assert concurrency["cancel-in-progress"] is False
+
+
+def test_deploy_build_job_builds_the_site_with_the_days_data_and_checks_it():
+    build = _deploy()["jobs"]["build"]
+    assert 0 < build["timeout-minutes"] <= 120
+    assert _job_step_using(build, "actions/checkout")["with"]["persist-credentials"] is False
+    download = _job_step_using(build, "actions/download-artifact")["with"]
+    assert download["name"] == "data"
+    assert download["path"] == "build/data"
+    assert "steps." in download["run-id"]
+    assert download["github-token"] == "${{ github.token }}"
+    site = [s for s in _job_steps(build) if s.get("run", "").strip() == "npm run build"]
+    assert len(site) == 1
+    env = site[0]["env"]
+    assert env["CVEPIC_DATA_DIR"] == "../build/data"
+    assert "CVEPIC_BASE" in env
+    runs = "\n".join(s.get("run", "") for s in _job_steps(build))
+    assert "--deploy-dir site/dist" in runs and "pipeline.run" in runs and " validate" in runs
+    upload = _job_step_using(build, "actions/upload-pages-artifact")["with"]
+    assert upload["path"] == "site/dist"
+    assert upload["include-hidden-files"] is True  # ships .well-known/security.txt
+
+
+def test_deploy_build_job_never_deploys_and_never_writes():
+    build = _deploy()["jobs"]["build"]
+    uses = [s.get("uses", "").split("@")[0] for s in _job_steps(build)]
+    assert "actions/deploy-pages" not in uses
+    assert not any(u.startswith("actions/cache") and not u.endswith("/restore") for u in uses)
