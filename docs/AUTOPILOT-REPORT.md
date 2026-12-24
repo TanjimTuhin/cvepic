@@ -26,6 +26,9 @@ _Status summary is written here when the autopilot stops._
 - T14: "answers never in plain text in built JS" is met by hashing record-derived answers in the browser with a per-load random salt; the answers are still visible on the page (the room teaches reading the record), so hashing is not a security boundary. Please confirm this reading of the criterion.
 - T14: every Auto Room is "easy" (10 points/question); a hint costs half; question-less tasks count as done when opened; Import merges (best points kept) instead of replacing; navbar gained a "My progress" link. No "delete all progress" button yet. Hand-written rooms need an answer-hash tool (T20 `content:hash`).
 
+- T15: in Fixed mode every matcher rule is blocked and the scenario's fixed-mode text is shown; inputs cut to 500 chars; scenarios start in state `start`; flags match `FLAG{[A-Za-z0-9_-]{1,64}}`. The engines lint ban also covers `EventSource`, `sendBeacon`, dynamic `import()`, aliases of `window`/`globalThis` and `Reflect.get`. Page navigation (`location.href`, `window.open`) is not banned (outside the ticket list).
+- T15: `site` lint/tsconfig/vite now also cover `../engines`; engine tests live in `site/tests/engines/`.
+
 ## Ticket summaries
 
 ### T09 — Data client library · DONE
@@ -56,4 +59,9 @@ _Status summary is written here when the autopilot stops._
 ### T14 — Questions, answers and progress · DONE
 - QuestionBox (text / multiple choice / flag), salted SHA-256 answers, hints and points, progress in IndexedDB (`idb-keyval`), `/me` with Export/Import.
 - Review fixed an import merge that could exceed limits and wipe saved progress (test first). 528 site tests green.
-- Commits 8d9aeb0, f86f6da.
+- Commits 8d9aeb0, f86f6da. CI went red once from a flaky test (random hex salt contained "89"); fixed on attempt 1 in "T14: fix flaky hash test in CI".
+
+### T15 — Engine core · DONE
+- `engines/core/`: scenario schema + hand-written validator (no Ajv), named matcher registry, state-machine runner with flag + Fixed mode, text-only FakeBrowser/FakeTerminal/LabControls.
+- Review closed two lint-ban bypasses (global aliases, `Reflect.get`). 631 site tests, 1230 pipeline tests green.
+- Commits ce9e745, 7ea55dc.
