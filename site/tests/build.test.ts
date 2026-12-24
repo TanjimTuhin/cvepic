@@ -561,4 +561,23 @@ describe("static build", () => {
     expect(fonts.some((f) => /inter/i.test(f))).toBe(true);
     expect(fonts.some((f) => /jetbrains/i.test(f))).toBe(true);
   });
+
+  // T24: the web font swap moved the whole page (Lighthouse CLS up to 0.38). Every page
+  // preloads the Inter files its CSS uses, so the text is drawn once with the right font.
+  it("preloads the Inter woff2 files the CSS uses, same-origin, after the CSP, on every page", () => {
+    const css = files.filter((f) => f.endsWith(".css")).map(read).join("\n");
+    const interFiles = [...css.matchAll(/url\(([^)]*inter-latin-\d00-normal[^)]*\.woff2)\)/g)].map((m) => m[1].replace(/["']/g, ""));
+    expect(new Set(interFiles).size).toBe(3);
+    for (const page of files.filter((f) => f.endsWith(".html"))) {
+      const doc = new JSDOM(read(page)).window.document;
+      const preloads = [...doc.querySelectorAll("link[rel='preload'][as='font']")];
+      const csp = doc.querySelector('meta[http-equiv="content-security-policy" i]')!;
+      for (const l of preloads) expect(csp.compareDocumentPosition(l) & 4, page).toBe(4); // FOLLOWING
+      expect(preloads.map((l) => l.getAttribute("href")).sort(), page).toEqual([...new Set(interFiles)].sort());
+      for (const l of preloads) {
+        expect(l.getAttribute("type"), page).toBe("font/woff2");
+        expect(l.hasAttribute("crossorigin"), page).toBe(true);
+      }
+    }
+  });
 });

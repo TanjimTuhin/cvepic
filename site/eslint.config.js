@@ -52,7 +52,7 @@ export const securityRules = {
 
 // Shared with engines/eslint.config.js, which adds the engines-only network/cookie ban.
 export const baseConfig = defineConfig(
-  { ignores: ["dist/", ".astro/", ".lighthouseci/", "node_modules/"] },
+  { ignores: ["dist/", ".astro/", ".lighthouseci/", "node_modules/", "playwright-report/", "test-results/"] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   ...astro.configs.recommended,

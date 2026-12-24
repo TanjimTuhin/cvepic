@@ -107,10 +107,12 @@ npm --prefix site ci             # install site deps (Node >= 22.23; CI uses 24)
 npm --prefix site run dev        # local site
 npm --prefix site run lint       # ESLint on site/ + engines/ (innerHTML/eval ban; engines: no network/cookies) + astro check
 npm --prefix site test           # unit tests (Vitest; also builds once and checks the output)
-npm --prefix site run e2e        # Playwright
 npm --prefix site run build      # static build
 CVEPIC_DATA_DIR=../build/data npm --prefix site run build  # + static KEV/Featured rooms from that data
-npm --prefix site run lhci       # Lighthouse CI on site/dist (accessibility >= 95)
+npm --prefix site run serve      # serve site/dist on 127.0.0.1:4321, golden data at /data/ (CVEPIC_DATA_DIR overrides)
+npx --prefix site playwright install chromium   # once, for e2e (or run e2e with PW_CHANNEL=chrome)
+npm --prefix site run e2e        # Playwright + axe-core on the built site (build with the golden data first)
+npm --prefix site run lhci       # Lighthouse CI on the built site (perf >= 90, a11y >= 95, JS <= 200 KB)
 npm --prefix site run content:check  # check hand-written rooms in content/ (no network)
 npm --prefix site run content:hash -- "answer" ["other answer"]  # salt + answer hashes for a question
 npm --prefix site run gen:types  # regenerate site/src/lib/data-types.ts after a JSON Schema change

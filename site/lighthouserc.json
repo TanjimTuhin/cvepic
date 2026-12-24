@@ -1,32 +1,55 @@
 {
   "ci": {
     "collect": {
-      "staticDistDir": "./dist",
       "url": [
-        "http://localhost/index.html",
-        "http://localhost/explore/index.html",
-        "http://localhost/room/CVE-2021-41773/index.html",
-        "http://localhost/room/CVE-2024-6670/index.html",
-        "http://localhost/room/CVE-2020-11023/index.html",
-        "http://localhost/404.html",
-        "http://localhost/me/index.html",
-        "http://localhost/fundamentals/what-is-a-cve/index.html",
-        "http://localhost/fundamentals/reading-a-cvss-score/index.html",
-        "http://localhost/paths/beginner/index.html",
-        "http://localhost/featured/cve-2024-6670/index.html",
-        "http://localhost/featured/cve-2020-11023/index.html",
-        "http://localhost/featured/cve-2021-41773/index.html",
-        "http://localhost/about/index.html"
+        "http://127.0.0.1:4323/",
+        "http://127.0.0.1:4323/explore/",
+        "http://127.0.0.1:4323/room/CVE-2021-41773/",
+        "http://127.0.0.1:4323/room/CVE-2024-6670/",
+        "http://127.0.0.1:4323/room/CVE-2020-11023/",
+        "http://127.0.0.1:4323/404.html",
+        "http://127.0.0.1:4323/me/",
+        "http://127.0.0.1:4323/fundamentals/what-is-a-cve/",
+        "http://127.0.0.1:4323/fundamentals/reading-a-cvss-score/",
+        "http://127.0.0.1:4323/paths/beginner/",
+        "http://127.0.0.1:4323/featured/cve-2024-6670/",
+        "http://127.0.0.1:4323/featured/cve-2020-11023/",
+        "http://127.0.0.1:4323/featured/cve-2021-41773/",
+        "http://127.0.0.1:4323/about/"
       ],
-      "numberOfRuns": 1,
+      "numberOfRuns": 3,
       "settings": {
         "chromeFlags": "--headless=new --no-sandbox",
-        "onlyCategories": ["accessibility", "best-practices"]
-      }
+        "onlyCategories": [
+          "performance",
+          "accessibility",
+          "best-practices"
+        ]
+      },
+      "startServerCommand": "node scripts/serve.ts --port 4323",
+      "startServerReadyPattern": "serving"
     },
     "assert": {
+      "aggregationMethod": "median-run",
       "assertions": {
-        "categories:accessibility": ["error", { "minScore": 0.95 }]
+        "categories:performance": [
+          "error",
+          {
+            "minScore": 0.9
+          }
+        ],
+        "categories:accessibility": [
+          "error",
+          {
+            "minScore": 0.95
+          }
+        ],
+        "resource-summary:script:size": [
+          "error",
+          {
+            "maxNumericValue": 204800
+          }
+        ]
       }
     },
     "upload": {

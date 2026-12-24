@@ -1,7 +1,7 @@
 {
   "extends": "astro/tsconfigs/strict",
   "include": [".astro/types.d.ts", "**/*", "../engines/**/*"],
-  "exclude": ["dist", "node_modules", ".lighthouseci"],
+  "exclude": ["dist", "node_modules", ".lighthouseci", "playwright-report", "test-results"],
   "compilerOptions": {
     "jsx": "react-jsx",
     "jsxImportSource": "preact",

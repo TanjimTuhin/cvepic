@@ -32,7 +32,7 @@ jobs:
         run: pytest pipeline/
 
   site:
-    name: site lint + test + build + Lighthouse
+    name: site lint + test + build
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -55,9 +55,36 @@ jobs:
       - name: Test
         run: npm test
       - name: Build
-        # Static rooms (T13) from the committed golden sample data, so Lighthouse checks a room.
+        # Static rooms (T13) from the committed golden sample data (the browser job checks them).
         env:
           CVEPIC_DATA_DIR: ../pipeline/tests/golden/data
         run: npm run build
-      - name: Lighthouse (accessibility >= 95)
+
+  browser:
+    # T24: end-to-end flows, axe-core and Lighthouse CI on the built site, served locally with
+    # the golden sample data (scripts/serve.ts). No request leaves the runner.
+    name: e2e + axe + Lighthouse
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - name: Install
+        run: npm ci
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+      - name: Build
+        env:
+          CVEPIC_DATA_DIR: ../pipeline/tests/golden/data
+        run: npm run build
+      - name: End-to-end + axe-core (Playwright)
+        run: npm run e2e
+      - name: Lighthouse (performance >= 90, accessibility >= 95, page JS <= 200 KB)
         run: npm run lhci

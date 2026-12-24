@@ -9,6 +9,11 @@
 /site/dist
 /site/.astro
 
+# Test reports (Playwright, Lighthouse CI)
+/site/playwright-report
+/site/test-results
+/site/blob-report
+
 # Secrets
 .env
 .env.*
