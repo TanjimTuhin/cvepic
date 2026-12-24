@@ -1,4 +1,4 @@
-import { useId, useState } from "preact/hooks";
+import { useId, useRef, useState } from "preact/hooks";
 import FakeBrowser from "../core/FakeBrowser";
 import { FixedModeToggle, FlagReveal } from "../core/LabControls";
 import { t } from "../core/i18n";
@@ -132,6 +132,8 @@ export default function XssLab() {
   const [comments, setComments] = useState<Comment[]>([]);
   const [nextId, setNextId] = useState(1);
   const [popup, setPopup] = useState<"reflected" | "stored" | null>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const commentRef = useRef<HTMLTextAreaElement>(null);
   const [seen, setSeen] = useState<string[]>([]);
   const [q, setQ] = useState("");
   const [comment, setComment] = useState("");
@@ -154,6 +156,13 @@ export default function XssLab() {
     if (!run.fixed && show && !seen.includes(show)) setSeen([...seen, show]);
   };
 
+  // The close button disappears with the pop-up: send focus back to the field that caused it,
+  // so keyboard users are not dropped at the top of the page.
+  const closePopup = () => {
+    (popup === "stored" ? commentRef : searchRef).current?.focus();
+    setPopup(null);
+  };
+
   return (
     <div class="xss-lab">
       <p>{t("engine.xss.intro")}</p>
@@ -174,11 +183,17 @@ export default function XssLab() {
       <FakeBrowser appName={scenario.app.name} address={t("engine.xss.address")}>
         <div aria-live="polite">
           {popup && (
-            <section class="xss-popup" aria-labelledby={`${id}-popup-h`}>
+            <section
+              class="xss-popup"
+              aria-labelledby={`${id}-popup-h`}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") closePopup();
+              }}
+            >
               <h5 id={`${id}-popup-h`}>{t("engine.xss.popup.heading")}</h5>
               <p>{t(`engine.xss.popup.${popup}`)}</p>
               <p class="room-note">{t("engine.xss.popup.notice")}</p>
-              <button type="button" class="button button-secondary" onClick={() => setPopup(null)}>
+              <button type="button" class="button button-secondary" onClick={closePopup}>
                 {t("engine.xss.popup.close")}
               </button>
             </section>
@@ -191,6 +206,7 @@ export default function XssLab() {
           <p class="xss-field">
             <label for={`${id}-q`}>{t("engine.xss.search.label")}</label>
             <input
+              ref={searchRef}
               id={`${id}-q`}
               type="text"
               class="xss-field-input"
@@ -231,6 +247,7 @@ export default function XssLab() {
           <p class="xss-field">
             <label for={`${id}-comment`}>{t("engine.xss.comment.label")}</label>
             <textarea
+              ref={commentRef}
               id={`${id}-comment`}
               class="xss-field-input"
               rows={3}

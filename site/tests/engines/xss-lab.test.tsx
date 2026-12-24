@@ -212,6 +212,21 @@ describe("XssLab", () => {
     expect(results().textContent).toContain(t("engine.xss.recipes.r2"));
   });
 
+  it("closing the pop-up (button or Escape) returns focus to the field that caused it, not to the page", async () => {
+    const user = userEvent.setup();
+    render(<XssLab />);
+    await search("<script>x</script>");
+    screen.getByRole("button", { name: t("engine.xss.popup.close") }).focus();
+    await user.keyboard("{Enter}");
+    expect(popup()).toBeNull();
+    expect(document.activeElement).toBe(searchBox());
+    await post("<script>x</script>");
+    screen.getByRole("button", { name: t("engine.xss.popup.close") }).focus();
+    await user.keyboard("{Escape}");
+    expect(popup()).toBeNull();
+    expect(document.activeElement).toBe(commentBox());
+  });
+
   it("the pop-up is marked by words and a heading, not only by colour", async () => {
     render(<XssLab />);
     await search("<script>x</script>");
