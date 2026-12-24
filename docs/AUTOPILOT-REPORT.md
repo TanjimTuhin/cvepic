@@ -40,6 +40,8 @@ _Status summary is written here when the autopilot stops._
 - T19: rooms whose engine has no lab yet (cmdi, auth-idor, ssrf…, ~18% of rooms) show the "simulation coming" placeholder, not the Analyst Lab, as the criterion says ("rooms with an engine do not"). You may prefer the Analyst Lab as a fallback for those.
 - T19: Task 2 asks "who writes the official description" (CNA) plus the attack vector checked against the CVSS AV part. CVSS questions are easy (value labels). axe runs in jsdom without the contrast rule; Lighthouse covers contrast but the golden data has no static Analyst Lab room.
 
+- T20: added `yaml` 2.9.1 (pinned, dev-only; already installed via Astro/Vite) for frontmatter. Scripts run with Node's built-in TypeScript stripping (Node ≥ 22.18). Every room type (not only Featured) must cite a source. Content rooms live at `/<fundamentals|concepts|featured>/<id>/`. No online link check — you open sources during review.
+
 ## Ticket summaries
 
 ### T09 — Data client library · DONE
@@ -96,3 +98,8 @@ _Status summary is written here when the autopilot stops._
 - `engines/analyst/`: CVSS v2/v3.0/v3.1/v4.0 parser with plain meanings, 4 tasks from reliable fields only, same-family CWE distractors, degradation and REJECTED handling; T14 hashing/hints/points; axe-core tests.
 - Review fixed a wrong CVSS v4.0 AC meaning. 916 site tests, 1239 pipeline tests green.
 - Commits 25d5254, 6bef2d4.
+
+### T20 — Content system · DONE
+- Markdown room format with YAML frontmatter, `content:check` (frontmatter, links, answers, sources, no raw HTML, exploit-host list), `content:hash`, Featured/Concept templates, `docs/writing-guide.md`; check runs in CI.
+- Review fixed two checker false negatives (wrapped links, missing `--content` folder). 948 site tests green.
+- Commits cd97df4, 3cddebe.
