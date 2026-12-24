@@ -30,6 +30,16 @@ const engineRules = {
       message: msg,
     })),
     { selector: "ImportExpression", message: msg },
+    // `const g = globalThis; g.fetch(...)` would dodge the member bans above: no aliases of the global object.
+    ...["VariableDeclarator > Identifier.init", "AssignmentExpression > Identifier.right"].map((node) => ({
+      selector: `${node}[name=/^(${GLOBAL_OBJECTS.join("|")})$/]`,
+      message: msg,
+    })),
+    // Reflect.get(globalThis, "fetch"), Reflect.get(document, "cookie") and the like.
+    {
+      selector: `CallExpression[callee.object.name="Reflect"] > Literal[value=/^(${BANNED_MEMBERS.join("|")})$/]`,
+      message: msg,
+    },
   ],
 };
 

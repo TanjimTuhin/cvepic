@@ -105,7 +105,7 @@ python -m pipeline.run --sample build --out pipeline/tests/golden/data --date 20
                                  # refresh the golden snapshot after an intended change
 npm --prefix site ci             # install site deps (Node >= 22.23; CI uses 24)
 npm --prefix site run dev        # local site
-npm --prefix site run lint       # ESLint (innerHTML/eval ban) + astro check
+npm --prefix site run lint       # ESLint on site/ + engines/ (innerHTML/eval ban; engines: no network/cookies) + astro check
 npm --prefix site test           # unit tests (Vitest; also builds once and checks the output)
 npm --prefix site run e2e        # Playwright
 npm --prefix site run build      # static build

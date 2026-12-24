@@ -36,6 +36,13 @@ const BANNED: [string, string][] = [
   ["document.cookie read", "export const c = document.cookie;"],
   ["document.cookie write", "document.cookie = 'a=1';\nexport {};"],
   ['document["cookie"]', "export const c = document['cookie'];"],
+  ["const g = globalThis; g.fetch", "const g = globalThis;\ng.fetch('/x');\nexport {};"],
+  ["const w = window (alias)", "export const w = window;"],
+  ["assigning self to a variable", "let s: unknown = null;\nexport const set = () => {\n  s = self;\n};\nexport const get = () => s;"],
+  ["const { fetch } = globalThis", "const { fetch: f } = globalThis;\nf('/x');\nexport {};"],
+  ['Reflect.get(globalThis, "fetch")', "export const f = Reflect.get(globalThis, 'fetch');"],
+  ['Reflect.get(document, "cookie")', "export const c = Reflect.get(document, 'cookie');"],
+  ['setTimeout("code")', "setTimeout('1 + 1', 1);\nexport {};"],
   ["innerHTML (site ban still applies)", "document.body.innerHTML = 'a';\nexport {};"],
   ["dangerouslySetInnerHTML (site ban still applies)", "export const A = () => <div dangerouslySetInnerHTML={{ __html: 'a' }} />;"],
 ];
