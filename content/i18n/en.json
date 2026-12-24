@@ -19,8 +19,39 @@
   },
   "home": {
     "title": "Home",
-    "heading": "CVEpiC is being built",
-    "intro": "Rooms, search and labs are on their way. This page is a placeholder."
+    "heading": "Learn from every published CVE",
+    "intro": "One room for every CVE, with safe labs that run as simulations in your browser.",
+    "ethics": "For learning only. Trying this on systems you do not own or have permission to test is illegal.",
+    "search": {
+      "label": "Search CVEs",
+      "placeholder": "CVE ID, product or keyword",
+      "submit": "Search"
+    },
+    "loading": "Loading…",
+    "error": "This part of the page could not load right now. Please try again later.",
+    "stats": {
+      "heading": "In the data",
+      "published": "Published CVEs",
+      "kev": "Known exploited (CISA KEV)",
+      "updated": "Data updated"
+    },
+    "featured": {
+      "heading": "Featured rooms",
+      "empty": "Featured rooms are coming soon."
+    },
+    "kev": {
+      "heading": "Recently exploited",
+      "added": "Added to KEV: {date}",
+      "empty": "No exploited CVEs to show yet.",
+      "all": "See all exploited CVEs"
+    },
+    "paths": {
+      "heading": "Learning paths",
+      "beginner": {
+        "title": "Beginner path",
+        "description": "Start here: what a CVE is, how to read a severity score, and your first rooms."
+      }
+    }
   },
   "footer": {
     "dataHeading": "Data sources",

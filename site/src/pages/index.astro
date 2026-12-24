@@ -1,9 +1,47 @@
 ---
+// Home (DESIGN §7.1, T11). The search form is plain HTML (GET /explore/?q=) so it works
+// without JavaScript; the data sections are one Preact island that loads the static data files.
 import BaseLayout from "../layouts/BaseLayout.astro";
+import HomeData from "../components/HomeData";
 import { t } from "../lib/i18n";
+
+const base = import.meta.env.BASE_URL;
 ---
 
 <BaseLayout title={t("home.title")}>
-  <h1 class="text-3xl font-bold">{t("home.heading")}</h1>
-  <p class="mt-4 text-muted">{t("home.intro")}</p>
+  <div class="home-hero">
+    <h1 class="text-3xl font-bold">{t("home.heading")}</h1>
+    <p class="mt-4 text-muted">{t("home.intro")}</p>
+    <form role="search" aria-label={t("home.search.label")} action={`${base}explore/`} method="get" class="home-search">
+      <label for="home-q" class="home-search-label">{t("home.search.label")}</label>
+      <div class="home-search-row">
+        <input
+          id="home-q"
+          name="q"
+          type="search"
+          autocomplete="off"
+          spellcheck="false"
+          maxlength="200"
+          placeholder={t("home.search.placeholder")}
+          class="home-search-input"
+        />
+        <button type="submit" class="home-search-button">{t("home.search.submit")}</button>
+      </div>
+    </form>
+    <p class="home-ethics">{t("home.ethics")}</p>
+  </div>
+
+  <HomeData client:load />
+
+  <section aria-labelledby="home-paths" class="home-section">
+    <h2 id="home-paths" class="home-section-heading">{t("home.paths.heading")}</h2>
+    <ul class="home-row">
+      <li>
+        <article class="cve-card">
+          <h3 class="font-semibold"><a href={`${base}paths/beginner/`}>{t("home.paths.beginner.title")}</a></h3>
+          <p class="cve-card-title">{t("home.paths.beginner.description")}</p>
+        </article>
+      </li>
+    </ul>
+  </section>
 </BaseLayout>

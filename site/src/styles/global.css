@@ -323,4 +323,93 @@
   .glossary-tip[hidden] {
     display: none;
   }
+  /* Home (T11). Button text uses --bg on --link: the same pair as link text on bg (≥ 4.5:1). */
+  .home-hero {
+    padding-bottom: 1rem;
+  }
+  .home-search {
+    margin-top: 1.5rem;
+    max-width: 40rem;
+  }
+  .home-search-label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+  }
+  .home-search-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .home-search-input {
+    flex: 1 1 16rem;
+    min-height: 3rem;
+    padding: 0.5rem 1rem;
+    font-size: 1.125rem;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--text-muted);
+    border-radius: 0.5rem;
+  }
+  .home-search-input::placeholder {
+    color: var(--text-muted);
+    opacity: 1;
+  }
+  .home-search-button {
+    min-height: 3rem;
+    padding: 0.5rem 1.25rem;
+    font-weight: 600;
+    color: var(--bg);
+    background: var(--link);
+    border-radius: 0.5rem;
+    cursor: pointer;
+  }
+  .home-ethics {
+    margin-top: 1rem;
+    font-size: 0.875rem;
+    color: var(--text-muted);
+  }
+  .home-section {
+    margin-top: 2.5rem;
+  }
+  .home-section-heading {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin-bottom: 1rem;
+  }
+  .home-message {
+    color: var(--text-muted);
+  }
+  .home-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    gap: 1rem;
+  }
+  .home-stat {
+    padding: 1rem;
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+    background: var(--surface);
+  }
+  .home-stat dt {
+    font-size: 0.875rem;
+    color: var(--text-muted);
+  }
+  .home-stat dd {
+    font-size: 1.75rem;
+    font-weight: 700;
+  }
+  .home-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+    gap: 1rem;
+  }
+  .home-kev-added {
+    margin-top: 0.25rem;
+    font-size: 0.875rem;
+    color: var(--text-muted);
+  }
+  .home-more {
+    margin-top: 1rem;
+  }
 }

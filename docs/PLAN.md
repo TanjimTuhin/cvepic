@@ -354,14 +354,14 @@ A simple `/dev/components` page showing all of them (excluded from production bu
 ---
 
 ### T11 — Home page
-Status: TODO · Depends on: T09, T10
+Status: DONE · Depends on: T09, T10
 
 **Build** DESIGN §7.1 Home: big search box (goes to Explore with query), stats from `meta.json`,
 Featured rooms row, "recently exploited" row from `kev.json`, learning paths row (Beginner only for now).
 
 **Acceptance criteria**
-- [ ] Works with sample data; loads under 200 KB JS
-- [ ] Empty/failed data shows a friendly message, not a blank page
+- [x] Works with sample data; loads under 200 KB JS
+- [x] Empty/failed data shows a friendly message, not a blank page
 
 ---
 
@@ -640,3 +640,5 @@ Email notification on failure is GitHub's default; document it in README.
   Types: `site/scripts/gen-data-types.mjs` (`npm --prefix site run gen:types`) writes `src/lib/data-types.ts` from `pipeline/schema/*.json`; a test fails when it is stale. Only outer shapes are checked at runtime (Ajv needs `new Function`, banned by the CSP); the pipeline validates fully before deploy. 160 Vitest tests (55 new, golden sample build served through a fake fetch).
 - 2026-12-24 · T10 · Preact components in `site/src/components/`: SeverityBadge ("Not scored" for null), KevBadge, EpssMeter (native `<meter>`), RoomTypeLabel, CveCard (fits an index row; caller passes `href`), ProgressBar (native `<progress>`), TaskList (links to `#task-{id}`, `aria-current`), TaskPanel (APG accordion: Enter/Space, arrows, Home/End), FactsPanel (affected, CVSS + CNA/ADP source, CWE, EPSS, KEV, timeline, https-only reference links, "Show all" past 10), GlossaryTerm (APG tooltip: hover/focus, Escape, stays on hover). Every colour repeats a text label; no style attributes. `t()` gains `{name}` placeholders (one pass, missing value throws). Strings in en.json; CSS in global.css (tested tokens only).
   `/dev/components` = `src/dev/components.astro` (made-up data, `noindex`), injected by `src/lib/dev-pages.ts` on `astro dev` only; build test checks no `dev/` output. 216 Vitest tests (56 new). Left out: TaskPanel is uncontrolled (T13 may need to open a task from TaskList/URL hash); glossary text source is T20.
+- 2026-12-24 · T11 · Home (`src/pages/index.astro`): plain GET search form → `/explore/?q=` (works without JS), ethics line, `HomeData` Preact island (`client:load`) with stats from `meta.json.gz` (published, KEV, data date), Featured row (`lists/featured`) and "Recently exploited" row (newest 6 of `lists/kev`, link to `/explore/?kev=1`), each section with its own loading / empty / failed message (`role="status"`); static Beginner path card (`/paths/beginner/`). Tests: golden sample data, empty lists, 404/500/network/invalid/wrong-shape, a throwing client, titles as text; build test sums every JS file `index.html` can reach (scripts, islands, imports): 37 KB raw < 200 KB. 239 Vitest tests (23 new); Lighthouse accessibility 100.
+  Left out / notes: DESIGN's "today's count" (meta has no such total; not derived from the capped recent list); footer "last updated" stays for T25. `/explore/?kev=1` and `/paths/beginner/` 404 until T12/T21 (T12 should accept `q` and `kev=1`). Island tests serve plain JSON (jsdom's Blob has no `stream()`; gzip is covered in `data.test.ts`). Lighthouse best-practices 0.96 locally only because `dist/` has no `/data/` (console 404).

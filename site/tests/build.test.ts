@@ -29,6 +29,38 @@ function walk(dir: string, base = ""): string[] {
   });
 }
 
+/** Room/page JS budget (PLAN T11, T24): uncompressed bytes of all JS a page can load. */
+const JS_BUDGET_BYTES = 200 * 1024;
+
+/**
+ * Every JS file a page can load: <script src>, modulepreload links, island component and
+ * renderer URLs, then (transitively) every static and dynamic relative import in them.
+ * Paths are relative to the build root.
+ */
+function reachableJs(doc: Document): string[] {
+  const start = [
+    ...[...doc.querySelectorAll("script[src]")].map((e) => e.getAttribute("src")!),
+    ...[...doc.querySelectorAll("link[rel='modulepreload']")].map((e) => e.getAttribute("href")!),
+    ...[...doc.querySelectorAll("astro-island")].flatMap((e) => [
+      e.getAttribute("component-url")!,
+      e.getAttribute("renderer-url")!,
+    ]),
+  ].filter(Boolean);
+  const seen = new Set<string>();
+  const queue = start.map((u) => u.replace(/^\//, ""));
+  while (queue.length > 0) {
+    const f = queue.pop()!;
+    if (seen.has(f)) continue;
+    expect(files, `missing JS file ${f}`).toContain(f);
+    seen.add(f);
+    const dir = f.includes("/") ? f.slice(0, f.lastIndexOf("/") + 1) : "";
+    for (const m of read(f).matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*)["'](\.{1,2}\/[^"']+\.js)["']/g)) {
+      queue.push(new URL(m[1], `file:///${dir}`).pathname.slice(1));
+    }
+  }
+  return [...seen];
+}
+
 beforeAll(() => {
   out = mkdtempSync(join(tmpdir(), "cvepic-build-"));
   execFileSync(process.execPath, [join(root, "node_modules/astro/bin/astro.mjs"), "build", "--outDir", out], {
@@ -139,6 +171,14 @@ describe("static build", () => {
         if (/^[a-z]+:/i.test(u) || u.startsWith("//")) expect(SOURCE_LINKS, u).toContain(u);
       }
     });
+  });
+
+  it("Home loads under 200 KB of JavaScript (everything it can reach, uncompressed)", () => {
+    const js = reachableJs(new JSDOM(read("index.html")).window.document);
+    expect(js.length).toBeGreaterThan(1);
+    expect(js.some((f) => /HomeData/.test(f)), js.join(", ")).toBe(true);
+    const bytes = js.reduce((sum, f) => sum + statSync(join(out, f)).size, 0);
+    expect(bytes).toBeLessThan(JS_BUDGET_BYTES);
   });
 
   it("CSS and JS load nothing from other sites", () => {
