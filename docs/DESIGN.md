@@ -548,7 +548,9 @@ cover 13.2% of published CVEs (31.6% for all nine planned engines).
    (`pipeline/exploit_paths.yaml`, no network): huntr bounties, HackerOne reports, Full Disclosure,
    raw GitHub files, repositories whose name says poc/exploit or is a CVE ID (e.g. `CVE-2021-24807`:
    every link, even issues and commits), and on `github.com`, `gitlab.com` and `bitbucket.org` every
-   link except advisories, issues, pull/merge requests, commits, compares, tags and releases.
+   link except the kept page types listed per site in that file (GitHub: advisories, issues, pull
+   requests, commits, compares, releases, repository security advisories; GitLab: issues, work
+   items, merge requests, commits, tags, releases; Bitbucket: issues, pull requests, commits).
    `securitylab.github.com` advisories are kept. Known gap: see §10.
 5. **CVSS:** no NVD as a fifth source for now. Show the CNA score, else the ADP score, else "Not scored".
 6. **Inferred engine:** a CVE with no usable CWE may get an engine inferred from clear keywords in its
