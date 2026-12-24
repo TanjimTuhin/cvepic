@@ -20,6 +20,9 @@ _Status summary is written here when the autopilot stops._
 - **T12 changed the data format:** search index rows gained a 6th column `engine` (needed for the weakness-type and "has simulation" filters). Kept inside `schemaVersion` 1 because nothing has shipped yet (same precedent as DESIGN §16.8); DESIGN.md §6 index line updated. Any data format change after T25 ships must bump `schemaVersion`. Please confirm.
 - T12: no CWE-ID filter (index carries engine only); vendor filter is "name contains"; `?kev=1` shows exploited CVEs from loaded years (newest 2 first, more on request); "has simulation" = an engine is mapped.
 
+- **T13: non-pre-rendered rooms are served by `404.html`** (GitHub Pages serves it for any missing path), so every room keeps its `/room/<id>/` URL. Those pages return HTTP 404 and are `noindex`; only KEV and Featured rooms are static HTML for search engines (DESIGN §7.4 trade-off).
+- T13: the build reads data from `CVEPIC_DATA_DIR`; unset = no static rooms; set but broken = build fails. CI builds with the committed golden sample. T25 must set it to the day's `build/data` (~1,500 KEV pages, not yet tried at full size).
+
 ## Ticket summaries
 
 ### T09 — Data client library · DONE
@@ -41,3 +44,8 @@ _Status summary is written here when the autopilot stops._
 - `/explore/` island: CVE ID jump, MiniSearch 7.3.0 (pinned) over year indexes (newest first, more on demand), 6 filters, URL state + Back/Forward, paging; Explore ≈ 65 KB JS.
 - Review found no code bugs; corrected the schemaVersion reasoning in docs. 329 site tests, 1216 pipeline tests green.
 - Commits 2858c16, 84bc4b5.
+
+### T13 — Room page (Auto Room) · DONE
+- `/room/<id>/`: header badges, six Auto Room tasks, Facts, ethics notice; static rooms for KEV/Featured, client rooms via `404.html`; not-found and rejected states.
+- Review fixed a lab placeholder string that promised a version question (forbidden by T19). 422 site tests green.
+- Commits d0824c5, ae45466.
