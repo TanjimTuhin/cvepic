@@ -154,7 +154,9 @@ def test_official_advisory_is_kept_and_only_https_remains():
     # owner decision after T05: http:// rewritten to https://, then de-duplicated.
     # Counted independently: 11023 drops 64 duplicates + 2 Packet Storm links (was 63 kept);
     # 41773 drops 25 duplicates + 8 Packet Storm links (was 13 kept).
-    ("CVE-2020-11023", 66, 132),
+    # T05b drops one more for 11023: a github.com/github/advisory-database/blob/... link
+    # (blob/ is dropped; the same GHSA stays linked as jquery/jquery/security/advisories/...).
+    ("CVE-2020-11023", 65, 132),
     ("CVE-2021-41773", 26, 59),
 ])
 def test_reference_counts_after_http_rewrite(cve_id, kept, total):

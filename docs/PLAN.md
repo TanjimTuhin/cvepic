@@ -161,7 +161,7 @@ Status: DONE · Depends on: T03, T04
 ---
 
 ### T05b — Filter exploit-detail references
-Status: TODO · Depends on: T05 · Owner decision after T05 (2026-12-24)
+Status: DONE · Depends on: T05 · Owner decision after T05 (2026-12-24)
 
 **Goal:** drop links that give step-by-step exploit detail on hosts T05 had to keep, because the
 same hosts also carry official notices (CLAUDE.md: never link exploit or PoC code).
@@ -186,17 +186,26 @@ same hosts also carry official notices (CLAUDE.md: never link exploit or PoC cod
   repository description check and no matching of a repository to the "affected project": a kept
   path type is kept for any repository whose name does not say poc/exploit.
 
+**Owner decisions at the start of T05b (2026-12-24):** (A) `huntr.dev`, huntr's old domain, gets the
+same rule; (B) `raw.githubusercontent.com` and `gist.githubusercontent.com` are dropped (like `blob/`
+and gists), `www.github.com` follows the `github.com` rules, other `*.github.com` hosts are untouched;
+(C) `compare/` is also kept; (D) name words `poc`, `pocs`, `exploit`, `exploits`, `exp` (whole words,
+split on `-_.` and camelCase); (E) named-repo drop list starting with `rapid7/metasploit-framework`;
+(F) Full Disclosure also under `/lists/fulldisclosure/`; (G) HackerOne `/bugs` report viewer too;
+(H) huntr/HackerOne have no official advisories in the data: a HackerOne program page (real) and a
+huntr non-bounty path (synthetic) are tested as kept.
+
 **Do not:** fetch the linked pages; call the GitHub API; change the T05 host denylist; touch the site.
 
 **Acceptance criteria**
-- [ ] Tests use real reference URLs copied from real CVE records (fixture records added if needed)
+- [x] Tests use real reference URLs copied from real CVE records (fixture records added if needed)
       for each rule: huntr report, HackerOne report, Full Disclosure post (dropped), oss-security
       post (kept), GitHub `advisories` / `commit` / `pull` / `issues` / `releases` /
       `security/advisories` links (kept), a GitHub repo root, `blob` and `tree` link, a PoC-named
       repository (even its commit link) and a gist (dropped)
-- [ ] Test: no network or GitHub API call is made (URL rules only)
-- [ ] No false positive: an official advisory on each of these hosts is kept
-- [ ] Log entry reports how many references the new rules drop on the real data, per rule
+- [x] Test: no network or GitHub API call is made (URL rules only)
+- [x] No false positive: an official advisory on each of these hosts is kept
+- [x] Log entry reports how many references the new rules drop on the real data, per rule
 
 ---
 
@@ -568,3 +577,5 @@ Email notification on failure is GitHub's default; document it in README.
 - 2026-12-24 · T05 follow-up (owner decisions) · `http://` references are now rewritten to `https://` and de-duplicated, not dropped (CLAUDE.md, DESIGN §6, tests; CVE-2020-11023 keeps 66 of 132, CVE-2021-41773 keeps 26 of 59). Added ticket T05b (exploit-detail references; T13 depends on it). First real local run: fetch 232 s (757 MB cache), build 199 s, 453,546 records (433,963 published, 19,583 rejected), all schema-valid; compact JSON of all records 540.5 MB (101.1 MB gzip). 29,381 raw vendor spellings give 27,551 vendors; about 1,051 groups still split, mostly by company suffixes (`, inc.`, `corporation`, `llc`) and spacing (`wp chill`/`wpchill`). This is for a later alias ticket. No data committed.
 - 2026-12-24 · T05 follow-up 2 (owner decisions) · Vendor normalisation rule replaces "no suffix stripping": `vendors.py` (`vendor_name` rule, `vendor_key` match key, `VendorNames` display = most common original spelling over the data set, ties alphabetical); `build` now makes two passes (count spellings, then normalise): real build 319 s (was 199 s), 453,546 records, all schema-valid. `vendor_aliases.yaml` cut to 8 renames the rule cannot catch (zoom, mariadb, hcl software, sap_se, jenkins project, qnap systems, unisoc). Must-not-merge list (16 pairs) tested; all 11 that occur in the real data stay apart. Real data: 27,551 → 26,463 vendor groups; groups still split by the T05 measuring key 1,051 → 48 (left: underscores like `andy_moyle`, trailing `/`, brackets, mojibake, apostrophes). Vendor display names now keep their case (e.g. `Microsoft`); products stay lowercase. T05b: owner answers written in (URL path only, no GitHub API).
 - 2026-12-24 · T05 follow-up 3 (owner decisions) · Each `affected` entry now has `vendorSlug` / `productSlug` (schema v1 updated in place; nothing shipped): the group match key made URL-safe; a key that is only a-z 0-9 is its own slug (96.8% of vendors), any other gets a readable base plus 8 hex of its SHA-256 so it cannot collide; the build stops if two groups share a slug. Slugs depend on the key only, so they survive a change of the most common spelling (tested). Products use the vendor display rule (most common spelling, case kept, per vendor; no legal-suffix rule). Real data: 26,463 vendor groups, 26,463 slugs, 0 collisions; build 290 s, 453,546 records, all schema-valid; groups still split 1,051 → 48.
+- 2026-12-24 · T05b · `pipeline/exploit_paths.yaml` (tested rules) + `references.exploit_detail_rule`, applied in `filter_references` after the http rewrite and host denylist; URL only (percent-decoded, `..` resolved, case-insensitive), no network. Real data (433,963 published records, 1,410,824 references left by T05): drops 56,737 (4.0%) in 43,461 records: GitHub path type 41,600 · Full Disclosure 8,820 · huntr.dev 1,622 · HackerOne 1,597 · PoC/exploit-named repo 1,463 · huntr.com 923 · raw.githubusercontent.com 589 · named repo (Metasploit) 97 · gist.githubusercontent.com 26. Fixture CVE-2020-11023 now keeps 65 of 132 (an `advisory-database/blob/` link; its GHSA page stays).
+  Left out / known gaps: researcher repos named after a CVE (e.g. `CVE-2021-24807`) are dropped only when the link is not a kept type (their `issues/` links stay); PoC code on other hosts (personal blogs, GitLab, Bitbucket) is not filtered; `securitylab.github.com/research/` write-ups are kept.

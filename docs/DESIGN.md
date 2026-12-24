@@ -537,6 +537,10 @@ cover 13.2% of published CVEs (31.6% for all nine planned engines).
    CVE-2020-11023 (XSS, jQuery), CVE-2021-41773 (Path Traversal, Apache HTTP Server).
 4. **Exploit references:** the pipeline (T05) drops every reference tagged `exploit` and every link to a
    known exploit/PoC hosting site, using a small, tested denylist. The site never shows them.
+   T05b also drops exploit-detail pages on hosts that carry official notices too, by URL path only
+   (`pipeline/exploit_paths.yaml`, no network): huntr bounties, HackerOne reports, Full Disclosure,
+   raw GitHub files, PoC/exploit-named repositories, and every `github.com` link except advisories,
+   commits, pull requests, issues, releases and compares.
 5. **CVSS:** no NVD as a fifth source for now. Show the CNA score, else the ADP score, else "Not scored".
 6. **Inferred engine:** a CVE with no usable CWE may get an engine inferred from clear keywords in its
    description (e.g. "SQL injection", "cross-site scripting", "path traversal"). Each record stores
