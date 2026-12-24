@@ -19,6 +19,8 @@ interface QuestionBase {
   /** Unique in its room: lower-case letters, digits and "-". */
   id: string;
   task: RoomTaskId;
+  /** A part of the task the question belongs to (the Analyst Lab's lab tasks, T19). */
+  group?: string;
   prompt: string;
   hint: string;
   salt: string;
@@ -33,6 +35,7 @@ export type Question =
 export interface QuestionSpec {
   id: string;
   task: RoomTaskId;
+  group?: string;
   kind: QuestionKind;
   prompt: string;
   hint: string;
@@ -140,7 +143,15 @@ export function autoQuestionSpecs(record: CveRecord): QuestionSpec[] {
 export async function hashQuestion(spec: QuestionSpec): Promise<Question> {
   const salt = randomSalt();
   const answers = await Promise.all(spec.accept.map((a) => hashAnswer(salt, a)));
-  const base = { id: spec.id, task: spec.task, prompt: spec.prompt, hint: spec.hint, salt, answers };
+  const base = {
+    id: spec.id,
+    task: spec.task,
+    ...(spec.group === undefined ? {} : { group: spec.group }),
+    prompt: spec.prompt,
+    hint: spec.hint,
+    salt,
+    answers,
+  };
   return spec.kind === "choice" ? { ...base, kind: "choice", options: spec.options ?? [] } : { ...base, kind: spec.kind };
 }
 

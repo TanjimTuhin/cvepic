@@ -20,6 +20,7 @@ const SCHEMAS = [
   { file: "meta.schema.json", name: "Meta", defs: {} },
   { file: "trends.schema.json", name: "Trends", defs: {} },
   { file: "vendor.schema.json", name: "VendorFile", defs: {} },
+  { file: "cwe.schema.json", name: "CweCatalog", defs: {} },
 ];
 
 const PRIMITIVE = { string: "string", number: "number", integer: "number", boolean: "boolean", null: "null" };

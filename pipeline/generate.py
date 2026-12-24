@@ -7,6 +7,9 @@
                                          small index in vendor/{vendorSlug}.json.gz
     lists/kev.json.gz, recent.json.gz, featured.json.gz
     stats/trends.json.gz
+    cwe.json.gz                          MITRE CWE names, kinds, status and view-1000 parents
+                                         (weaknesses and groupings; views left out) for the
+                                         Analyst Lab's weakness-type task (T19)
     meta.json.gz                         build date, totals, schema version, sources, index files
 
 Every file is compact UTF-8 JSON, stored gzip-compressed (owner decision at T06): the site
@@ -25,11 +28,11 @@ import math
 import re
 import shutil
 from collections import Counter, defaultdict
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from pipeline.clean import cap
+from pipeline.clean import cap, strip_html
 from pipeline.models import SCHEMA_VERSION, CveRecord
 
 SHARD_MAX_RAW = 2_500_000
@@ -50,6 +53,8 @@ INDEX_FIELDS = ["id", "title", "vendor", "severity", "kev", "engine"]  # engine:
 # Owner decision H (T06): uppercase, year >= 1999, number of 4+ digits, no leading 0 past 4.
 _ID_RE = re.compile(r"^CVE-(\d{4})-(\d{4}|[1-9]\d{4,18})\Z")
 _SLUG_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*\Z")
+_CWE_ID_RE = re.compile(r"^CWE-[1-9][0-9]{0,5}\Z")
+CWE_KINDS = ("weakness", "grouping")  # views are not weakness types
 
 
 class BudgetError(ValueError):
@@ -208,9 +213,25 @@ def _write_vendor(w: _Writer, slug: str, name: str, cves: list[str]) -> tuple[in
     return max(largest, sizes[0]), True
 
 
+def cwe_catalog(cwe: Mapping[str, Mapping], version: str | None) -> dict:
+    """The CWE names the site shows (T19): plain-text names, kind, status and parents, in
+    number order. Names are untrusted text: HTML is stripped like every other source field."""
+    entries = {}
+    for cwe_id, entry in cwe.items():
+        if not isinstance(cwe_id, str) or not _CWE_ID_RE.match(cwe_id):
+            raise ValueError(f"CWE catalog: bad CWE ID {str(cwe_id)[:40]!r}")
+        if entry["kind"] not in CWE_KINDS:
+            continue
+        parents = [p for p in entry["parents"] if isinstance(p, str) and _CWE_ID_RE.match(p)]
+        entries[cwe_id] = {"name": strip_html(entry["name"]), "kind": entry["kind"],
+                           "status": entry["status"], "parents": parents}
+    return {"version": version,
+            "cwes": dict(sorted(entries.items(), key=lambda kv: int(kv[0][4:])))}
+
+
 def write_data(
     records: Iterable[CveRecord], out_dir: Path, *, build_date: str, sources: dict,
-    featured: Sequence[str],
+    featured: Sequence[str], cwe: Mapping[str, Mapping] | None = None,
 ) -> Summary:
     """Write every file under out_dir and check budgets. An earlier build there is replaced only
     when everything was written; a failed build leaves it untouched."""
@@ -336,6 +357,8 @@ def write_data(
         },
         "kevAddedPerYear": dict(sorted(kev_years.items())),
     }))
+
+    w.write(f"cwe{EXT}", _dumps(cwe_catalog(cwe or {}, sources.get("cwe"))))
 
     meta = {
         "schemaVersion": SCHEMA_VERSION,

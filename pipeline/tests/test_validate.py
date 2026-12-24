@@ -305,3 +305,18 @@ def test_a_year_file_must_match_its_path(data):
     year["year"] = 2023
     write(path, year)
     assert "vendor/acme/2024.json.gz: holds slug acme year 2023" in errors(data)
+
+
+# --- the CWE catalog (T19) ----------------------------------------------------------
+
+def test_golden_build_has_a_valid_cwe_catalog(data):
+    catalog = read(data / "cwe.json.gz")
+    assert catalog["version"] and len(catalog["cwes"]) > 10
+    assert errors(data) == []
+
+
+def test_a_broken_cwe_catalog_fails(data):
+    catalog = read(data / "cwe.json.gz")
+    catalog["cwes"]["CWE-79"]["parents"] = ["not a CWE"]
+    write(data / "cwe.json.gz", catalog)
+    assert any("cwe.json.gz" in e for e in errors(data))

@@ -461,7 +461,7 @@ FakeTerminal shows the resolved path; Fixed mode shows path normalisation and an
 - [x] Scenario tests; fake file system contains only invented files
 
 ### T19 — Analyst Lab (core MVP experience)
-Status: TODO · Depends on: T13, T14
+Status: DONE · Depends on: T13, T14
 
 **Goal:** the hands-on lab for every room without an engine: about 7 in 10 rooms (spike report,
 DESIGN §16.7). It is core MVP work, built and tested to the same standard as an engine.
@@ -489,18 +489,18 @@ DESIGN §16.7). It is core MVP work, built and tested to the same standard as an
 or ask questions about versions or vendors.
 
 **Acceptance criteria**
-- [ ] Rooms with `engine: null` show the Analyst Lab; rooms with an engine do not (fixture tests)
-- [ ] Every task type has tests for correct answer, wrong answer, hint, and points
-- [ ] CVSS parser tests: valid v2/v3.0/v3.1/v4.0 vectors, plus malformed and missing vectors
-- [ ] Degradation tests: no CVSS, no CWE, neither, REJECTED record; each lab is finishable
+- [x] Rooms with `engine: null` show the Analyst Lab; rooms with an engine do not (fixture tests)
+- [x] Every task type has tests for correct answer, wrong answer, hint, and points
+- [x] CVSS parser tests: valid v2/v3.0/v3.1/v4.0 vectors, plus malformed and missing vectors
+- [x] Degradation tests: no CVSS, no CWE, neither, REJECTED record; each lab is finishable
       (REJECTED shows a "rejected" notice and no lab)
-- [ ] Distractor tests: the correct CWE is always one option, appears once, and every
+- [x] Distractor tests: the correct CWE is always one option, appears once, and every
       distractor is a different real CWE
-- [ ] Generated answers never appear in plain text in the built JS (same check as T14)
-- [ ] All interactive parts work with keyboard only; colour is never the only signal
-- [ ] axe-core finds no serious or critical issue on an Analyst Lab room
-- [ ] No learner input or record text reaches the DOM as HTML (test with a `<script>` fixture)
-- [ ] The engines ESLint ban applies to `engines/analyst/` (rule test)
+- [x] Generated answers never appear in plain text in the built JS (same check as T14)
+- [x] All interactive parts work with keyboard only; colour is never the only signal
+- [x] axe-core finds no serious or critical issue on an Analyst Lab room
+- [x] No learner input or record text reaches the DOM as HTML (test with a `<script>` fixture)
+- [x] The engines ESLint ban applies to `engines/analyst/` (rule test)
 
 ---
 
@@ -661,3 +661,5 @@ Email notification on failure is GitHub's default; document it in README.
   Decisions / left out: same as T16 (flag shown by `FlagReveal`, not asked; lab state not saved; no CVE product name in the lab). The toy reader ignores HTML comments, entities, `javascript:` URLs and other contexts (attribute, URL, script) on purpose: the lab teaches the concept, not bypasses. Up to 5 learner comments are kept in memory; Fixed mode applies to saved comments too, because encoding happens when the page is drawn.
 - 2026-12-24 · T18 · `engines/traversal/`: made-up "Thistledown Print Shop" download page (`thistledown.example/download?file=…`) in a FakeBrowser; `fs.ts` = in-memory fake disk of 5 invented files under `/thistledown/` (downloads, private, vault; texts in en.json) + the fixed app's allow-list; `resolve.ts` = regex-free join + normalise (`/` only separator, `.`/`..` steps, never above `/`, nothing decoded); matchers `dot-dot-segment`, `outside-base`, `secret-file`; `scenario.json` start → dots-found → escaped → done (flag only from the vault file). `TraversalLab.tsx` shows the built path with the learner's part marked and a FakeTerminal server log (joined + resolved path); Fixed mode shows normalised path, inside-folder check, allow-list check and the allow-list, refuses every path not offered and blocks every rule (tested per state and per rule). Tests check the fake disk holds exactly the invented paths and no well-known real system/server file names. Room task 4 shows the lab for `engine === "traversal"` (golden CVE-2021-41773 in Room and build tests; Lighthouse a11y 1.0 on that room). 765 Vitest, 1234 pytest; Room island ≈ 65 KB, well under 200 KB (no lazy loading needed).
   Decisions / left out: same as T16/T17 (flag shown by `FlagReveal`, not asked; lab state not saved; no CVE product name in the lab). On purpose no encoding, backslash, absolute-path or OS-specific tricks: the lab teaches the concept (input joined into a path) and the fix (normalise, check base folder, allow-list). The fixed app's allow-list compares the exact name, so even `leaflets/../price-list.txt` is refused. All static golden rooms now have a lab, so the "placeholder" tests use a `uaf` sample record.
+- 2026-12-24 · T19 · `engines/analyst/`: `cvss.ts` (v2/v3.0/v3.1/v4.0 base metrics + meanings; other parts kept as text; missing/unknown/broken = no questions, never throws), `distractors.ts` (record CWE once + up to 3 real, non-deprecated weaknesses: siblings, children, parents, parents' siblings, then by distance, lone CWEs fall back to top-level ones; real MITRE 5.1 list: all 1,416 entries get 4 options), `tasks.ts` (4 lab tasks: CVSS breakdown asks AC + PR/Au; description asks who writes it (the CNA) and the attack vector checked against the CVSS AV; MITRE name of the CWE; KEV evidence vs EPSS estimate; opaque `choice-N` option values, hashed via T14; never versions/vendors), `AnalystLab.tsx` (native `<details>` per metric, "No simulation exists yet…" notice, inferred note, REJECTED notice). Room: lab task = Analyst Lab for `engine: null`, questions grouped per lab task (`Question.group`), points/hints/progress from T14. axe-core 4.14.1 (dev, pinned) runs in Vitest/jsdom on the opened lab (contrast left to Lighthouse). 915 Vitest, 1239 pytest; all built JS ≈ 173 KB, Lighthouse a11y 1.0 on every listed page.
+  Decision (CWE names/families): the pipeline now also writes `cwe.json.gz` (MITRE names, kind, status, view-1000 parents; `cwe.schema.json`, validated, golden refreshed, ≈ 28 KB gzip on real data), loaded by the site only for an Analyst Lab room that names a CWE; no data committed, `schemaVersion` 1 changed in place (nothing shipped, §16.8 precedent; DESIGN §6 updated). Left out: no static Analyst Lab room in the golden build (all 6 KEV/Featured rooms have engines), so Lighthouse does not see the lab (axe in jsdom does); rooms whose engine has no lab yet (cmdi, auth-idor, ssrf, …, ≈ 18% of rooms) keep the placeholder, not the Analyst Lab; the fixed "who writes the description" question's answer is necessarily in the code (like T14 choice answers, it can be deduced).

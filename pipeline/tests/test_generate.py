@@ -377,3 +377,47 @@ def test_vendor_slugs_cannot_escape_the_output_directory(tmp_path):
 def test_module_never_imports_network_code():
     src = Path(generate.__file__).read_text(encoding="utf-8")
     assert "requests" not in src and "urllib.request" not in src and "socket" not in src
+
+
+# --- the CWE catalog (T19) ----------------------------------------------------------
+
+CWE_FEED = {
+    "CWE-79": {"name": "Improper <b>Neutralization</b> of Input", "kind": "weakness",
+               "status": "Stable", "usage": "Allowed", "parents": ["CWE-74"]},
+    "CWE-74": {"name": "Injection &amp; Output", "kind": "weakness", "status": "Incomplete",
+               "usage": "Discouraged", "parents": []},
+    "CWE-264": {"name": "Permissions <script>x</script>", "kind": "grouping",
+                "status": "Obsolete", "usage": "Prohibited", "parents": []},
+    "CWE-1000": {"name": "Complete Weakness Hierarchy", "kind": "view", "status": "Draft",
+                 "usage": "Prohibited", "parents": []},
+}
+
+
+def test_cwe_catalog_has_plain_names_kinds_status_and_parents(tmp_path):
+    out = tmp_path / "data"
+    write_data([rec("CVE-2024-1001")], out, build_date=DATE, sources=SOURCES, featured=[],
+               cwe=CWE_FEED)
+    catalog = load(out, "cwe.json.gz")
+    assert catalog == {
+        "version": "5.1",
+        "cwes": {
+            "CWE-74": {"name": "Injection & Output", "kind": "weakness", "status": "Incomplete",
+                       "parents": []},
+            "CWE-79": {"name": "Improper Neutralization of Input", "kind": "weakness",
+                       "status": "Stable", "parents": ["CWE-74"]},
+            "CWE-264": {"name": "Permissions ‹script›x‹/script›", "kind": "grouping",
+                        "status": "Obsolete", "parents": []},
+        },
+    }
+    assert list(catalog["cwes"]) == ["CWE-74", "CWE-79", "CWE-264"]  # number order, no views
+
+
+def test_cwe_catalog_is_empty_without_a_cwe_feed(tmp_path):
+    out, _ = build(tmp_path, [rec("CVE-2024-1001")])
+    assert load(out, "cwe.json.gz") == {"version": "5.1", "cwes": {}}
+
+
+def test_cwe_catalog_refuses_bad_ids(tmp_path):
+    with pytest.raises(ValueError):
+        write_data([rec("CVE-2024-1001")], tmp_path / "data", build_date=DATE, sources=SOURCES,
+                   featured=[], cwe={"CWE-../x": CWE_FEED["CWE-79"]})

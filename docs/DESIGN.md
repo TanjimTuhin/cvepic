@@ -191,6 +191,10 @@ already decompressed them), it parses them as plain JSON (T09).
   per year.
 - `meta.json.gz`: `schemaVersion`, `updated` (build date), totals, engine counts, source versions
   (CVE List release, KEV catalog, EPSS date, CWE version) and the index files.
+- `cwe.json.gz` (T19, Analyst Lab): `{"version", "cwes": {"CWE-79": {"name", "kind", "status",
+  "parents"}}}` from the MITRE CWE list: every weakness and grouping (views left out), names as
+  plain text, view-1000 parents. The site loads it only for an Analyst Lab room that names a CWE
+  (weakness name + same-family wrong answers). Added in place in `schemaVersion` 1 (nothing shipped yet).
 
 **সাইজ বাজেট ও fallback (spike-এর পর, §16.2):** shard ও vendor ফাইল ≤ 2.5 MB raw / 0.8 MB gzip; index ফাইল ≤ 2.5 MB raw / 1 MB gzip (বড় বছর ভাগ করে, যেমন `/data/index/2026-1.json.gz`)। Raw বাজেট ফোনের memory রক্ষা করে, তাই gzip করার পরেও থাকছে। Validate ধাপে আসলে deploy হওয়া bytes (`.json.gz` ফাইলের stored size) 800 MB-এর বেশি হলে সতর্কতা, 900 MB-এর বেশি হলে ব্যর্থ।
 1. **আগে থেকে gzip (T06 থেকে চালু, আর fallback নয়):** সব ডেটা ফাইল `.json.gz`, ব্রাউজারে `DecompressionStream` দিয়ে খোলা।

@@ -13,6 +13,8 @@ import { CSP_DIRECTIVES, CSP_SCRIPT_SRC, CSP_STYLE_SRC } from "../src/lib/securi
 import type { CveRecord } from "../src/lib/data-types";
 import { t } from "../src/lib/i18n";
 import { autoQuestionSpecs } from "../src/lib/questions";
+import { readCweCatalog } from "../../engines/analyst/distractors";
+import { analystPlan } from "../../engines/analyst/tasks";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const SOURCE_LINKS = [
@@ -326,12 +328,34 @@ describe("static build", () => {
       expect(checked).toBeGreaterThanOrEqual(6);
     });
 
+    it("no generated Analyst Lab answer (T19) of any golden engine-less room appears in the built JS", () => {
+      const js = files.filter((f) => f.endsWith(".js")).map((f) => [f, read(f)] as const);
+      const catalog = readCweCatalog(golden("cwe.json.gz"))!;
+      const rooms = Object.values(goldenRecords()).filter((r) => r.state === "PUBLISHED" && (r as unknown as CveRecord).engine === null);
+      expect(rooms.length).toBeGreaterThanOrEqual(3);
+      let checked = 0;
+      for (const record of rooms) {
+        const plan = analystPlan(record as unknown as CveRecord, catalog)!;
+        for (const spec of plan.specs) {
+          const right = spec.options!.find((o) => spec.accept.includes(o.value))!;
+          // the accepted (opaque) value, and the right label when it comes from the data (CWE names)
+          const secrets = [...spec.accept, ...(spec.group === "weakness" ? [right.label] : [])];
+          for (const secret of secrets) {
+            for (const [f, text] of js) expect(text.includes(secret), `${record.id} ${spec.id} answer in ${f}`).toBe(false);
+            checked++;
+          }
+        }
+      }
+      expect(checked).toBeGreaterThanOrEqual(8);
+    });
+
     it("static rooms and the 404 page carry no question data (prompts, salts, hashes)", () => {
       for (const page of [...staticRooms(), "404.html"]) {
         const html = read(page);
         expect(html, page).not.toMatch(/[0-9a-f]{64}/);
         expect(html, page).not.toContain(t("questions.year.prompt"));
         expect(html, page).not.toContain(t("questions.kev.prompt"));
+        expect(html, page).not.toContain(t("engine.analyst.exploited.prompt"));
         expect(html, page).not.toMatch(/&quot;salt&quot;|"salt"|&quot;answers&quot;|"answers"/);
         expect(new JSDOM(html).window.document.querySelector(".question"), page).toBeNull();
       }

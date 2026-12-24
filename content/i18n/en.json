@@ -165,7 +165,6 @@
     },
     "lab": {
       "simulationSoon": "A safe simulation of {name} in a made-up app will appear here. It is not built yet.",
-      "analystSoon": "There is no simulation for this weakness type yet. An Analyst Lab will appear here: read the CVSS vector, find facts in the official description, and identify the weakness type.",
       "fictional": "Labs use made-up apps only, never the real product."
     },
     "defend": {
@@ -562,6 +561,229 @@
         "heading": "What happened"
       },
       "explainLabel": "What happened:"
+    },
+    "analyst": {
+      "label": "Analyst Lab",
+      "intro": "Read this CVE record the way a security analyst does. Every answer comes from the record itself.",
+      "noSimulation": "No simulation exists yet for this type of weakness.",
+      "inferred": "The weakness type of this room was inferred from the description; the CVE record does not give a CWE for it.",
+      "rejected": "This CVE ID was rejected by the CVE Program, so there is no lab.",
+      "questionsLabel": "Questions for lab task {n}",
+      "tasks": {
+        "cvss": "Lab task 1: Break down the CVSS vector",
+        "description": "Lab task 2: Read the official description",
+        "weakness": "Lab task 3: Identify the weakness type",
+        "exploited": "Lab task 4: Exploited or not?"
+      },
+      "cvss": {
+        "intro": "A CVSS vector is a short code that says how a weakness can be attacked and what it can hurt. This record's vector uses CVSS version {version}. Open each part to see what it means.",
+        "vectorLabel": "Vector from the record:",
+        "partsLabel": "Parts of the vector",
+        "notScored": "Not scored: the record has no CVSS score, so there is no vector to break down. This task has no question.",
+        "noVector": "The record gives a CVSS score but no vector, so there is nothing to break down. This task has no question.",
+        "unreadable": "The record's CVSS vector could not be read, so it is shown as it is, with no questions:",
+        "extra": "Other parts of the vector (temporal, threat, environmental or supplemental), not explained here:",
+        "prompt": "The vector contains {part}. What does {part} mean?",
+        "hint": "{part} is the {name} part. Open {part} in the list of parts above.",
+        "metrics": {
+          "AV": "Attack Vector",
+          "AC": "Attack Complexity",
+          "AT": "Attack Requirements",
+          "PR": "Privileges Required",
+          "UI": "User Interaction",
+          "S": "Scope",
+          "C": "Confidentiality impact",
+          "I": "Integrity impact",
+          "A": "Availability impact",
+          "Au": "Authentication",
+          "VC": "Confidentiality impact on the vulnerable system",
+          "VI": "Integrity impact on the vulnerable system",
+          "VA": "Availability impact on the vulnerable system",
+          "SC": "Confidentiality impact on other (subsequent) systems",
+          "SI": "Integrity impact on other (subsequent) systems",
+          "SA": "Availability impact on other (subsequent) systems"
+        },
+        "values": {
+          "AV": {
+            "N": {
+              "label": "Network",
+              "text": "An attacker can reach the weakness over a network, possibly from anywhere on the internet."
+            },
+            "A": {
+              "label": "Adjacent",
+              "text": "An attacker must be on a nearby or shared network, such as the same local network."
+            },
+            "L": {
+              "label": "Local",
+              "text": "An attacker needs access to the device itself, for example a user account on it."
+            },
+            "P": {
+              "label": "Physical",
+              "text": "An attacker must physically touch or handle the device."
+            }
+          },
+          "AC": {
+            "L": {
+              "label": "Low",
+              "text": "No special conditions are needed: an attack can succeed again and again."
+            },
+            "H": {
+              "label": "High",
+              "text": "An attack only works under conditions the attacker does not control, so it is harder."
+            }
+          },
+          "AC2": {
+            "L": {
+              "label": "Low",
+              "text": "No special conditions are needed for an attack to work."
+            },
+            "M": {
+              "label": "Medium",
+              "text": "Some special conditions are needed for an attack to work."
+            },
+            "H": {
+              "label": "High",
+              "text": "Very specific conditions are needed, so an attack is hard to carry out."
+            }
+          },
+          "AT": {
+            "N": {
+              "label": "None",
+              "text": "The attack does not depend on any special setup of the target."
+            },
+            "P": {
+              "label": "Present",
+              "text": "The attack only works when the target is set up or running in a certain way."
+            }
+          },
+          "PR": {
+            "N": {
+              "label": "None",
+              "text": "The attacker needs no account or permissions at all."
+            },
+            "L": {
+              "label": "Low",
+              "text": "The attacker needs a basic, ordinary user account."
+            },
+            "H": {
+              "label": "High",
+              "text": "The attacker needs an administrator or similar powerful account."
+            }
+          },
+          "Au": {
+            "N": {
+              "label": "None",
+              "text": "The attacker does not need to log in."
+            },
+            "S": {
+              "label": "Single",
+              "text": "The attacker must log in once."
+            },
+            "M": {
+              "label": "Multiple",
+              "text": "The attacker must log in two or more times."
+            }
+          },
+          "UI3": {
+            "N": {
+              "label": "None",
+              "text": "No other person has to do anything for the attack to work."
+            },
+            "R": {
+              "label": "Required",
+              "text": "Another person, such as a user, has to take some action, like clicking a link."
+            }
+          },
+          "UI4": {
+            "N": {
+              "label": "None",
+              "text": "No other person has to do anything for the attack to work."
+            },
+            "P": {
+              "label": "Passive",
+              "text": "A user takes part without meaning to, for example by just opening a page."
+            },
+            "A": {
+              "label": "Active",
+              "text": "A user has to take a deliberate action, such as installing or clicking something."
+            }
+          },
+          "S": {
+            "U": {
+              "label": "Unchanged",
+              "text": "The harm stays inside the part of the system that has the weakness."
+            },
+            "C": {
+              "label": "Changed",
+              "text": "The harm can reach other parts of the system beyond the weak one."
+            }
+          },
+          "CIA": {
+            "H": {
+              "label": "High",
+              "text": "A serious loss: for example all data can be read or changed, or the service stops completely."
+            },
+            "L": {
+              "label": "Low",
+              "text": "A limited loss: some data or some service is affected."
+            },
+            "N": {
+              "label": "None",
+              "text": "No loss of this kind."
+            }
+          },
+          "CIA2": {
+            "N": {
+              "label": "None",
+              "text": "No loss of this kind."
+            },
+            "P": {
+              "label": "Partial",
+              "text": "A partial loss: some data or some service is affected."
+            },
+            "C": {
+              "label": "Complete",
+              "text": "A complete loss: everything of this kind is affected."
+            }
+          }
+        }
+      },
+      "description": {
+        "intro": "The official description comes from the CVE record. Read it, then answer the questions. Answers are checked against the record's fields.",
+        "sourcePrompt": "Who wrote the official description in a CVE record?",
+        "sourceHint": "A CVE record is published by a CNA (CVE Numbering Authority), and the description is part of the CNA's record.",
+        "sourceOptions": {
+          "cna": "The CNA (CVE Numbering Authority) that published the record",
+          "site": "CVEpiC, this website",
+          "anyone": "Anyone, like a wiki page",
+          "finder": "Always the person who found the weakness"
+        },
+        "avPrompt": "Read the description: from where could an attacker reach this weakness? Your answer is checked against the record's CVSS vector (the AV part).",
+        "avHint": "Words like “remote” or “over the network” point to Network; “local” points to access on the device. The AV part of the vector in lab task 1 holds the answer."
+      },
+      "weakness": {
+        "intro": "A CWE ID names the type of weakness. The record names {cwe}.",
+        "more": "The record names more than one CWE; this question is about the first one listed in the MITRE CWE list: {cwe}.",
+        "prompt": "Which of these is the name of {cwe} in the MITRE CWE list?",
+        "hint": "Task 3 of this room links {cwe} on the MITRE CWE site; the page title there is its name.",
+        "family": "The other choices are real CWEs from the same family (related weaknesses), so read carefully.",
+        "none": "The CVE record does not say which weakness type this is (it names no CWE), so this task has no question.",
+        "noName": "The record names {cwe}, but its name could not be loaded from the MITRE CWE list, so this task has no question.",
+        "loading": "Loading the MITRE CWE list…"
+      },
+      "exploited": {
+        "kevYes": "In KEV: CISA lists this CVE in its Known Exploited Vulnerabilities catalog since {date}. That means there is reliable evidence that attackers have used it.",
+        "kevNo": "Not in KEV: CISA's Known Exploited Vulnerabilities catalog does not list this CVE. That is not proof that it is safe; it means the catalog has no confirmed evidence of attacks.",
+        "epss": "EPSS (from FIRST) estimates a {percent} chance that this CVE will be exploited in the next 30 days. That is higher than {percentile} of all scored CVEs. EPSS is an estimate, not evidence.",
+        "noEpss": "There is no EPSS score for this CVE, so there is no estimate of the chance of exploitation.",
+        "prompt": "Based on this record, is there confirmed evidence that attackers exploit this CVE?",
+        "hint": "KEV lists confirmed exploitation; EPSS is only an estimate of the chance. Look at what the record says about KEV.",
+        "options": {
+          "kev": "Yes: it is in CISA's KEV catalog",
+          "none": "No confirmed evidence: it is not in the KEV catalog",
+          "epss": "Yes, because it has an EPSS score"
+        }
+      }
     }
   }
 }

@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cvepic.invalid/schema/cwe.schema.json",
+  "title": "CVEpiC CWE catalog",
+  "description": "cwe.json.gz: MITRE CWE names, kind, status and view-1000 parents of every weakness and grouping (T19, Analyst Lab). Names are plain text.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "cwes"],
+  "properties": {
+    "version": { "type": ["string", "null"] },
+    "cwes": {
+      "type": "object",
+      "propertyNames": { "pattern": "^CWE-[1-9][0-9]{0,5}$" },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "kind", "status", "parents"],
+        "properties": {
+          "name": { "type": "string" },
+          "kind": { "enum": ["weakness", "grouping"] },
+          "status": { "type": ["string", "null"] },
+          "parents": {
+            "type": "array",
+            "items": { "type": "string", "pattern": "^CWE-[1-9][0-9]{0,5}$" }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,10 +1,13 @@
-import type { ComponentType, JSX } from "preact";
+import type { ComponentChildren, ComponentType, JSX } from "preact";
+import AnalystLab from "../../../engines/analyst/AnalystLab";
+import { readCweCatalog } from "../../../engines/analyst/distractors";
+import { ANALYST_TASKS, analystQuestions, type AnalystTaskId, type CatalogState } from "../../../engines/analyst/tasks";
 import SqliLab from "../../../engines/sqli/SqliLab";
 import TraversalLab from "../../../engines/traversal/TraversalLab";
 import XssLab from "../../../engines/xss/XssLab";
 import { useEffect, useRef, useState } from "preact/hooks";
-import { productLabel, vendorLabel } from "../lib/data";
-import type { CveRecord } from "../lib/data-types";
+import { getCweCatalog, productLabel, vendorLabel, type DataResult } from "../lib/data";
+import type { CveRecord, CweCatalog } from "../lib/data-types";
 import { t } from "../lib/i18n";
 import { emptyRoom, loadProgress, mergeRoom, roomPoints, today, updateRoomProgress, type RoomProgress } from "../lib/progress";
 import { autoQuestions, roomDifficulty, type Question } from "../lib/questions";
@@ -22,6 +25,11 @@ import type { TaskStatus } from "./TaskStatus";
 
 interface Props {
   record: CveRecord;
+}
+
+interface RoomProps extends Props {
+  /** Loads the MITRE CWE catalog for the Analyst Lab (tests pass their own). */
+  loadCwe?: () => Promise<DataResult<CweCatalog>>;
 }
 
 const LIST_LIMIT = 10;
@@ -96,16 +104,25 @@ function Weakness({ record }: Props) {
 /** Engines whose simulation lab is built (T16–T18). Other engines keep the placeholder. */
 const LABS: Record<string, ComponentType> = { sqli: SqliLab, xss: XssLab, traversal: TraversalLab };
 
-function Lab({ record }: Props) {
+interface LabProps extends Props {
+  catalog: CatalogState;
+  analystQuestions: (task: AnalystTaskId) => ComponentChildren;
+}
+
+/** Task 4: the engine's Simulation Lab, a placeholder for an engine not built yet, or the Analyst Lab (no engine, T19). */
+function Lab({ record, catalog, analystQuestions }: LabProps) {
   const { engine } = record;
-  const SimLab = engine && Object.hasOwn(LABS, engine) ? LABS[engine] : null;
+  if (!engine) {
+    return (
+      <div class="room-lab">
+        <AnalystLab record={record} catalog={catalog} questions={analystQuestions} />
+      </div>
+    );
+  }
+  const SimLab = Object.hasOwn(LABS, engine) ? LABS[engine] : null;
   return (
     <div class="room-lab">
-      {SimLab ? (
-        <SimLab />
-      ) : (
-        <p>{engine ? t("room.lab.simulationSoon", { name: engineName(engine) }) : t("room.lab.analystSoon")}</p>
-      )}
+      {SimLab ? <SimLab /> : <p>{t("room.lab.simulationSoon", { name: engineName(engine) })}</p>}
       <p class="room-note">{t("room.lab.fictional")}</p>
     </div>
   );
@@ -147,11 +164,10 @@ function References({ record }: Props) {
   );
 }
 
-const CONTENT: Record<RoomTaskId, (p: Props) => JSX.Element> = {
+const CONTENT: Record<Exclude<RoomTaskId, "lab">, (p: Props) => JSX.Element> = {
   summary: Summary,
   affected: Affected,
   weakness: Weakness,
-  lab: Lab,
   defend: Defend,
   references: References,
 };
@@ -161,8 +177,20 @@ const CONTENT: Record<RoomTaskId, (p: Props) => JSX.Element> = {
  * (answers hashed there), so the static HTML holds no question data. Progress is saved in
  * IndexedDB; when that fails the room still works for this visit.
  */
-function useRoomProgress(record: CveRecord, open: string[]) {
+/** True when the room's lab is the Analyst Lab (no engine, published record). */
+const isAnalyst = (record: CveRecord) => !record.engine && record.state === "PUBLISHED";
+const hasPlainCwe = (record: CveRecord) => record.cwe.some((c) => /^CWE-[1-9][0-9]{0,5}$/.test(c));
+
+/** The CWE catalog an Analyst Lab needs (only when the record names a CWE); null when it cannot load. */
+async function cweCatalogFor(record: CveRecord, loadCwe: () => Promise<DataResult<CweCatalog>>) {
+  if (!isAnalyst(record) || !hasPlainCwe(record)) return null;
+  const r = await loadCwe().catch(() => null);
+  return r && r.ok ? readCweCatalog(r.value) : null;
+}
+
+function useRoomProgress(record: CveRecord, open: string[], loadCwe: () => Promise<DataResult<CweCatalog>>) {
   const [questions, setQuestions] = useState<Question[] | null>(null);
+  const [catalog, setCatalog] = useState<CatalogState>("loading");
   const [progress, setProgress] = useState<RoomProgress>(emptyRoom);
   const [storage, setStorage] = useState(true);
   const id = record.id;
@@ -170,9 +198,14 @@ function useRoomProgress(record: CveRecord, open: string[]) {
   useEffect(() => {
     let live = true;
     setQuestions(null);
+    setCatalog("loading");
     setProgress(emptyRoom());
-    autoQuestions(record).then(
-      (q) => live && setQuestions(q),
+    const lab = cweCatalogFor(record, loadCwe).then(async (c) => {
+      if (live) setCatalog(c);
+      return isAnalyst(record) ? analystQuestions(record, c) : [];
+    });
+    Promise.all([autoQuestions(record), lab]).then(
+      ([auto, analyst]) => live && setQuestions([...auto, ...analyst]),
       () => live && setQuestions([]),
     );
     loadProgress().then(
@@ -204,20 +237,21 @@ function useRoomProgress(record: CveRecord, open: string[]) {
     if (unread.length > 0) change((r) => ({ ...r, read: [...new Set([...r.read, ...unread])] }));
   }, [open, questions, progress.read]);
 
-  return { questions, progress, storage, change, ofTask, done };
+  return { questions, catalog, progress, storage, change, ofTask, done };
 }
 
 /**
  * An Auto Room (DESIGN §7.1 layout, §9.2 template): header with badges, the ethics notice,
  * TaskList | TaskPanel | Facts. Every record field is untrusted text and is rendered as text.
- * Task 4 shows the engine's simulation lab when it is built (SQL Injection, XSS, Path Traversal: T16–T18), else a placeholder.
+ * Task 4 shows the engine's simulation lab when it is built (SQL Injection, XSS, Path Traversal: T16–T18),
+ * a placeholder for an engine not built yet, or the Analyst Lab when no engine is mapped (T19).
  */
-export default function Room({ record }: Props) {
+export default function Room({ record, loadCwe = getCweCatalog }: RoomProps) {
   const tasks = roomTasks(record);
   const [open, setOpen] = useState<string[]>(["summary"]);
   const openTask = (id: string) => setOpen((prev) => (prev.includes(id) ? prev : [...prev, id]));
   const toggle = (id: string) => setOpen((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
-  const { questions, progress, storage, change, ofTask, done } = useRoomProgress(record, open);
+  const { questions, catalog, progress, storage, change, ofTask, done } = useRoomProgress(record, open, loadCwe);
   const difficulty = roomDifficulty();
 
   useEffect(() => {
@@ -242,25 +276,36 @@ export default function Room({ record }: Props) {
 
   const status = (id: RoomTaskId): TaskStatus => (done(id) ? "done" : open.includes(id) ? "current" : "todo");
 
+  const box = (q: Question) => (
+    <QuestionBox
+      key={q.id}
+      question={q}
+      difficulty={difficulty}
+      solvedPoints={Object.hasOwn(progress.solved, q.id) ? progress.solved[q.id] : null}
+      hintUsed={progress.hints.includes(q.id)}
+      onHint={() => change((r) => (r.hints.includes(q.id) ? r : { ...r, hints: [...r.hints, q.id] }))}
+      onSolved={(points) => change((r) => ({ ...r, solved: { ...r.solved, [q.id]: Math.max(r.solved[q.id] ?? 0, points) } }))}
+    />
+  );
+
+  /** The questions of one Analyst Lab task, drawn inside that lab task. */
+  const labQuestions = (task: AnalystTaskId) => {
+    const qs = ofTask("lab").filter((q) => q.group === task);
+    if (qs.length === 0) return null;
+    return (
+      <div class="questions" role="group" aria-label={t("engine.analyst.questionsLabel", { n: ANALYST_TASKS.indexOf(task) + 1 })}>
+        {qs.map(box)}
+      </div>
+    );
+  };
+
   const questionList = (task: RoomTaskId) => {
-    const qs = ofTask(task);
+    const qs = ofTask(task).filter((q) => q.group === undefined);
     if (qs.length === 0) return null;
     return (
       <section class="questions" aria-label={t("questionBox.heading")}>
         <h4 class="questions-heading">{t("questionBox.heading")}</h4>
-        {qs.map((q) => (
-          <QuestionBox
-            key={q.id}
-            question={q}
-            difficulty={difficulty}
-            solvedPoints={Object.hasOwn(progress.solved, q.id) ? progress.solved[q.id] : null}
-            hintUsed={progress.hints.includes(q.id)}
-            onHint={() => change((r) => (r.hints.includes(q.id) ? r : { ...r, hints: [...r.hints, q.id] }))}
-            onSolved={(points) =>
-              change((r) => ({ ...r, solved: { ...r.solved, [q.id]: Math.max(r.solved[q.id] ?? 0, points) } }))
-            }
-          />
-        ))}
+        {qs.map(box)}
       </section>
     );
   };
@@ -294,13 +339,18 @@ export default function Room({ record }: Props) {
           <h2 class="sr-only">{t("room.tasksHeading")}</h2>
           <TaskPanel
             tasks={tasks.map((x) => {
-              const Content = CONTENT[x.id];
+              const Content = x.id === "lab" ? null : CONTENT[x.id];
+              const content = Content ? (
+                <Content record={record} />
+              ) : (
+                <Lab record={record} catalog={catalog} analystQuestions={labQuestions} />
+              );
               return {
                 ...x,
                 status: status(x.id),
                 content: (
                   <>
-                    <Content record={record} />
+                    {content}
                     {questionList(x.id)}
                   </>
                 ),

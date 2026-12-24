@@ -43,6 +43,7 @@ _FIXED = {
     "lists/recent.json.gz": ("lists.schema.json", "recent"),
     "lists/featured.json.gz": ("lists.schema.json", "featured"),
     "stats/trends.json.gz": ("trends.schema.json", None),
+    "cwe.json.gz": ("cwe.schema.json", None),
 }
 
 

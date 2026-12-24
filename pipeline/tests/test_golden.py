@@ -44,7 +44,7 @@ def test_golden_snapshot_has_every_file_kind():
     names = set(_tree(GOLDEN))
     for name in ("meta.json.gz", "lists/kev.json.gz", "lists/recent.json.gz",
                  "lists/featured.json.gz", "stats/trends.json.gz", "cve/2021/83.json.gz",
-                 "index/2021.json.gz", "vendor/microsoft.json.gz"):
+                 "index/2021.json.gz", "vendor/microsoft.json.gz", "cwe.json.gz"):
         assert name in names, name
 
 

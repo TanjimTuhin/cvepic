@@ -1075,4 +1075,54 @@
   .traversal-explain {
     margin-top: 0.5rem;
   }
+  /* T19 Analyst Lab: tested text/border tokens only; every state is said in words. */
+  .analyst-lab p + p,
+  .analyst-lab p + ul,
+  .analyst-lab ul + p {
+    margin-top: 0.75rem;
+  }
+  .analyst-notice {
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--border);
+    border-left-width: 4px;
+    border-radius: 0.5rem;
+    background: var(--surface);
+  }
+  .analyst-task {
+    margin-top: 1.5rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border);
+  }
+  .analyst-task-heading {
+    margin-bottom: 0.5rem;
+    font-weight: 700;
+  }
+  .analyst-vector {
+    overflow-wrap: anywhere;
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+  }
+  .analyst-metrics {
+    display: grid;
+    gap: 0.25rem;
+    margin-top: 0.5rem;
+  }
+  .analyst-metric {
+    padding: 0.25rem 0.5rem;
+    border: 1px solid var(--border);
+    border-radius: 0.375rem;
+  }
+  .analyst-metric summary {
+    cursor: pointer;
+  }
+  .analyst-metric summary code {
+    font-family: var(--font-mono);
+    font-weight: 700;
+  }
+  .analyst-metric[open] p {
+    margin-top: 0.25rem;
+  }
+  .analyst-rejected {
+    font-weight: 700;
+  }
 }

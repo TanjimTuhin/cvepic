@@ -268,6 +268,21 @@ describe("getMeta / getList", () => {
   });
 });
 
+describe("getCweCatalog (T19)", () => {
+  it("loads the CWE catalog of the golden build", async () => {
+    const r = await createDataClient({ baseUrl: BASE, fetch: goldenFetch() }).getCweCatalog();
+    expect(r).toEqual({ ok: true, value: golden("cwe.json.gz") });
+    if (r.ok) expect(r.value.cwes["CWE-79"]?.name).toBe("Improper Neutralization of Input During Web Page Generation");
+  });
+
+  it("a catalog without a cwes object is corrupt; a missing one is not-found", async () => {
+    const bad = createDataClient({ baseUrl: BASE, fetch: fakeFetch({ "cwe.json.gz": gz({ cwes: [] }) }) });
+    await expect(bad.getCweCatalog()).resolves.toMatchObject({ ok: false, error: { kind: "corrupt" } });
+    const none = createDataClient({ baseUrl: BASE, fetch: fakeFetch({}) });
+    await expect(none.getCweCatalog()).resolves.toMatchObject({ ok: false, error: { kind: "not-found" } });
+  });
+});
+
 describe("getIndex", () => {
   it("loads a one-file year from the golden build", async () => {
     const r = await createDataClient({ baseUrl: BASE, fetch: goldenFetch() }).getIndex(2021);

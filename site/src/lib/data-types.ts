@@ -153,3 +153,16 @@ export type VendorFile = {
   year: number;
   cves: string[];
 };
+
+// ---- cwe.schema.json
+
+/** cwe.json.gz: MITRE CWE names, kind, status and view-1000 parents of every weakness and grouping (T19, Analyst Lab). Names are plain text. */
+export type CweCatalog = {
+  version: string | null;
+  cwes: Record<string, {
+    name: string;
+    kind: "weakness" | "grouping";
+    status: string | null;
+    parents: string[];
+  }>;
+};

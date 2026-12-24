@@ -230,16 +230,15 @@ describe("Room tasks", () => {
     for (const a of record.affected) if (a.product) expect(lab.textContent!.toLowerCase()).not.toContain(a.product.toLowerCase());
   });
 
-  it("lab: other engines keep their placeholder until their lab exists; no engine = Analyst Lab placeholder", () => {
+  it("lab: other engines keep their placeholder until their lab exists, and no Analyst Lab", () => {
     render(<Room record={sampleRecord({ engine: "uaf", cwe: ["CWE-416"] })} />);
     expect(panel("lab").textContent).toContain(t("room.lab.simulationSoon", { name: t("engines.uaf") }));
-    expect(panel("lab").querySelector(".sqli-lab, .xss-lab, .traversal-lab, input")).toBeNull();
+    expect(panel("lab").querySelector(".sqli-lab, .xss-lab, .traversal-lab, .analyst-lab, input")).toBeNull();
+    // T19: with no engine the lab is the Analyst Lab (site/tests/engines/analyst-lab.test.tsx).
     cleanup();
     render(<Room record={sampleRecord({ engine: null, engineSource: null })} />);
-    expect(panel("lab").textContent).toContain(t("room.lab.analystSoon"));
-    // T19: the Analyst Lab never asks about versions or vendors, so the placeholder must not promise it.
-    expect(t("room.lab.analystSoon")).not.toMatch(/version|vendor/i);
-    expect(panel("lab").querySelector("input, textarea")).toBeNull();
+    expect(panel("lab").querySelector(".analyst-lab")).not.toBeNull();
+    expect(panel("lab").textContent).not.toContain(t("room.lab.fictional"));
   });
 
   it("lab: an engine name that is an Object.prototype key gets the placeholder, not a lab", () => {

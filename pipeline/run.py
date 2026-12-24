@@ -124,6 +124,7 @@ class BuildInputs:
     epss: dict
     cwe_parents: dict[str, list[str]]
     sources: dict
+    cwe: dict  # the parsed MITRE CWE list, for cwe.json.gz (T19)
 
 
 def _build_inputs(sample: bool, cache_dir: Path) -> BuildInputs:
@@ -151,6 +152,7 @@ def _build_inputs(sample: bool, cache_dir: Path) -> BuildInputs:
         cwe_parents={k: list(v["parents"]) for k, v in cwe_feed.records.items()},
         sources={"cveList": release, "kev": kev_feed.version, "epss": epss_feed.version,
                  "cwe": cwe_feed.version},
+        cwe=cwe_feed.records,
     )
 
 
@@ -193,7 +195,7 @@ def build(sample: bool, cache_dir: Path = DEFAULT_CACHE_DIR, out_dir: Path = DEF
                 yield record
 
         summary = write_data(records(), Path(out_dir), build_date=build_date or _today(),
-                             sources=inputs.sources, featured=featured)
+                             sources=inputs.sources, featured=featured, cwe=inputs.cwe)
     except (BuildError, FetchError, OutputDirError, ValueError) as exc:
         print(f"build: error: {exc}", file=sys.stderr)
         return 1

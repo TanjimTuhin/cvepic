@@ -10,6 +10,7 @@
 // CSP and CLAUDE.md forbid). Record text is untrusted: render it as text, never as HTML.
 import { t } from "./i18n";
 import type {
+  CweCatalog,
   CveRecord,
   FeaturedList,
   IndexFile,
@@ -252,11 +253,20 @@ export function createDataClient(options: { baseUrl?: string; fetch?: FetchLike 
     return { ok: true, value: { slug: v.slug, name: v.name, cves } };
   }
 
-  return { getCve, getIndex, getList, getMeta, getVendor };
+  const isCweCatalog = (v: unknown): v is CweCatalog => isObject(v) && isObject(v.cwes) && !Array.isArray(v.cwes);
+
+  /** MITRE CWE names and parents (cwe.json.gz, T19). Entries are checked again where they are used. */
+  function getCweCatalog(): Promise<DataResult<CweCatalog>> {
+    return file("cwe.json.gz", isCweCatalog);
+  }
+
+  return { getCve, getCweCatalog, getIndex, getList, getMeta, getVendor };
 }
 
 const defaultClient = createDataClient();
 
+/** The MITRE CWE catalog (names, parents), or a typed error. Never throws. */
+export const getCweCatalog = defaultClient.getCweCatalog;
 /** A full CVE record, or a typed error. Never throws. */
 export const getCve = defaultClient.getCve;
 /** The search index rows of one year, or a typed error. Never throws. */

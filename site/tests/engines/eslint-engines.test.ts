@@ -9,8 +9,8 @@ const engines = fileURLToPath(new URL("../../../engines", import.meta.url));
 const site = fileURLToPath(new URL("../..", import.meta.url));
 const eslint = new ESLint({ cwd: engines });
 
-async function errors(code: string, file = "x.ts"): Promise<string[]> {
-  const [res] = await eslint.lintText(code, { filePath: `${engines}/core/${file}` });
+async function errors(code: string, file = "x.ts", dir = "core"): Promise<string[]> {
+  const [res] = await eslint.lintText(code, { filePath: `${engines}/${dir}/${file}` });
   return res.messages.filter((m) => m.severity === 2).map((m) => m.message);
 }
 
@@ -52,6 +52,11 @@ describe("ESLint engines ban", () => {
     expect(await errors(code, name.includes("dangerously") ? "x.tsx" : "x.ts")).not.toEqual([]);
   });
 
+  // T19: the Analyst Lab lives in engines/analyst/ and gets the same ban.
+  it.each(BANNED)("forbids %s in engines/analyst/", async (name, code) => {
+    expect(await errors(code, name.includes("dangerously") ? "x.tsx" : "x.ts", "analyst")).not.toEqual([]);
+  });
+
   it.each([
     ["plain logic", "export const f = (s: string) => s.includes(\"'\");"],
     ["a local named cookie", "export const cookie = { name: 'x' };"],
@@ -64,6 +69,7 @@ describe("ESLint engines ban", () => {
     const results = await eslint.lintFiles(["."]);
     const problems = results.flatMap((r) => r.messages.map((m) => `${r.filePath}:${m.line} ${m.message}`));
     expect(results.some((r) => r.filePath.endsWith("runner.ts"))).toBe(true);
+    expect(results.some((r) => /analyst[\\/]tasks\.ts$/.test(r.filePath))).toBe(true);
     expect(problems).toEqual([]);
   });
 
