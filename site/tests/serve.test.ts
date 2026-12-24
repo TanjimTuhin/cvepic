@@ -66,7 +66,9 @@ describe("static server", () => {
   });
 
   it("never serves files outside its folders", async () => {
-    for (const p of ["/../secret.txt", "/%2e%2e/secret.txt", "/data/../../secret.txt", "/data/%2e%2e%2fsecret.txt", "/%00"]) {
+    for (const p of ["/../secret.txt", "/%2e%2e/secret.txt", "/data/../../secret.txt", "/data/%2e%2e%2fsecret.txt", "/%00", "/index.html%00.txt",
+      "/%5c..%5csecret.txt", "/data/..%5c..%5csecret.txt", "/%2fetc%2fpasswd", "//etc/passwd", `/${encodeURIComponent(join(tmp, "secret.txt"))}`,
+      `/data/${encodeURIComponent(join(tmp, "secret.txt"))}`, "/C:/Windows/win.ini"]) {
       const r = await get(p);
       expect([400, 404]).toContain(r.status);
       expect(await r.text()).not.toBe("outside");
