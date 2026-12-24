@@ -390,6 +390,13 @@ Glossary (hover-এ ব্যাখ্যা), প্রতি engine-এর প
 - সাইটে আসল software-এর বিরুদ্ধে কাজ করা exploit, PoC কোড বা ধাপে ধাপে আক্রমণের নির্দেশ থাকবে না; পাবলিক PoC-এর লিংকও দেওয়া হবে না, শুধু অফিসিয়াল advisory ও patch
 - কোনো vulnerability সাইটেই পাওয়া গেলে জানানোর জন্য `SECURITY.md` ও `/.well-known/security.txt`
 
+**Known limitation (owner decision 2026-12-24):** exploit-detail pages are filtered by host
+(T05 denylist) and by URL path on GitHub, GitLab, Bitbucket, huntr, HackerOne and Full Disclosure
+(T05b). A write-up or PoC on a **personal blog** or any other site not in those rules is not
+detected, because the pipeline decides by URL only and never fetches the page. Such links can
+still appear among a CVE's references; the gap is accepted. Hand-written rooms link official
+sources only.
+
 ## 11. Testing and quality
 
 প্রতিটা pull request-এ CI চলবে; যেকোনো পরীক্ষা ব্যর্থ হলে merge বা deploy হবে না।
@@ -539,8 +546,10 @@ cover 13.2% of published CVEs (31.6% for all nine planned engines).
    known exploit/PoC hosting site, using a small, tested denylist. The site never shows them.
    T05b also drops exploit-detail pages on hosts that carry official notices too, by URL path only
    (`pipeline/exploit_paths.yaml`, no network): huntr bounties, HackerOne reports, Full Disclosure,
-   raw GitHub files, PoC/exploit-named repositories, and every `github.com` link except advisories,
-   commits, pull requests, issues, releases and compares.
+   raw GitHub files, repositories whose name says poc/exploit or is a CVE ID (e.g. `CVE-2021-24807`:
+   every link, even issues and commits), and on `github.com`, `gitlab.com` and `bitbucket.org` every
+   link except advisories, issues, pull/merge requests, commits, compares, tags and releases.
+   `securitylab.github.com` advisories are kept. Known gap: see §10.
 5. **CVSS:** no NVD as a fifth source for now. Show the CNA score, else the ADP score, else "Not scored".
 6. **Inferred engine:** a CVE with no usable CWE may get an engine inferred from clear keywords in its
    description (e.g. "SQL injection", "cross-site scripting", "path traversal"). Each record stores

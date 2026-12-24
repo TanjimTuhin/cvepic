@@ -5,9 +5,10 @@ A host is denied when it equals a denylist entry or is a subdomain of one (label
 `www.exploit-db.com` is denied but `notexploit-db.com` and `exploit-db.com.example.org` are not.
 
 T05b: on hosts that also carry official notices, exploit-detail pages are dropped by URL path
-(exploit_paths.yaml): huntr bounties, HackerOne reports, Full Disclosure, raw GitHub files and
-every github.com link except advisories, commits, pulls, issues, releases and compares of a
-repository whose name does not say poc/exploit. URL only: nothing here touches the network.
+(exploit_paths.yaml): huntr bounties, HackerOne reports, Full Disclosure, raw GitHub files, and
+on GitHub, GitLab and Bitbucket every link except issues, pull/merge requests, commits, releases
+(and a few more, per forge) of a repository whose name neither says poc/exploit nor is a CVE ID.
+URL only: nothing here touches the network.
 """
 
 from __future__ import annotations
@@ -84,13 +85,20 @@ _CAMEL_RE = re.compile(r"[A-Z]+(?![a-z])|[A-Z][a-z]+|[a-z]+|[0-9]+")
 
 
 @dataclass(frozen=True)
+class Forge:
+    hosts: frozenset[str]
+    subgroups: bool  # GitLab: group/subgroup/.../project, ended by "/-/" or a type word
+    keep_top: frozenset[str]
+    keep_paths: tuple[tuple[str, ...], ...]
+    type_words: frozenset[str]
+    drop_repos: frozenset[str]
+
+
+@dataclass(frozen=True)
 class PathRules:
     drop_paths: dict[str, tuple[str, ...]]
-    github_hosts: frozenset[str]
-    github_keep_top: frozenset[str]
-    github_keep_paths: tuple[tuple[str, ...], ...]
     poc_name_words: frozenset[str]
-    drop_repos: frozenset[str]
+    forges: dict[str, Forge]
 
 
 def _str_list(value: object, what: str, pattern: re.Pattern[str]) -> list[str]:
@@ -104,13 +112,46 @@ def _str_list(value: object, what: str, pattern: re.Pattern[str]) -> list[str]:
     return value
 
 
+_FORGE_KEYS = {"hosts", "subgroups", "keep_paths"}
+_FORGE_OPTIONAL = {"keep_top", "type_words", "drop_repos"}
+_KEEP_PATH_RE = re.compile(r"^[a-z0-9_-]+(/[a-z0-9_-]+)*$")
+_TYPE_WORD_RE = re.compile(r"^[a-z0-9_-]+$")
+
+
+def _load_forge(name: str, forge: str, data: object) -> Forge:
+    what = f"{name}: forge {forge}"
+    if not isinstance(data, dict) or not _FORGE_KEYS <= set(data) or (
+        set(data) - _FORGE_KEYS - _FORGE_OPTIONAL
+    ):
+        raise ValueError(f"{what} needs hosts, subgroups, keep_paths "
+                         "(optional: keep_top, type_words, drop_repos)")
+    if not isinstance(data["subgroups"], bool):
+        raise ValueError(f"{what}: subgroups must be true or false")
+
+    def opt(key: str, pattern: re.Pattern[str]) -> frozenset[str]:
+        return frozenset(_str_list(data[key], f"{what} {key}", pattern)) if key in data else (
+            frozenset())
+
+    return Forge(
+        hosts=frozenset(_str_list(data["hosts"], f"{what} hosts", _HOST_RE)),
+        subgroups=data["subgroups"],
+        keep_top=opt("keep_top", _WORD_RE),
+        keep_paths=tuple(
+            tuple(p.split("/"))
+            for p in _str_list(data["keep_paths"], f"{what} keep_paths", _KEEP_PATH_RE)
+        ),
+        type_words=opt("type_words", _TYPE_WORD_RE),
+        drop_repos=opt("drop_repos", _REPO_RE),
+    )
+
+
 def load_path_rules(path: Path = PATH_RULES_PATH) -> PathRules:
     """Read and check exploit_paths.yaml; any problem is a ValueError."""
     name = Path(path).name
     data = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
     if not isinstance(data, dict):
         raise ValueError(f"{name}: expected a mapping")
-    unknown = set(data) - {"drop_paths", "github"}
+    unknown = set(data) - {"drop_paths", "poc_name_words", "forges"}
     if unknown:
         raise ValueError(f"{name}: unknown section {sorted(unknown)[0]!r}")
     drop = data.get("drop_paths")
@@ -127,25 +168,24 @@ def load_path_rules(path: Path = PATH_RULES_PATH) -> PathRules:
                 raise ValueError(f"{name}: drop_paths {host}: bad path {prefix!r} "
                                  "(lowercase, starting with /)")
         drop_paths[host] = tuple(prefixes)
-    gh = data.get("github")
-    if not isinstance(gh, dict) or set(gh) != {
-        "hosts", "keep_top", "keep_paths", "poc_name_words", "drop_repos",
-    }:
-        raise ValueError(f"{name}: github needs exactly hosts, keep_top, keep_paths, "
-                         "poc_name_words, drop_repos")
-    keep_path_re = re.compile(r"^[a-z0-9-]+(/[a-z0-9-]+)*$")
+    raw_forges = data.get("forges")
+    if not isinstance(raw_forges, dict) or not raw_forges:
+        raise ValueError(f"{name}: forges must be a mapping of forge name -> rules")
+    forges: dict[str, Forge] = {}
+    seen_hosts: set[str] = set()
+    for forge, rules in raw_forges.items():
+        if not isinstance(forge, str) or not _WORD_RE.match(forge):
+            raise ValueError(f"{name}: forges: bad forge name {forge!r}")
+        forges[forge] = _load_forge(name, forge, rules)
+        if seen_hosts & forges[forge].hosts:
+            raise ValueError(f"{name}: forges: a host is in more than one forge")
+        seen_hosts |= forges[forge].hosts
     return PathRules(
         drop_paths=drop_paths,
-        github_hosts=frozenset(_str_list(gh["hosts"], f"{name}: github hosts", _HOST_RE)),
-        github_keep_top=frozenset(_str_list(gh["keep_top"], f"{name}: github keep_top", _WORD_RE)),
-        github_keep_paths=tuple(
-            tuple(p.split("/"))
-            for p in _str_list(gh["keep_paths"], f"{name}: github keep_paths", keep_path_re)
-        ),
         poc_name_words=frozenset(
-            _str_list(gh["poc_name_words"], f"{name}: github poc_name_words", _WORD_RE)
+            _str_list(data.get("poc_name_words"), f"{name}: poc_name_words", _WORD_RE)
         ),
-        drop_repos=frozenset(_str_list(gh["drop_repos"], f"{name}: github drop_repos", _REPO_RE)),
+        forges=forges,
     )
 
 
@@ -182,6 +222,28 @@ def name_words(name: str) -> set[str]:
     return words
 
 
+# A CVE ID anywhere in a repository name: CVE-2021-24807, cve_2021_24807, CVE.2021.44228,
+# cve20211234, My-CVE-2021-1234-notes (owner decision 2026-12-24). Not cvelistV5 or cve-bin-tool.
+CVE_NAME_RE = re.compile(r"cve[-_.]?\d{4}[-_.]?\d{4,}", re.IGNORECASE)
+
+
+def _split_repo(
+    forge: Forge, segs: list[str], low: list[str]
+) -> tuple[list[str], list[str]] | None:
+    """(project path segments, lowercased path after it), or None for a link that is not inside
+    a repository (the site itself, an owner page, a GitLab snippet ...)."""
+    if not forge.subgroups:
+        return (segs[:2], low[2:]) if len(segs) >= 2 else None
+    if "-" in low:
+        i = low.index("-")
+        return (segs[:i], low[i + 1:]) if i >= 2 else None
+    firsts = {keep[0] for keep in forge.keep_paths} | forge.type_words
+    for i in range(2, len(low)):
+        if low[i] in firsts:
+            return segs[:i], low[i:]
+    return (segs, []) if len(segs) >= 2 else None
+
+
 def exploit_detail_rule(url: str, rules: PathRules | None = None) -> str | None:
     """The name of the T05b rule that drops this https URL, or None if it is kept."""
     r = default_path_rules() if rules is None else rules
@@ -195,19 +257,26 @@ def exploit_detail_rule(url: str, rules: PathRules | None = None) -> str | None:
                 want = [s for s in prefix.split("/") if s]
                 if low[:len(want)] == want:
                     return f"path:{entry}"
-    if host not in r.github_hosts:
+    found = next(((n, f) for n, f in r.forges.items() if host in f.hosts), None)
+    if found is None:
         return None
-    if low[:1] and low[0] in r.github_keep_top:
+    name, forge = found
+    if low[:1] and low[0] in forge.keep_top:
         return None
-    if len(segs) < 3:
-        return "github:path-type"  # github.com itself, an owner page or a repository root
-    if f"{low[0]}/{low[1]}" in r.drop_repos:
-        return "github:named-repo"
-    if name_words(segs[1]) & r.poc_name_words:
-        return "github:poc-name"
-    if any(tuple(low[2:2 + len(keep)]) == keep for keep in r.github_keep_paths):
+    split = _split_repo(forge, segs, low)
+    if split is None:
+        return f"{name}:path-type"  # the site itself, an owner page, a snippet ...
+    project, rest = split
+    if "/".join(project).lower() in forge.drop_repos:
+        return f"{name}:named-repo"
+    names = project[1:]  # repository name, and GitLab subgroups; not the owner
+    if any(name_words(n) & r.poc_name_words for n in names):
+        return f"{name}:poc-name"
+    if any(CVE_NAME_RE.search(n) for n in names):
+        return f"{name}:cve-name"
+    if any(tuple(rest[:len(keep)]) == keep for keep in forge.keep_paths):
         return None
-    return "github:path-type"
+    return f"{name}:path-type"
 
 
 def filter_references(refs: Iterable[object], denylist: frozenset[str] | None = None) -> list[str]:
