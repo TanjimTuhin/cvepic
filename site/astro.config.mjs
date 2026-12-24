@@ -4,6 +4,7 @@ import preact from "@astrojs/preact";
 import tailwindcss from "@tailwindcss/vite";
 import { searchForWorkspaceRoot } from "vite";
 import { fileURLToPath } from "node:url";
+import { devPages } from "./src/lib/dev-pages.ts";
 import { CSP_DIRECTIVES, CSP_SCRIPT_SRC, CSP_STYLE_SRC } from "./src/lib/security.ts";
 
 // Static output only. Nothing may be inlined into the HTML: the CSP
@@ -12,7 +13,8 @@ export default defineConfig({
   output: "static",
   base: "/",
   trailingSlash: "always",
-  integrations: [preact()],
+  // devPages(): /dev/components on `astro dev` only, never in the build.
+  integrations: [preact(), devPages()],
   // Astro writes the CSP <meta> itself and adds a sha256 hash for each inline
   // script/style it must emit (the island loader). Never 'unsafe-inline'.
   security: {

@@ -1,0 +1,92 @@
+---
+// Dev-only component gallery (T10). Served by `astro dev` at /dev/components;
+// never part of the production build (see src/lib/dev-pages.ts).
+import BaseLayout from "../layouts/BaseLayout.astro";
+import CveCard from "../components/CveCard";
+import EpssMeter from "../components/EpssMeter";
+import FactsPanel from "../components/FactsPanel";
+import GlossaryTerm from "../components/GlossaryTerm";
+import KevBadge from "../components/KevBadge";
+import ProgressBar from "../components/ProgressBar";
+import RoomTypeLabel from "../components/RoomTypeLabel";
+import SeverityBadge from "../components/SeverityBadge";
+import TaskList from "../components/TaskList";
+import TaskPanelDemo from "./TaskPanelDemo";
+import { SAMPLE_RECORD, SAMPLE_TASKS } from "./sample";
+import { t } from "../lib/i18n";
+
+const severities = ["CRITICAL", "HIGH", "MEDIUM", "LOW", "NONE"] as const;
+const r = SAMPLE_RECORD;
+---
+
+<BaseLayout title={t("dev.title")} noindex>
+  <h1 class="text-3xl font-bold">{t("dev.title")}</h1>
+  <p class="mt-2 text-muted">{t("dev.intro")}</p>
+  <p class="text-muted">{t("dev.sampleNote")}</p>
+
+  <div class="mt-8 space-y-10">
+    <section data-component="SeverityBadge" class="space-y-2">
+      <h2 class="text-xl font-semibold">SeverityBadge</h2>
+      <div class="flex flex-wrap gap-2">
+        {severities.map((s) => <SeverityBadge severity={s} score={s === "NONE" ? 0 : 7.5} />)}
+        <SeverityBadge severity="HIGH" />
+        <SeverityBadge severity={null} />
+      </div>
+    </section>
+
+    <section data-component="KevBadge" class="space-y-2">
+      <h2 class="text-xl font-semibold">KevBadge</h2>
+      <div class="flex flex-wrap gap-2"><KevBadge kev={r.kev} /><KevBadge kev={true} /></div>
+    </section>
+
+    <section data-component="EpssMeter" class="space-y-2">
+      <h2 class="text-xl font-semibold">EpssMeter</h2>
+      <div class="flex flex-col gap-2">
+        <EpssMeter epss={r.epss} />
+        <EpssMeter epss={{ score: 0.0004, percentile: 0.12 }} />
+        <EpssMeter epss={null} />
+      </div>
+    </section>
+
+    <section data-component="RoomTypeLabel" class="space-y-2">
+      <h2 class="text-xl font-semibold">RoomTypeLabel</h2>
+      <div class="flex flex-wrap gap-2"><RoomTypeLabel featured={true} /><RoomTypeLabel featured={false} /></div>
+    </section>
+
+    <section data-component="CveCard" class="space-y-2">
+      <h2 class="text-xl font-semibold">CveCard</h2>
+      <div class="grid gap-4 md:grid-cols-2">
+        <CveCard id={r.id} title={r.title} vendor="Example Corp" severity="CRITICAL" score={9.8} kev={true} href="#" />
+        <CveCard id="CVE-2099-0002" title={r.title} vendor={null} severity={null} kev={false} featured={true} href="#" />
+      </div>
+    </section>
+
+    <section data-component="ProgressBar" class="space-y-2">
+      <h2 class="text-xl font-semibold">ProgressBar</h2>
+      <ProgressBar done={3} total={6} />
+      <ProgressBar done={0} total={6} />
+    </section>
+
+    <section data-component="TaskList" class="space-y-2">
+      <h2 class="text-xl font-semibold">TaskList</h2>
+      <TaskList tasks={SAMPLE_TASKS} />
+    </section>
+
+    <section data-component="TaskPanel" class="space-y-2">
+      <h2 class="text-xl font-semibold">TaskPanel</h2>
+      <TaskPanelDemo client:load />
+    </section>
+
+    <section data-component="FactsPanel" class="space-y-2">
+      <h2 class="text-xl font-semibold">FactsPanel</h2>
+      <FactsPanel record={r} client:load />
+    </section>
+
+    <section data-component="GlossaryTerm" class="space-y-2">
+      <h2 class="text-xl font-semibold">GlossaryTerm</h2>
+      <p>
+        <GlossaryTerm term="KEV" definition={t("kev.detailNoDate")} client:load />
+      </p>
+    </section>
+  </div>
+</BaseLayout>

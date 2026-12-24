@@ -45,6 +45,11 @@ describe("static build", () => {
     expect(files).toContain("theme.js");
   });
 
+  it("leaves the dev-only pages out of the production build", () => {
+    expect(files.filter((f) => f.startsWith("dev/") || f.includes("/dev/"))).toEqual([]);
+    for (const f of files.filter((f) => f.endsWith(".html"))) expect(read(f), f).not.toContain("data-component=");
+  });
+
   it("the CSP config is the CLAUDE.md policy", () => {
     expect([...CSP_DIRECTIVES]).toEqual(["default-src 'self'", "object-src 'none'", "base-uri 'self'"]);
     expect(CSP_SCRIPT_SRC).toEqual(["'self'"]);

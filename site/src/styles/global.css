@@ -131,4 +131,196 @@
     background: var(--surface);
     cursor: pointer;
   }
+  /* T10 core components. Every colour below repeats a text label; none carries meaning alone.
+     Only tested token pairs are used (badge fg on badge bg, text/link on bg/surface). */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.125rem 0.5rem;
+    border: 1px solid var(--border);
+    border-radius: 0.25rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.5;
+    background: var(--surface);
+    color: var(--text);
+  }
+  .badge-sev-critical {
+    background: var(--sev-critical-bg);
+    color: var(--sev-critical-fg);
+    border-color: var(--sev-critical-bg);
+  }
+  .badge-sev-high {
+    background: var(--sev-high-bg);
+    color: var(--sev-high-fg);
+    border-color: var(--sev-high-bg);
+  }
+  .badge-sev-medium {
+    background: var(--sev-medium-bg);
+    color: var(--sev-medium-fg);
+    border-color: var(--sev-medium-bg);
+  }
+  .badge-sev-low {
+    background: var(--sev-low-bg);
+    color: var(--sev-low-fg);
+    border-color: var(--sev-low-bg);
+  }
+  .badge-sev-none,
+  .badge-sev-unscored,
+  .badge-auto {
+    color: var(--text-muted);
+  }
+  .badge-kev {
+    border-color: var(--sev-critical-text);
+    border-width: 2px;
+  }
+  .badge-featured {
+    border-color: var(--link);
+  }
+  .epss {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .epss-meter,
+  .progress-bar {
+    width: 8rem;
+    height: 0.75rem;
+    accent-color: var(--link);
+  }
+  .progress {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+  }
+  .cve-card {
+    padding: 1rem;
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+    background: var(--surface);
+  }
+  .cve-card-id {
+    font-family: var(--font-mono);
+    font-weight: 600;
+  }
+  .cve-card-title {
+    margin-top: 0.25rem;
+  }
+  .cve-card-vendor {
+    margin-top: 0.25rem;
+    font-size: 0.875rem;
+    color: var(--text-muted);
+  }
+  .cve-card-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+  }
+  .task-status {
+    display: inline-flex;
+    vertical-align: middle;
+  }
+  .task-list a {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.25rem;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .task-list a[aria-current="step"] {
+    font-weight: 700;
+    text-decoration: underline;
+  }
+  .task-panel-item {
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+    margin-bottom: 0.5rem;
+  }
+  .task-panel-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    padding: 0.75rem 1rem;
+    text-align: left;
+    font-weight: 600;
+    color: var(--text);
+    background: var(--surface);
+    border-radius: 0.5rem;
+    cursor: pointer;
+  }
+  .task-panel-header[aria-expanded="true"] {
+    border-bottom: 1px solid var(--border);
+    border-radius: 0.5rem 0.5rem 0 0;
+  }
+  .task-panel-body {
+    padding: 1rem;
+  }
+  .facts {
+    padding: 1rem;
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+    background: var(--surface);
+    font-size: 0.875rem;
+  }
+  .facts h2 {
+    font-size: 1.125rem;
+    font-weight: 700;
+  }
+  .facts h3 {
+    margin-top: 1rem;
+    font-weight: 600;
+  }
+  .facts dt {
+    color: var(--text-muted);
+  }
+  .facts code,
+  .facts-ref {
+    overflow-wrap: anywhere;
+  }
+  .facts-list li {
+    padding: 0.125rem 0;
+  }
+  .facts-more {
+    margin-top: 0.25rem;
+    padding: 0.25rem 0.5rem;
+    border: 1px solid var(--border);
+    border-radius: 0.25rem;
+    color: var(--link);
+    cursor: pointer;
+  }
+  .glossary {
+    position: relative;
+    display: inline-block;
+  }
+  .glossary-term {
+    color: inherit;
+    text-decoration: underline dotted;
+    text-underline-offset: 3px;
+    cursor: help;
+  }
+  .glossary-tip {
+    position: absolute;
+    left: 0;
+    top: 100%;
+    z-index: 40;
+    width: max-content;
+    max-width: 20rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: 0.25rem;
+    background: var(--surface);
+    color: var(--text);
+    font-size: 0.875rem;
+    font-weight: 400;
+  }
+  .glossary-tip[hidden] {
+    display: none;
+  }
 }

@@ -39,5 +39,77 @@
   "data": {
     "vendorNotSpecified": "Vendor not specified",
     "productNotSpecified": "Product not specified"
+  },
+  "severity": {
+    "label": "CVSS severity: ",
+    "CRITICAL": "Critical",
+    "HIGH": "High",
+    "MEDIUM": "Medium",
+    "LOW": "Low",
+    "NONE": "None",
+    "notScored": "Not scored"
+  },
+  "kev": {
+    "label": "Exploited",
+    "detail": "Listed in the CISA Known Exploited Vulnerabilities catalog since {date}",
+    "detailNoDate": "Listed in the CISA Known Exploited Vulnerabilities catalog"
+  },
+  "epss": {
+    "value": "EPSS {percent}",
+    "detail": "Estimated chance of exploitation in the next 30 days: {percent}. Higher than {percentile} of scored CVEs.",
+    "none": "No EPSS score"
+  },
+  "room": {
+    "label": "Room type: ",
+    "auto": "Auto room",
+    "featured": "Featured room"
+  },
+  "card": {
+    "vendor": "Vendor:"
+  },
+  "progress": {
+    "label": "Room progress",
+    "tasks": "{done} of {total} tasks done"
+  },
+  "tasks": {
+    "listLabel": "Tasks",
+    "number": "Task {n}",
+    "status": {
+      "done": "Done",
+      "current": "In progress",
+      "todo": "Not started"
+    }
+  },
+  "facts": {
+    "heading": "Facts",
+    "affected": "Affected",
+    "noAffected": "No affected products listed",
+    "versions": "Versions:",
+    "weakness": "Weakness (CWE)",
+    "noCwe": "No CWE given",
+    "cvss": "CVSS",
+    "vector": "Vector:",
+    "scoreFrom": "Score from:",
+    "source": {
+      "cna": "CNA (the organisation that published the CVE)",
+      "adp": "ADP (an authorised data publisher, not the CNA)"
+    },
+    "epss": "EPSS",
+    "kev": "Known exploited",
+    "kevNo": "Not in the CISA KEV catalog",
+    "kevDue": "CISA due date:",
+    "timeline": "Timeline",
+    "published": "Published:",
+    "updated": "Last updated:",
+    "kevAdded": "Added to KEV:",
+    "references": "Official references",
+    "noReferences": "No references",
+    "showAll": "Show all ({count})",
+    "showLess": "Show fewer"
+  },
+  "dev": {
+    "title": "Component gallery",
+    "intro": "Development only. This page is not part of the production build.",
+    "sampleNote": "All data on this page is made up."
   }
 }

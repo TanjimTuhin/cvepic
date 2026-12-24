@@ -341,15 +341,15 @@ later move to Cloudflare R2). Uses the shared test-case file from T06.
 ---
 
 ### T10 — Core components
-Status: TODO · Depends on: T08
+Status: DONE · Depends on: T08
 
 **Build** SeverityBadge, KevBadge, EpssMeter, RoomTypeLabel (Auto / Featured), CveCard,
 ProgressBar, TaskList, TaskPanel (accordion), Facts panel, GlossaryTerm (hover/focus tooltip).
 A simple `/dev/components` page showing all of them (excluded from production build).
 
 **Acceptance criteria**
-- [ ] Each component has a test; colour is never the only signal (text label present)
-- [ ] All interactive parts work with keyboard only
+- [x] Each component has a test; colour is never the only signal (text label present)
+- [x] All interactive parts work with keyboard only
 
 ---
 
@@ -638,3 +638,5 @@ Email notification on failure is GitHub's default; document it in README.
 - 2026-12-24 · T08 review fixes · The OFL 1.1 licence texts now ship with the self-hosted fonts (`/fonts/Inter-OFL.txt`, `/fonts/JetBrainsMono-OFL.txt`; build test). **For T23:** link them from the About page. ESLint ban widened: `setHTMLUnsafe`, `parseHTMLUnsafe`, `createContextualFragment`, and `Function` reached via `window`/`globalThis`/`self` (105 Vitest tests). Outside the plan's file list: `public/favicon.svg` (a missing favicon gave a Lighthouse console 404).
 - 2026-12-24 · T09 · `site/src/lib/data.ts`: `shardPath` (BigInt, exact; the 20 shared cases pass), `getCve`, `getIndex` (joins the parts meta lists), `getList`, `getMeta`, `getVendor` (joins a split vendor's year files, oldest first), `vendorLabel`/`productLabel` ("Vendor/Product not specified" in en.json). Every call returns `{ ok, value } | { ok: false, error }` with `not-found` (reason `invalid-id`/`invalid-slug`/`invalid-year`/`invalid-name`/`no-file`/`no-record`), `network` or `corrupt`, never throws. gzip magic → `DecompressionStream`, else plain JSON; 10 MB decompressed cap; in-memory promise cache per client (failures not kept); `createDataClient({ baseUrl, fetch })`, default base `PUBLIC_DATA_BASE_URL` or `${BASE_URL}data/`. File paths taken from meta/vendor files must match their own `index/{year}` / `vendor/{slug}/` pattern.
   Types: `site/scripts/gen-data-types.mjs` (`npm --prefix site run gen:types`) writes `src/lib/data-types.ts` from `pipeline/schema/*.json`; a test fails when it is stale. Only outer shapes are checked at runtime (Ajv needs `new Function`, banned by the CSP); the pipeline validates fully before deploy. 160 Vitest tests (55 new, golden sample build served through a fake fetch).
+- 2026-12-24 · T10 · Preact components in `site/src/components/`: SeverityBadge ("Not scored" for null), KevBadge, EpssMeter (native `<meter>`), RoomTypeLabel, CveCard (fits an index row; caller passes `href`), ProgressBar (native `<progress>`), TaskList (links to `#task-{id}`, `aria-current`), TaskPanel (APG accordion: Enter/Space, arrows, Home/End), FactsPanel (affected, CVSS + CNA/ADP source, CWE, EPSS, KEV, timeline, https-only reference links, "Show all" past 10), GlossaryTerm (APG tooltip: hover/focus, Escape, stays on hover). Every colour repeats a text label; no style attributes. `t()` gains `{name}` placeholders (one pass, missing value throws). Strings in en.json; CSS in global.css (tested tokens only).
+  `/dev/components` = `src/dev/components.astro` (made-up data, `noindex`), injected by `src/lib/dev-pages.ts` on `astro dev` only; build test checks no `dev/` output. 216 Vitest tests (56 new). Left out: TaskPanel is uncontrolled (T13 may need to open a task from TaskList/URL hash); glossary text source is T20.

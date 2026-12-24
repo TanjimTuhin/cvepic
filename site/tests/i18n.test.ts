@@ -29,6 +29,16 @@ describe("t()", () => {
   it("throws when the key names a group, not a string", () => {
     expect(() => t("nav")).toThrow(/nav/);
   });
+  it("fills {name} placeholders as plain text", () => {
+    expect(t("progress.tasks", { done: 3, total: 6 })).toBe("3 of 6 tasks done");
+    expect(t("kev.detail", { date: "<b>x</b>" })).toContain("<b>x</b>");
+  });
+  it("does not re-read placeholders inside filled values", () => {
+    expect(t("progress.tasks", { done: "{total}", total: 6 })).toBe("{total} of 6 tasks done");
+  });
+  it("throws when a placeholder has no value", () => {
+    expect(() => t("progress.tasks", { done: 1 })).toThrow(/total/);
+  });
 });
 
 describe("en.json", () => {
@@ -47,6 +57,8 @@ describe("en.json", () => {
       for (const m of readFileSync(f, "utf8").matchAll(/\bt\(\s*["']([^"']+)["']/g)) used.add(m[1]);
     }
     expect(used.size).toBeGreaterThan(0);
-    for (const key of used) expect(() => t(key), key).not.toThrow();
+    // Any placeholder gets a value here: this checks only that the key exists.
+    const anyVars = new Proxy({}, { get: () => "x" });
+    for (const key of used) expect(() => t(key, anyVars), key).not.toThrow();
   });
 });
