@@ -632,6 +632,16 @@
               "text": "An attack only works under conditions the attacker does not control, so it is harder."
             }
           },
+          "AC4": {
+            "L": {
+              "label": "Low",
+              "text": "The attacker does not have to get around any security protection or learn any secret of the target to make the attack work."
+            },
+            "H": {
+              "label": "High",
+              "text": "The attack only works if the attacker gets around security protections built into the target (such as memory protections) or first learns a secret of the target, such as a key."
+            }
+          },
           "AC2": {
             "L": {
               "label": "Low",

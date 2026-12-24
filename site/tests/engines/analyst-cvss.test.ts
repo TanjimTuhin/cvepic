@@ -83,6 +83,18 @@ describe("parseCvssVector: valid vectors", () => {
     const v2 = parseCvssVector("AV:N/AC:L/Au:N/C:P/I:N/A:N");
     expect(v2.ok && cvssMeaning(v2.metrics[3]).label).toMatch(/partial/i);
   });
+
+  it("AC in v4 means security protections (FIRST CVSS v4.0), not the v3 'conditions' moved to AT", () => {
+    const v3 = parseCvssVector("CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H");
+    const v4 = parseCvssVector("CVSS:4.0/AV:N/AC:H/AT:P/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N");
+    expect(v3.ok && v4.ok).toBe(true);
+    if (v3.ok && v4.ok) {
+      const ac4 = cvssMeaning(v4.metrics[1]).text;
+      expect(ac4).not.toBe(cvssMeaning(v3.metrics[1]).text);
+      expect(ac4).toMatch(/protection|defen[cs]e|secret/i);
+      expect(cvssMeaning(v4.metrics[2]).text).toMatch(/set up|running/i); // AT:P carries the conditions
+    }
+  });
 });
 
 describe("parseCvssVector: missing, unknown and broken vectors (never throws)", () => {

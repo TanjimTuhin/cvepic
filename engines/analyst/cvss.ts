@@ -33,7 +33,7 @@ const BASE: Record<CvssVersion, readonly (readonly [string, string, readonly str
   "3.1": [],
   "4.0": [
     ["AV", "AV", ["N", "A", "L", "P"]],
-    ["AC", "AC", ["L", "H"]],
+    ["AC", "AC4", ["L", "H"]],
     ["AT", "AT", ["N", "P"]],
     ["PR", "PR", ["N", "L", "H"]],
     ["UI", "UI4", ["N", "P", "A"]],
