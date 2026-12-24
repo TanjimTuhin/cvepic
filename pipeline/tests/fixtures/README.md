@@ -9,3 +9,13 @@ Small recorded source files used by tests instead of the network.
   hourly delta, end-of-day delta, plus broken ones), built from `cves/` by
   `cvelist/make_fixtures.py` (re-run it to rebuild them byte for byte).
   `release_real_1700Z.json` is a trimmed copy of a real GitHub release API response.
+- `feeds/`: cut-down copies of the real files of 2026-12-23, entries copied unchanged and
+  rebuilt by `feeds/make_fixtures.py` from a real download:
+  - `kev.json`: [CISA KEV](https://www.cisa.gov/known-exploited-vulnerabilities-catalog)
+    catalog 2026.12.23, the 7 entries for the fixture CVEs plus CVE-2021-44228
+    (`count` set to 7 to match).
+  - `epss.csv.gz`: [FIRST EPSS](https://www.first.org/epss/) scores of 2026-12-23, rows for the
+    12 fixture CVEs that have a score plus CVE-1999-0001.
+  - `cwec.xml.zip`: [MITRE CWE](https://cwe.mitre.org/) v5.1 (© The MITRE Corporation, used
+    under the [CWE Terms of Use](https://cwe.mitre.org/about/termsofuse.html)): the fixture CVEs'
+    CWEs and their view-1000 ancestors, CWE-1187 (deprecated), grouping CWE-264 and view 1000.

@@ -13,6 +13,12 @@ RECORDS = {
     for p in sorted(FIXTURE_DIR.glob("CVE-*.json"))
 }
 
+KEV_FIXTURE = Path(__file__).resolve().parent / "fixtures" / "feeds" / "kev.json"
+KEV_IDS = {
+    v["cveID"]
+    for v in json.loads(KEV_FIXTURE.read_text(encoding="utf-8"))["vulnerabilities"]
+}
+
 REQUIRED_FEATURES = {
     "no-cwe", "several-cwes", "no-cvss", "cna-cvss", "html-in-description",
     "rejected", "long-description", "kev",
@@ -61,6 +67,11 @@ def test_file_name_matches_cve_id(cve_id):
     assert RECORDS[cve_id]["dataType"] == "CVE_RECORD"
 
 
+def test_fixtures_not_tagged_kev_are_not_in_kev():
+    tagged = {cid for cid, e in MANIFEST["records"].items() if "kev" in e["features"]}
+    assert (set(RECORDS) & KEV_IDS) == tagged
+
+
 def test_every_required_feature_is_covered():
     covered = {f for entry in MANIFEST["records"].values() for f in entry["features"]}
     missing = REQUIRED_FEATURES - covered
@@ -90,7 +101,8 @@ CHECKS = {
 )
 def test_feature_claim_is_true(cve_id, feature):
     if feature == "kev":
-        pytest.skip("KEV membership is checked against the KEV fixture in T04")
+        assert cve_id in KEV_IDS, f"{cve_id} is not in the KEV fixture"
+        return
     if feature.startswith("vendor:"):
         vendors = {(a.get("vendor") or "") for a in _cna(RECORDS[cve_id]).get("affected", [])}
         assert feature.split(":", 1)[1] in vendors

@@ -29,10 +29,39 @@ def test_load_sample_records_returns_cve_json5(capsys):
     assert records and all(r["dataType"] == "CVE_RECORD" for r in records)
 
 
-def _fake_github(release_files):
-    from pipeline.tests.test_cvelist_fetch import FakeGitHub
+class FakeSources:
+    """One client for all four sources: CVE List via FakeGitHub, KEV/EPSS/CWE via FakeFeeds."""
 
-    return FakeGitHub("cve_2026-12-20_1300Z", {"cve_2026-12-20_1300Z": release_files})
+    def __init__(self, github, feeds):
+        self.github = github
+        self.feeds = feeds
+
+    @property
+    def downloads(self):
+        return self.github.downloads
+
+    def get_json(self, url):
+        return self.github.get_json(url)
+
+    def download(self, url, dest, max_bytes=None):
+        target = self.feeds if url in self.feeds.files else self.github
+        return target.download(url, dest, max_bytes)
+
+
+def _fake_github(release_files, feed_files=None, feed_fail=None):
+    from pipeline.tests.test_cvelist_fetch import FakeGitHub
+    from pipeline.tests.test_feed import FakeFeeds
+
+    github = FakeGitHub("cve_2026-12-20_1300Z", {"cve_2026-12-20_1300Z": release_files})
+    return FakeSources(github, FakeFeeds(files=feed_files, fail=feed_fail))
+
+
+def test_sample_fetch_loads_every_feed_fixture(capsys):
+    assert run.main(["--sample", "fetch"]) == 0
+    out = capsys.readouterr().out
+    assert "KEV: 7 records (2026.12.23)" in out
+    assert "EPSS: 13 records (2026-12-23)" in out
+    assert "CWE: 20 records (5.1)" in out
 
 
 GOOD_RELEASE = {
@@ -47,6 +76,38 @@ def test_fetch_downloads_cve_list_into_the_cache_dir(tmp_path, capsys):
     out = capsys.readouterr().out
     assert "cve_2026-12-20_1300Z" in out and "2 file(s)" in out
     assert (tmp_path / "cvelist" / "state.json").is_file()
+
+
+def test_fetch_downloads_all_three_feeds_into_the_cache_dir(tmp_path, capsys):
+    gh = _fake_github(GOOD_RELEASE)
+    assert run.main(["--cache-dir", str(tmp_path), "fetch"], client=gh) == 0
+    out = capsys.readouterr().out
+    for line in ("KEV: 7 records", "EPSS: 13 records", "CWE: 20 records"):
+        assert line in out
+    for name in ("kev.json", "epss.csv.gz", "cwec.xml.zip"):
+        assert (tmp_path / name).is_file()
+
+
+@pytest.mark.parametrize("source", ["KEV", "EPSS", "CWE"])
+def test_a_broken_feed_fails_loudly_and_names_the_source(tmp_path, capsys, source):
+    from pipeline.sources import cwe, epss, kev
+
+    url = {"KEV": kev.KEV_URL, "EPSS": epss.EPSS_URL, "CWE": cwe.CWE_URL}[source]
+    gh = _fake_github(GOOD_RELEASE, feed_files={url: b"garbage"})
+    assert run.main(["--cache-dir", str(tmp_path), "fetch"], client=gh) == 1
+    assert f"fetch: error: {source}: " in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("source", ["KEV", "EPSS", "CWE"])
+def test_a_missing_feed_fails_loudly_and_names_the_source(tmp_path, capsys, source):
+    from pipeline.sources import cwe, epss, kev
+    from pipeline.sources.http import FetchError
+
+    url = {"KEV": kev.KEV_URL, "EPSS": epss.EPSS_URL, "CWE": cwe.CWE_URL}[source]
+    gh = _fake_github(GOOD_RELEASE, feed_fail={url: FetchError(f"{url}: HTTP 404")})
+    assert run.main(["--cache-dir", str(tmp_path), "fetch"], client=gh) == 1
+    err = capsys.readouterr().err
+    assert f"fetch: error: {source}: " in err and "HTTP 404" in err
 
 
 def test_second_fetch_reports_nothing_downloaded(tmp_path, capsys):

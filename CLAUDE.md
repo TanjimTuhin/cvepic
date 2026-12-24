@@ -96,7 +96,7 @@ pip install -e ".[dev]"          # pipeline dev tools (in a venv)
 pytest pipeline/                 # pipeline tests
 ruff check .                     # Python lint
 python -m pipeline.run --sample all  # run pipeline on fixtures
-python -m pipeline.run fetch     # real CVE List fetch into .cache/ (first run ~710 MB)
+python -m pipeline.run fetch     # real fetch of all 4 sources into .cache/ (first run ~720 MB)
 npm --prefix site run dev        # local site
 npm --prefix site test           # unit tests
 npm --prefix site run e2e        # Playwright

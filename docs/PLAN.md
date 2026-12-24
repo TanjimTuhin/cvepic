@@ -110,14 +110,14 @@ Status: DONE · Depends on: T02
 ---
 
 ### T04 — Fetch KEV, EPSS and CWE
-Status: TODO · Depends on: T02 · Can run in parallel with T03
+Status: DONE · Depends on: T02 · Can run in parallel with T03
 
 **Build** fetchers for CISA KEV (JSON), FIRST EPSS (daily CSV, gzip), MITRE CWE list (with
 parent relations). Each returns a dict keyed by CVE ID or CWE ID.
 
 **Acceptance criteria**
-- [ ] Parsers tested against fixture files
-- [ ] Missing or failed source = clear error, not silent empty data
+- [x] Parsers tested against fixture files
+- [x] Missing or failed source = clear error, not silent empty data
 
 ---
 
@@ -512,3 +512,5 @@ Email notification on failure is GitHub's default; document it in README.
 - 2026-12-24 · T03 · `pipeline/sources/cvelist.py`: release-tag parsing, pure `plan_updates()` (same release = no download; same day = hourly delta; later day = end-of-day deltas + today's; first run, gap > 7 days or baseline > 30 days = fresh baseline), store = inner baseline zip + delta overlay + small `state.json`, all assets downloaded and CRC/size/JSON-checked before any is applied. `pipeline/sources/http.py`: https-only client, 5 tries with 1/2/4/8 s backoff on network errors, 429 and 5xx, atomic downloads. `run.py fetch` is real now (`--cache-dir`, default `.cache/`, git-ignored); a corrupt zip or network failure exits 1.
   Tests use small zips built by `fixtures/cvelist/make_fixtures.py` plus a recorded release JSON; a conftest fixture blocks all sockets. Checked against live releases: tag/asset names, and the baseline holds one `cves.zip`. Left out: no full real fetch was run (T07 runs it in CI); if the latest release is an end-of-day one with no baseline asset, a first run fails clearly (rerun later). KEV/EPSS/CWE are T04.
   Self-review fixes: refuse redirects to plain `http://`; stop a download once it passes the listed asset size; malformed release JSON is a clear `FetchError`, not a traceback. Noted for T07: unauthenticated GitHub API calls (60/hour per IP) fail as a plain HTTP 403 when rate-limited.
+- 2026-12-24 · T04 · `pipeline/sources/{kev,epss,cwe}.py` + shared `feed.py` (download → parse → replace cached file; capped size; every error starts with the source name, nothing falls back to old data). KEV → `{added, due}`, EPSS → `{score, percentile}` (both match the schema), CWE → `{name, kind, status, usage, parents}` with parents from `ChildOf` in view 1000, as in the spike. Built-in XML parser; any DOCTYPE/ENTITY is refused (owner OK, no `defusedxml`). `run.py fetch` runs all four sources; CWE is fetched every run (2 MB; owner OK). T02's 6 skipped `kev` fixture checks now run.
+  Fixtures are cut-down real files of 2026-12-23. Full real files parse cleanly: KEV 1,867, EPSS 433,425, CWE 1,479 entries (985 weaknesses, 431 groupings, 63 views; no dangling parents). Noted: CWE 5.x calls categories "groupings" (the spike read only `<Categories>`; the parser reads both). The T03 fixture builder stores zips uncompressed (harmless, test-only).
