@@ -81,7 +81,7 @@ tasks:
       - id: severity-not-risk
         kind: choice
         prompt: What does a CVSS Base score measure?
-        hint: The specification says it should not be used alone to judge risk.
+        hint: The specification says the Base score reflects one thing, and risk needs more information.
         salt: e739f5ed0bdcb83f61d4c05101e2e822
         answers:
           - 38bbffb0e1134e4f551e345bb66a3fcfbc3f7182f19d316671ac7e57452b3d3a
@@ -99,10 +99,11 @@ explains where that number comes from and how to read it, step by step.
 
 ## What CVSS is
 
-**CVSS** stands for Common Vulnerability Scoring System. It is an open standard for describing
-the main features of a vulnerability and giving it a number that shows how severe it is.
+**CVSS** stands for Common Vulnerability Scoring System. It is a published standard for
+describing the main features of a vulnerability and giving it a number that shows how severe
+it is ([FIRST CVSS page](https://www.first.org/cvss/)).
 CVSS is owned and managed by **FIRST**, the Forum of Incident Response and Security Teams
-([FIRST CVSS page](https://www.first.org/cvss/)).
+([CVSS v3.1 specification](https://www.first.org/cvss/v3.1/specification-document)).
 
 There are several versions. The newest is **CVSS v4.0**; many records still use **v3.1**
 ([CVSS v4.0 specification](https://www.first.org/cvss/v4.0/specification-document),
@@ -152,7 +153,7 @@ different metrics, but they are read the same way
 ## What a score does not tell you
 
 A CVSS Base score measures how **severe** a vulnerability is. The v4.0 specification says that
-a Base score alone should not be used to judge **risk**
+users should add more information to the Base score before they use it to judge **risk**
 ([CVSS v4.0 specification](https://www.first.org/cvss/v4.0/specification-document)).
 For example, it does not say whether attackers are using the vulnerability right now.
 

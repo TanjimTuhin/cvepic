@@ -10,12 +10,12 @@ sources:
     url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
   - title: CISA — Reducing the Significant Risk of Known Exploited Vulnerabilities (KEV criteria)
     url: https://www.cisa.gov/known-exploited-vulnerabilities
-  - title: CISA — Binding Operational Directive 22-01
-    url: https://www.cisa.gov/news-events/directives/bod-22-01-reducing-significant-risk-known-exploited-vulnerabilities
+  - title: CISA — Binding Operational Directive 26-04
+    url: https://www.cisa.gov/news-events/directives/bod-26-04-prioritizing-security-updates-based-risk
   - title: FIRST — Exploit Prediction Scoring System (EPSS)
     url: https://www.first.org/epss/
-  - title: FIRST — The EPSS Model
-    url: https://www.first.org/epss/model
+  - title: FIRST — EPSS Frequently Asked Questions
+    url: https://www.first.org/epss/faq
 tasks:
   - id: kev
     title: "CISA KEV: exploited for real"
@@ -102,8 +102,10 @@ CISA adds a vulnerability to the catalog only when
 2. there is reliable evidence that it has been actively exploited, and
 3. there is clear guidance on how to fix it, such as an update from the vendor.
 
-US federal civilian agencies must fix the vulnerabilities in the catalog by a due date
-([Binding Operational Directive 22-01](https://www.cisa.gov/news-events/directives/bod-22-01-reducing-significant-risk-known-exploited-vulnerabilities)).
+US federal civilian agencies must fix the vulnerabilities in the catalog by a due date. A
+**directive** is an order that these agencies must follow. Since June 2026 the order is Binding
+Operational Directive 26-04, which replaced the older BOD 22-01
+([BOD 26-04](https://www.cisa.gov/news-events/directives/bod-26-04-prioritizing-security-updates-based-risk)).
 Many other organizations use the list too. On CVEpiC, a room of a CVE in the catalog shows an
 **Exploited** badge.
 
@@ -115,10 +117,10 @@ that a vulnerability will be exploited in the wild
 
 - The score is a number from **0** to **1**. A score of `0.02` means an estimated 2% chance.
 - It looks at the **next 30 days**, and the scores are updated **every day**
-  ([EPSS model](https://www.first.org/epss/model)).
-- A **percentile** compares one CVE with the others. A percentile of 90% means the score is the
-  same as or higher than the scores of 90% of all scored CVEs
-  ([EPSS model](https://www.first.org/epss/model)).
+  ([EPSS FAQ](https://www.first.org/epss/faq)).
+- A **percentile** compares one CVE with the others. A CVE at the 90th percentile has a higher
+  EPSS score than 90% of all scored CVEs
+  ([EPSS FAQ](https://www.first.org/epss/faq)).
 
 EPSS is an estimate made by a model from data. It can be wrong, and it changes over time.
 
@@ -130,8 +132,9 @@ Each source answers a different question:
 - **KEV**: have attackers already used it? This is evidence of past attacks.
 - **EPSS**: how likely is it to be used soon? This is an estimate.
 
-CISA recommends that every organization use the KEV catalog to help decide what to fix first
-([KEV catalog](https://www.cisa.gov/known-exploited-vulnerabilities-catalog)). No single number
+CISA strongly recommends that all organizations watch the KEV catalog and fix the
+vulnerabilities in it first
+([KEV criteria](https://www.cisa.gov/known-exploited-vulnerabilities)). No single number
 tells the whole story, so look at all three.
 
 You have finished the Fundamentals rooms. Now try a room about a real CVE, starting with the
