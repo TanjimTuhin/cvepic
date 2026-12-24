@@ -40,7 +40,7 @@ class FakeFeeds:
 FETCHERS = [
     (kev.fetch_kev, kev.KEV_URL, "kev.json", "KEV", 7),
     (epss.fetch_epss, epss.EPSS_URL, "epss.csv.gz", "EPSS", 13),
-    (cwe.fetch_cwe, cwe.CWE_URL, "cwec.xml.zip", "CWE", 20),
+    (cwe.fetch_cwe, cwe.CWE_URL, "cwec.xml.zip", "CWE", 21),
 ]
 
 

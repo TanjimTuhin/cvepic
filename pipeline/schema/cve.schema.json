@@ -75,12 +75,20 @@
       "additionalProperties": false,
       "required": ["vendor", "vendorSlug", "product", "productSlug", "versions"],
       "properties": {
-        "vendor": { "type": "string" },
-        "vendorSlug": { "$ref": "#/$defs/slug" },
+        "vendor": { "type": ["string", "null"] },
+        "vendorSlug": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/slug" }] },
         "product": { "type": "string" },
         "productSlug": { "$ref": "#/$defs/slug" },
         "versions": { "type": "string" }
-      }
+      },
+      "allOf": [
+        {
+          "description": "no vendor named (placeholder such as n/a): vendor and vendorSlug both null",
+          "if": { "properties": { "vendor": { "type": "null" } } },
+          "then": { "properties": { "vendorSlug": { "type": "null" } } },
+          "else": { "properties": { "vendorSlug": { "type": "string" } } }
+        }
+      ]
     },
     "slug": {
       "description": "Stable URL-safe id of a vendor or product group (pipeline/vendors.py url_slug).",

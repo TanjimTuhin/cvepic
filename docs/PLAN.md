@@ -217,7 +217,7 @@ blogs: gap accepted, recorded in DESIGN §10; (4) `securitylab.github.com` advis
 ---
 
 ### T06 — CWE→engine map and file generation
-Status: TODO · Depends on: T05
+Status: DONE · Depends on: T05
 
 **Build**
 - `engines/cwe-map.json`: CWE ID → engine name, using CWE parents (from T04) as fallback.
@@ -230,22 +230,41 @@ Status: TODO · Depends on: T05
   `engineSource` = `"cwe"` | `"cwe-parent"` | `"inferred"` (null when `engine` is null).
   Keep the keyword rules in a small data file, case-insensitive and on word boundaries.
   A description that names several classes infers nothing.
-- Generate the static files in DESIGN §6: shards `/data/cve/{year}/{bucket}.json` (~1000 IDs each),
-  `/data/index/{year}.json`, `/data/vendor/{vendorSlug}.json`, `/data/lists/{kev,recent,featured}.json`,
-  `/data/stats/trends.json`, `/data/meta.json`.
+- Generate the static files in DESIGN §6, stored as `.json.gz`: shards
+  `/data/cve/{year}/{number // 500}.json.gz`, `/data/index/{year}.json.gz`,
+  `/data/vendor/{vendorSlug}.json.gz`, `/data/lists/{kev,recent,featured}.json.gz`,
+  `/data/stats/trends.json.gz`, `/data/meta.json.gz`.
 - A pure function `shardPath(cveId)` written in Python AND mirrored later in TypeScript (T09);
   put 20 test cases in a shared JSON file both test suites read.
 
 **Acceptance criteria**
-- [ ] Sample build output under `build/data/` matches a golden snapshot
-- [ ] Size budgets (DESIGN §16.2), enforced by a test: each shard ≤ 2.5 MB raw and ≤ 0.8 MB gzip;
-      each index file ≤ 1 MB gzip, with large years split into parts (`/data/index/{year}-{n}.json`)
-- [ ] Inference tests, including false positives: e.g. "not vulnerable to SQL injection",
+- [x] Sample build output under `build/data/` matches a golden snapshot
+- [x] Size budgets (DESIGN §16.2), enforced by a test: each shard ≤ 2.5 MB raw and ≤ 0.8 MB gzip;
+      each index file ≤ 1 MB gzip, with large years split into parts (`/data/index/{year}-{n}.json.gz`)
+- [x] Inference tests, including false positives: e.g. "not vulnerable to SQL injection",
       "fixes a previous XSS issue in another component", a product name containing "xss", and a
       description naming two classes. None of these may infer an engine.
-- [ ] A CWE match always wins over inference; `engineSource` is correct in every fixture
-- [ ] Log entry reports engine coverage on the real data in three steps: **CNA CWEs only**,
+- [x] A CWE match always wins over inference; `engineSource` is correct in every fixture
+- [x] Log entry reports engine coverage on the real data in three steps: **CNA CWEs only**,
       **+ ADP CWEs**, **+ inferred** (share of published CVEs with an engine, per engine and in total)
+
+**Owner decisions at the start of T06 (2026-12-24):** (A) `engines/cwe-map.json` maps all nine
+planned engines (spike names `sqli`, `xss`, `traversal`, `cmdi`, `auth-idor`, `memory-overflow`,
+`uaf`, `ssrf`, `deserialization`) with the DESIGN §8.2 core CWEs; parents do the rest; (B) only the
+three MVP classes are inferred, the other six are detect-only (a description naming two classes
+infers nothing); (C) rejected records are in the shards only; (D) Featured IDs in
+`pipeline/featured.txt`; (E) lists: all KEV newest first, 100 most recent, the 3 Featured; (F) trends
+per published year; (G) the sample build output is committed as the golden snapshot (test data);
+(H) `shardPath` ID rule: uppercase, year ≥ 1999, no leading zero past 4 digits, not 0000.
+
+**Owner decisions during T06 (2026-12-24), after the first real build put `cve/2020/1.json` at
+2.74 MB raw:** (1) shards hold 500 numbers (`number // 500`); (2) every data file is pre-gzipped
+(`.json.gz`), the raw budgets stay, T07 measures the bytes deployed, T09 decompresses with
+`DecompressionStream` or parses plain JSON when the gzip magic is missing; (3) no `xss` inference
+when the description names XXE, "XML external entity" or "XML injection"; (4) vendor files have the
+shard budget and are split by year when over it; (5) placeholder vendors (`n/a`, `unknown`,
+`unspecified`, `none`, `-`, …) become `vendor`/`vendorSlug` null with no vendor file; the site
+shows "Vendor not specified" (added to the T05 vendor rules, schema v1 updated in place).
 
 ---
 
@@ -253,10 +272,12 @@ Status: TODO · Depends on: T05
 Status: TODO · Depends on: T06
 
 **Build**
-- `validate`: every output file passes its schema; total CVE count not lower than yesterday's
-  minus 0.5%; `meta.json` date is today. Any failure exits non-zero.
-- Size check (DESIGN §16.2): **warn** when the total deploy size is over 800 MB (a GitHub Actions
-  warning annotation, job still green); **fail** when it is over 900 MB.
+- `validate`: every output file (`.json.gz`, checked after decompression) passes its schema; total
+  CVE count not lower than yesterday's minus 0.5%; `meta.json.gz` date is today. Any failure exits
+  non-zero.
+- Size check (DESIGN §16.2): measures the **bytes actually deployed** (the stored `.json.gz` files,
+  plus anything else in the deploy), not the uncompressed JSON. **Warn** when over 800 MB (a GitHub
+  Actions warning annotation, job still green); **fail** when over 900 MB.
 - `.github/workflows/daily-data.yml`: scheduled daily (and manual trigger), restores cache,
   runs `pipeline.run all`, uploads `build/data` as an artifact. Deploy comes in T25.
 
@@ -295,12 +316,19 @@ Status: TODO · Depends on: T00 · Can run in parallel with T02–T07
 Status: TODO · Depends on: T06, T08
 
 **Build** `site/src/lib/data.ts`: `shardPath`, `getCve(id)`, `getIndex(year)`, `getList(name)`,
-`getMeta()`; in-memory cache; typed results generated from the JSON Schema; configurable
-`DATA_BASE_URL` (so data can later move to Cloudflare R2). Uses the shared test-case file from T06.
+`getMeta()`, `getVendor(slug)` (one file, or the per-year files of a split vendor); in-memory
+cache; typed results generated from the JSON Schema; configurable `DATA_BASE_URL` (so data can
+later move to Cloudflare R2). Uses the shared test-case file from T06.
+- Data files are `.json.gz` (owner decision at T06): fetch the bytes; if they start with the gzip
+  magic `1f 8b`, decompress with `DecompressionStream("gzip")`, otherwise (a server already
+  decompressed them) parse them as plain JSON.
+- A `vendor` of `null` is shown as "Vendor not specified" (string in `content/i18n/en.json`).
 
 **Acceptance criteria**
 - [ ] Shared `shardPath` cases pass in TypeScript too
 - [ ] Unknown or malformed CVE ID returns a typed "not found", never throws to the UI
+- [ ] Tests: a gzip file and the same JSON served already decompressed both load; a corrupt
+      gzip returns a typed error, never throws to the UI
 
 ---
 
@@ -588,3 +616,7 @@ Email notification on failure is GitHub's default; document it in README.
   Left out / known gaps: researcher repos named after a CVE (e.g. `CVE-2021-24807`) are dropped only when the link is not a kept type (their `issues/` links stay); PoC code on other hosts (personal blogs, GitLab, Bitbucket) is not filtered; `securitylab.github.com/research/` write-ups are kept.
 - 2026-12-24 · T05b follow-up (owner decisions) · CVE-ID-named repositories (`references.CVE_NAME_RE`) and GitLab/Bitbucket path rules; `exploit_paths.yaml` now has one `forges` section (github, gitlab, bitbucket). GitLab: the project path ends at `/-/` (or, in old links, at the first type word), so subgroups work; kept `issues`, `work_items` (GitLab's new name for issues), `merge_requests`, `commit`, `tags`, `releases`. Bitbucket kept: `issues`, `pull-requests`, `commits` and old forms `issue`, `pull-request`, `changeset`. Neither host has a repository security-advisory page type in the data. Real data: T05b now drops 57,678 (4.1%, was 56,737) in 43,947 records; 941 newly dropped (GitLab path type 867, GitLab CVE-named 28, Bitbucket path type 26, GitHub CVE-named 20); nothing newly kept. Per rule: GitHub path type 39,410 · Full Disclosure 8,820 · GitHub CVE-named 1,935 · GitHub PoC-named 1,736 · huntr.dev 1,622 · HackerOne 1,597 · huntr.com 923 · GitLab path type 867 · raw.githubusercontent.com 589 · Metasploit 99 · GitLab CVE-named 28 · gist.githubusercontent.com 26 · Bitbucket path type 26 (name rules are now checked before the path type, so some GitHub links moved from path type to the name rules).
   Note: 598 records lose their `gitlab.com/gitlab-org/cves/-/blob/…json` link (GitLab's copy of the CVE record itself, a blob); all 598 keep at least one other reference, 93 of them no other gitlab-org link (they keep e.g. the Wireshark advisory). Personal blogs: accepted gap (DESIGN §10).
+- 2026-12-24 · T06 · `engines/cwe-map.json` (9 engines, DESIGN §8.2 core CWEs; read-only for the pipeline), `pipeline/engines.py` (first mapped CWE → `cwe`; else nearest mapped view-1000 ancestor → `cwe-parent`, ambiguous distance skipped; else `engine_keywords.yaml` inference for sqli/xss/traversal only → `inferred`), `pipeline/generate.py` (all files `.json.gz`; shards `number // 500`; index parts; vendor files split by year over budget; lists, trends, meta; budgets stop the build and a failed build leaves the earlier one untouched), `pipeline/featured.txt`, shared `shard-path-cases.json` (20), golden snapshot of the sample build (compared after decompression). Placeholder vendors (`n/a`, `unknown`, …) → `vendor`/`vendorSlug` null (T05 rules; schema v1 in place). Fixtures +2 real records (CVE-2021-22674 CWE-23 → `cwe-parent`; CVE-2021-24869 → `inferred`); CWE fixture + CWE-23.
+  Real data (cache of 2026-12-24): 453,546 records (433,963 published), all schema-valid, build 6 m 38 s. First build failed the budget (`cve/2020/1.json` 2.74 MB raw, Microsoft affected lists) → owner decisions 1–5. Now 27,734 files, **100.8 MB deployed** (gzip) / 649.6 MB raw: shards 1,239 files 86.6 MB deployed (largest 1.80 MB raw / 361 KB gzip), index 34 files 11.2 MB (2024 and 2025 in 2 parts, 2026 in 4; largest 835 KB gzip), vendor 26,456 files 2.8 MB (largest 378 KB raw, none split), lists 0.1 MB. 169,610 published records (39.1%) name no vendor.
+  Engine coverage (share of published CVEs) — CNA CWEs only / + ADP CWEs / + inferred: xss 7.0 / 7.9 / 13.1%; auth-idor 6.1 / 7.1 / 7.1%; memory-overflow 4.6 / 6.0 / 6.0%; sqli 2.8 / 3.3 / 5.6%; traversal 1.7 / 2.0 / 3.1%; cmdi 1.6 / 1.9 / 1.9%; uaf 1.3 / 1.7 / 1.7%; ssrf 0.9 / 0.9 / 0.9%; deserialization 0.7 / 0.8 / 0.8%; **MVP three 11.5 / 13.2 / 21.8%**; **all nine 26.7 / 31.7 / 40.2%**. Final `engineSource`: cwe 113,465, cwe-parent 23,903, inferred 37,272 (1,273 of them have CWEs that map to nothing). A random sample of 156 inferred records read by hand: all clear after the XML-attack rule.
+  Left out / for later: index files have no raw budget (largest index part 3.67 MB raw, 835 KB gzip); product placeholders (`n/a` products) are kept as product names; the schemas for the non-record files come with T07's validate step.

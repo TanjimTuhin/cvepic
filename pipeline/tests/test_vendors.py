@@ -13,6 +13,7 @@ from pipeline.vendors import (
     clean_name,
     count_product_spellings,
     count_vendor_spellings,
+    is_placeholder_vendor,
     load_aliases,
     product_key,
     url_slug,
@@ -195,7 +196,7 @@ def test_display_name_tie_is_decided_the_same_way_every_day():
 def test_display_name_of_an_unknown_vendor_is_its_cleaned_spelling():
     names = VendorNames.from_counts({})
     assert names.display("  Some <b>New</b>\u00a0Vendor ") == "Some New Vendor"
-    assert names.display(None) == ""
+    assert names.display(None) is None  # no vendor named (placeholder rule, T06)
 
 
 def test_display_name_is_plain_text():
@@ -332,3 +333,48 @@ def test_from_records_reads_vendors_and_products_in_one_pass():
     assert names.display("acme") == "Acme Inc."
     assert names.product_display("Acme", "box") == "Box"
 
+
+
+# --- placeholder vendors (owner decision 5 at T06) ------------------------------
+
+PLACEHOLDERS = [
+    # real spellings in CVE List V5 (counts of 2026-12-24)
+    "n/a", "N/A", "unknown", "Unknown", "UNKNOWN", "unspecified", "[UNKNOWN]", "*** n/a ***",
+    "NA", "na/",
+    # the rest of the list
+    "none", "None", "-", "--", "", "   ", None, 5, "Not applicable", "not specified", "N.A.",
+    "(none)", "null", "undefined", "TBD",
+]
+NOT_PLACEHOLDERS = [
+    "Microsoft", "n8n", "Nash", "NAS", "NASA", "nanoMQ", "noneshall", "Unknown Horizons",
+    "unknown-vendor-x", "Nonesuch Ltd", "na-kd", "腾讯云", "上海灵当信息科技有限公司", "hpe",
+    "-vendor-",
+]
+
+
+@pytest.mark.parametrize("raw", PLACEHOLDERS, ids=[repr(r) for r in PLACEHOLDERS])
+def test_placeholder_vendors(raw):
+    assert is_placeholder_vendor(raw)
+
+
+@pytest.mark.parametrize("raw", NOT_PLACEHOLDERS)
+def test_real_vendor_names_are_not_placeholders(raw):
+    assert not is_placeholder_vendor(raw)
+
+
+def test_placeholder_vendors_have_no_name_and_no_slug():
+    names = VendorNames.from_counts({"n/a": 100, "N/A": 5, "Unknown": 7, "Microsoft": 3})
+    assert len(names) == 1  # only Microsoft is a vendor group
+    for raw in ("n/a", "N/A", "Unknown", "[UNKNOWN]", None, ""):
+        assert names.display(raw) is None and names.slug(raw) is None
+    assert names.display("Microsoft") == "Microsoft" and names.slug("Microsoft") == "microsoft"
+
+
+def test_products_of_placeholder_vendors_keep_their_names():
+    names = VendorNames.from_counts(
+        {"n/a": 2, "unknown": 1},
+        {("n/a", "MOVEit Transfer"): 2, ("unknown", "moveit transfer"): 1},
+    )
+    assert names.product_display("n/a", "moveit transfer") == "MOVEit Transfer"
+    assert names.product_display("unknown", "MOVEit Transfer") == "MOVEit Transfer"
+    assert names.product_slug("MOVEit Transfer") == "moveittransfer"

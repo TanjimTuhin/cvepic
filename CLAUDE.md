@@ -98,6 +98,9 @@ pytest pipeline/                 # pipeline tests
 ruff check .                     # Python lint
 python -m pipeline.run --sample all  # run pipeline on fixtures
 python -m pipeline.run fetch     # real fetch of all 4 sources into .cache/ (first run ~720 MB)
+python -m pipeline.run build     # normalise, map engines, write static files to build/data/
+python -m pipeline.run --sample build --out pipeline/tests/golden/data --date 2026-12-24
+                                 # refresh the golden snapshot after an intended change
 npm --prefix site run dev        # local site
 npm --prefix site test           # unit tests
 npm --prefix site run e2e        # Playwright

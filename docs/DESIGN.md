@@ -155,24 +155,46 @@ Python-এ লেখা একটা pipeline প্রতিদিন GitHub Ac
 }
 ```
 
-`affected[].vendor` ও `product` হলো display name: পুরো ডেটাসেটে ওই group-এর সবচেয়ে বেশি ব্যবহৃত আসল বানান (case সহ)। `vendorSlug` ও `productSlug` হলো group-এর match key থেকে বানানো স্থির, URL-safe id (শুধু a-z, 0-9 ও hyphen); display name বদলালেও slug বদলায় না। Vendor পেজ ও URL (`/vendor/{vendorSlug}`) সবসময় slug ব্যবহার করে, কখনো display name নয়। নিয়ম: `pipeline/vendors.py`। `references`-এ শুধু `https://` লিংক থাকে: `http://` লিংক বাদ না দিয়ে `https://`-এ বদলানো হয়, তারপর একই লিংক একবারই রাখা হয় (অন্য scheme বাদ)। `exploit` tag ও exploit/PoC সাইটের লিংক বাদ (§16.4)। `cvss.source` হলো `"cna"` বা `"adp"`; কোনো score না থাকলে `cvss` = `null` (সাইটে "Not scored")। `engineSource` হলো `"cwe"`, `"cwe-parent"` বা `"inferred"`; `engine` null হলে এটাও null (§16.5, §16.6)। `cwe` আসে CNA থেকে; CNA কোনো CWE না দিলে ADP (CISA) থেকে। `cweSource` হলো `"cna"` বা `"adp"`; `cwe` খালি হলে null (§16.8)।
+`affected[].vendor` ও `product` হলো display name: পুরো ডেটাসেটে ওই group-এর সবচেয়ে বেশি ব্যবহৃত আসল বানান (case সহ)। `vendorSlug` ও `productSlug` হলো group-এর match key থেকে বানানো স্থির, URL-safe id (শুধু a-z, 0-9 ও hyphen); display name বদলালেও slug বদলায় না। Vendor পেজ ও URL (`/vendor/{vendorSlug}`) সবসময় slug ব্যবহার করে, কখনো display name নয়। নিয়ম: `pipeline/vendors.py`। CNA কোনো vendor না দিলে, বা placeholder দিলে (`n/a`, `unknown`, `unspecified`, `none`, `-` ইত্যাদি; তালিকা `PLACEHOLDER_VENDORS`), `vendor` ও `vendorSlug` দুটোই `null`: কোনো vendor পেজ হয় না, সাইটে লেখা থাকে "Vendor not specified" (T06-এ owner-এর সিদ্ধান্ত)। `references`-এ শুধু `https://` লিংক থাকে: `http://` লিংক বাদ না দিয়ে `https://`-এ বদলানো হয়, তারপর একই লিংক একবারই রাখা হয় (অন্য scheme বাদ)। `exploit` tag ও exploit/PoC সাইটের লিংক বাদ (§16.4)। `cvss.source` হলো `"cna"` বা `"adp"`; কোনো score না থাকলে `cvss` = `null` (সাইটে "Not scored")। `engineSource` হলো `"cwe"`, `"cwe-parent"` বা `"inferred"`; `engine` null হলে এটাও null (§16.5, §16.6)। `cwe` আসে CNA থেকে; CNA কোনো CWE না দিলে ADP (CISA) থেকে। `cweSource` হলো `"cna"` বা `"adp"`; `cwe` খালি হলে null (§16.8)।
 
 **ফাইলের বিন্যাস**
 
 | পথ | কী থাকে | কখন লোড হয় |
 | --- | --- | --- |
-| `/data/cve/{year}/{id ভাগ 1000}.json` | প্রতি shard-এ \~১০০০টা পূর্ণ record | Room খুললে; ID থেকেই পথ বের হয় |
-| `/data/index/{year}.json` | ID, ছোট শিরোনাম, vendor, severity, KEV | সার্চে (MiniSearch) |
-| `/data/vendor/{vendorSlug}.json` | একটা vendor-এর সব CVE ID | Vendor পেজে |
-| `/data/lists/kev.json`, `recent.json`, `featured.json` | তৈরি তালিকা | Home ও Explore-এ |
-| `/data/stats/trends.json` | আগে থেকে হিসাব করা সংখ্যা | Trends পেজে |
-| `/data/meta.json` | সর্বশেষ আপডেট, মোট সংখ্যা, schema version | সব পেজে |
+| `/data/cve/{year}/{id ভাগ 500}.json.gz` | প্রতি shard-এ \~৫০০টা পূর্ণ record | Room খুললে; ID থেকেই পথ বের হয় |
+| `/data/index/{year}.json.gz` | ID, ছোট শিরোনাম, vendor, severity, KEV | সার্চে (MiniSearch) |
+| `/data/vendor/{vendorSlug}.json.gz` | একটা vendor-এর সব CVE ID (বড় হলে বছর অনুযায়ী ভাগ) | Vendor পেজে |
+| `/data/lists/kev.json.gz`, `recent.json.gz`, `featured.json.gz` | তৈরি তালিকা | Home ও Explore-এ |
+| `/data/stats/trends.json.gz` | আগে থেকে হিসাব করা সংখ্যা | Trends পেজে |
+| `/data/meta.json.gz` | সর্বশেষ আপডেট, মোট সংখ্যা, schema version | সব পেজে |
 
 Schema-তে `schemaVersion` থাকবে, যাতে পরে VPS-এর ডাটাবেসে একই ফরম্যাট লোড করা যায়।
 
-**সাইজ বাজেট ও fallback (spike-এর পর, §16.2):** shard ≤ 2.5 MB raw / 0.8 MB gzip; index ফাইল ≤ 1 MB gzip (বড় বছর ভাগ করে, যেমন `/data/index/2026-1.json`)। Validate ধাপে মোট deploy 800 MB-এর বেশি হলে সতর্কতা, 900 MB-এর বেশি হলে ব্যর্থ। সাইজ সীমা ছাড়ালে, এই ক্রমে:
-1. **প্রথম fallback:** JSON ফাইল আগে থেকে gzip করে রাখা (`.json.gz`), ব্রাউজারে `DecompressionStream` দিয়ে খোলা — এতে সাইটের সাইজ প্রায় ৫ গুণ কমে।
-2. **দ্বিতীয় fallback:** shard ফাইলগুলো Cloudflare R2-এর বিনামূল্যের storage-এ সরানো; frontend-এ শুধু ডেটার base URL বদলাতে হবে।
+**File formats (T06, `pipeline/generate.py`):** all files are compact UTF-8 JSON, stored
+gzip-compressed as `.json.gz` (owner decision at T06). The site fetches them and decompresses
+them with `DecompressionStream`; if the bytes do not start with the gzip magic `1f 8b` (a server
+already decompressed them), it parses them as plain JSON (T09).
+- Shard: one object keyed by CVE ID, in number order, holding full records; rejected records are
+  included so a room can say "rejected". `shardPath(id)` = `cve/{year}/{number // 500}.json.gz`
+  (shared cases: `pipeline/tests/fixtures/shard-path-cases.json`).
+- Index: `{"year", "fields": ["id","title","vendor","severity","kev"], "rows": [[...]]}`, published
+  records only, title cut to 100 characters, `vendor` null when none is named, `kev` 0/1. A year
+  over 1 MB gzip is split into equal parts `{year}-1.json.gz`, `{year}-2.json.gz`, …; `meta.json.gz`
+  `index` lists the files of each year.
+- Vendor: `{"slug", "name", "cves": [ids]}`. A vendor whose file would be over the shard budget
+  gets one file per CVE year, `vendor/{slug}/{year}.json.gz` (`{"slug", "name", "year", "cves"}`),
+  and `vendor/{slug}.json.gz` becomes a small index: `{"slug", "name", "years": {"2024":
+  {"count", "file"}}}`. Records that name no vendor get no vendor file.
+- Lists: `kev.json.gz` (newest added first), `recent.json.gz` (100 newest published),
+  `featured.json.gz` (from `pipeline/featured.txt`). `trends.json.gz`: per published year, totals
+  per severity (and unscored), KEV count, top 10 CWEs, count per engine; plus KEV entries added
+  per year.
+- `meta.json.gz`: `schemaVersion`, `updated` (build date), totals, engine counts, source versions
+  (CVE List release, KEV catalog, EPSS date, CWE version) and the index files.
+
+**সাইজ বাজেট ও fallback (spike-এর পর, §16.2):** shard ও vendor ফাইল ≤ 2.5 MB raw / 0.8 MB gzip; index ফাইল ≤ 1 MB gzip (বড় বছর ভাগ করে, যেমন `/data/index/2026-1.json.gz`)। Raw বাজেট ফোনের memory রক্ষা করে, তাই gzip করার পরেও থাকছে। Validate ধাপে আসলে deploy হওয়া bytes (`.json.gz` ফাইলের stored size) 800 MB-এর বেশি হলে সতর্কতা, 900 MB-এর বেশি হলে ব্যর্থ।
+1. **আগে থেকে gzip (T06 থেকে চালু, আর fallback নয়):** সব ডেটা ফাইল `.json.gz`, ব্রাউজারে `DecompressionStream` দিয়ে খোলা।
+2. **সাইজ সীমা ছাড়ালে fallback:** shard ফাইলগুলো Cloudflare R2-এর বিনামূল্যের storage-এ সরানো; frontend-এ শুধু ডেটার base URL বদলাতে হবে।
 
 ## 7. Frontend
 
@@ -533,13 +555,18 @@ cover 13.2% of published CVEs (31.6% for all nine planned engines).
 1. **Engine order:** MVP = SQL Injection, XSS, Path Traversal. Phase 2 starts with **Command Injection**
    (the largest exploited class among the planned engines in KEV), then the rest of Phase 2.
 2. **Hosting:** GitHub Pages for the MVP.
-   - Size budgets (T06): shard ≤ 2.5 MB raw / 0.8 MB gzip; index file ≤ 1 MB gzip, so large years are
-     split into parts (e.g. `/data/index/2026-1.json`), loaded newest first.
-   - Validation (T07): warn when the total deploy is over 800 MB; fail over 900 MB.
-   - When the size limit is reached, fall back **in this order**:
-     1. Pre-gzipped JSON files (`.json.gz`), decompressed in the browser with `DecompressionStream`.
-        GitHub Pages counts files at stored size, so this cuts the data's share of the 1 GB limit by about 5×.
-     2. Move the shard files to Cloudflare R2 (free tier); the site only changes `DATA_BASE_URL`.
+   - Size budgets (T06): shard and vendor files ≤ 2.5 MB raw / 0.8 MB gzip; index file ≤ 1 MB
+     gzip, so large years are split into parts (e.g. `/data/index/2026-1.json.gz`), loaded newest
+     first. Shards hold 500 CVE numbers each (owner decision at T06, after a 1,000-number shard
+     of 2020 Microsoft records went over the raw budget).
+   - Validation (T07): warn when the bytes actually deployed are over 800 MB; fail over 900 MB.
+   - **Pre-gzipped JSON is used from the start** (owner decision at T06, no longer a fallback):
+     every data file is `.json.gz`, decompressed in the browser with `DecompressionStream`, or
+     parsed as plain JSON if the bytes do not start with the gzip magic `1f 8b`. GitHub Pages
+     counts files at stored size, so this cuts the data's share of the 1 GB limit by about 6×.
+     The raw budgets stay: they protect phone memory.
+   - When the size limit is reached, the fallback is to move the shard files to Cloudflare R2
+     (free tier); the site only changes `DATA_BASE_URL`.
 3. **Featured Rooms (MVP):** CVE-2024-6670 (SQL Injection, Progress WhatsUp Gold),
    CVE-2020-11023 (XSS, jQuery), CVE-2021-41773 (Path Traversal, Apache HTTP Server).
 4. **Exploit references:** the pipeline (T05) drops every reference tagged `exploit` and every link to a

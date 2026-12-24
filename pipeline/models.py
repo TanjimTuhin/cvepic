@@ -21,8 +21,8 @@ class Cvss(TypedDict):
 
 
 class Affected(TypedDict):
-    vendor: str  # display name: most common original spelling in the group
-    vendorSlug: str  # stable URL-safe id; vendor pages use this, never the display name
+    vendor: str | None  # display name (most common spelling); None = no vendor named
+    vendorSlug: str | None  # stable URL-safe id for vendor pages; None exactly when vendor is
     product: str
     productSlug: str
     versions: str

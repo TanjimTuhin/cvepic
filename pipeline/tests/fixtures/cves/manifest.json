@@ -1,12 +1,14 @@
 {
   "source": "CVE List V5 (https://github.com/CVEProject/cvelistV5), daily baseline of 2026-12-23. Records copied byte for byte; not edited.",
   "terms": "CVE records are provided under the CVE Program Terms of Use: https://www.cve.org/Legal/TermsOfUse",
-  "note": "features are checked against each record by pipeline/tests/test_fixtures.py; 'kev' is checked against the KEV fixture in T04",
+  "note": "features are checked against each record by pipeline/tests/test_fixtures.py; 'kev' is checked against the KEV fixture in T04. CVE-2021-22674 (CWE-23, a child of CWE-22: engine via a CWE parent) and CVE-2021-24869 (no CWE, 'SQL injection' in the description: inferred engine) were added in T06 from the same CVE List store (download of 2026-12-24).",
   "records": {
     "CVE-2000-1248": { "features": ["rejected", "no-cwe", "no-cvss"] },
     "CVE-2018-0845": { "features": ["no-cwe", "no-cvss", "vendor:Microsoft Corporation"] },
     "CVE-2019-5418": { "features": ["kev", "adp-only-cvss", "exploit-reference"] },
     "CVE-2020-11023": { "features": ["kev", "cna-cvss", "html-in-description"] },
+    "CVE-2021-22674": { "features": ["cwe:CWE-23", "no-cvss"] },
+    "CVE-2021-24869": { "features": ["no-cwe", "sql-injection-in-description"] },
     "CVE-2021-41773": { "features": ["kev", "adp-only-cvss"] },
     "CVE-2022-38334": { "features": ["no-cwe", "no-cvss"] },
     "CVE-2022-38476": { "features": ["html-in-description", "adp-only-cvss"] },

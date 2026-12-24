@@ -1,0 +1,25 @@
+{
+  "about": "shardPath(cveId) cases shared by the Python tests (T06) and the TypeScript tests (T09). path is relative to the data root; null means the ID is not valid (Python raises ValueError, TypeScript returns a typed not-found). Rule (owner decisions at T06): uppercase CVE-YYYY-NNNN, year 1999 or later, a number of 4 or more digits, not 0000, that does not start with 0 when longer than 4; bucket = number // 500; files are stored gzip-compressed (.json.gz).",
+  "cases": [
+    { "id": "CVE-2021-44228", "path": "cve/2021/88.json.gz" },
+    { "id": "CVE-2021-0001", "path": "cve/2021/0.json.gz" },
+    { "id": "CVE-2021-0499", "path": "cve/2021/0.json.gz" },
+    { "id": "CVE-2021-0500", "path": "cve/2021/1.json.gz" },
+    { "id": "CVE-2021-9999", "path": "cve/2021/19.json.gz" },
+    { "id": "CVE-2021-10000", "path": "cve/2021/20.json.gz" },
+    { "id": "CVE-1999-0001", "path": "cve/1999/0.json.gz" },
+    { "id": "CVE-2024-6670", "path": "cve/2024/13.json.gz" },
+    { "id": "CVE-2026-2035703", "path": "cve/2026/4071.json.gz" },
+    { "id": "CVE-2023-34362", "path": "cve/2023/68.json.gz" },
+    { "id": "CVE-2021-0000", "path": null },
+    { "id": "cve-2021-44228", "path": null },
+    { "id": "CVE-2021-123", "path": null },
+    { "id": "CVE-2021-01234", "path": null },
+    { "id": "CVE-1998-0001", "path": null },
+    { "id": "CVE-21-1234", "path": null },
+    { "id": " CVE-2021-44228", "path": null },
+    { "id": "CVE-2021-44228\n", "path": null },
+    { "id": "CVE-2021-4422../../x", "path": null },
+    { "id": "", "path": null }
+  ]
+}

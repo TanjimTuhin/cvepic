@@ -1,0 +1,37 @@
+# Engine inference from the description (DESIGN 16.6; T06, owner decision B 2026-12-24).
+# Used only when no CWE and no CWE parent maps to an engine. Tested by test_inference.py.
+#
+# Matching: case-insensitive; a space or hyphen inside a keyword matches either ("SQL-injection");
+# a trailing "s" is allowed; a match must not touch a letter, digit, "_", "-", "/" or a "." that
+# joins a word ("js-xss", "xss.js" and "anti_xss" do not match). Text that is one of the record's
+# product names is ignored. A match in a sentence holding a block phrase does not count.
+# Exactly one class must be left, and it must be under `infer`; two classes infer nothing.
+
+infer:
+  sqli: [sql injection, sqli]
+  xss: [cross-site scripting, xss]
+  traversal: [path traversal, directory traversal]
+
+# Never inferred (no engine yet), but naming one of these next to an inferable class means the
+# description names two classes, so nothing is inferred.
+detect_only:
+  cmdi: [command injection, os command injection, shell injection]
+  ssrf: [server-side request forgery, ssrf]
+  deserialization: [deserialization, deserialisation]
+  memory-overflow: [buffer overflow, heap overflow, stack overflow, out-of-bounds write,
+                    out-of-bounds read]
+  uaf: [use-after-free]
+  auth-idor: [insecure direct object reference, idor]
+
+# An inferable class is not inferred when the description also names one of these anywhere
+# (owner decision 3 at T06: there the XSS is a consequence of an XML attack, e.g. CVE-2020-25817,
+# CVE-2026-41650).
+not_with:
+  xss: [xxe, xml external entity, xml injection]
+
+block_phrases:
+  - not vulnerable
+  - not affected
+  - previous
+  - another component
+  - unrelated

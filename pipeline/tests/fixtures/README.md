@@ -2,7 +2,7 @@
 
 Small recorded source files used by tests instead of the network.
 
-- `cves/`: 13 real CVE JSON 5 records from CVE List V5, copied unchanged. `cves/manifest.json`
+- `cves/`: 15 real CVE JSON 5 records from CVE List V5, copied unchanged. `cves/manifest.json`
   says why each one was chosen. CVE records are provided under the
   [CVE Program Terms of Use](https://www.cve.org/Legal/TermsOfUse).
 - `cvelist/`: small zips shaped like the real cvelistV5 release assets (baseline zip-in-zip,
@@ -15,7 +15,9 @@ Small recorded source files used by tests instead of the network.
     catalog 2026.12.23, the 7 entries for the fixture CVEs plus CVE-2021-44228
     (`count` set to 7 to match).
   - `epss.csv.gz`: [FIRST EPSS](https://www.first.org/epss/) scores of 2026-12-23, rows for the
-    12 fixture CVEs that have a score plus CVE-1999-0001.
+    12 fixture CVEs that have a score plus CVE-1999-0001. The two records added in T06
+    (CVE-2021-22674, CVE-2021-24869) have no row: the EPSS file was not re-cut, so they also test
+    a CVE without an EPSS score.
   - `cwec.xml.zip`: [MITRE CWE](https://cwe.mitre.org/) v5.1: the fixture CVEs' CWEs and their
     view-1000 ancestors, CWE-1187 (deprecated), grouping CWE-264 and view 1000. The
     [CWE Terms of Use](https://cwe.mitre.org/about/termsofuse.html) require every copy to carry

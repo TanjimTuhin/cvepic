@@ -1,0 +1,14 @@
+{
+  "about": "CWE ID -> simulation engine (DESIGN 8.2, 16.1; owner decision A at the start of T06). Hand-maintained by the engines track; the pipeline only reads this file and uses CWE parents (view 1000) as a fallback at build time (DESIGN 15.6). A CWE may be listed under one engine only.",
+  "engines": {
+    "sqli": ["CWE-89"],
+    "xss": ["CWE-79"],
+    "traversal": ["CWE-22"],
+    "cmdi": ["CWE-77", "CWE-78"],
+    "auth-idor": ["CWE-287", "CWE-639", "CWE-862"],
+    "ssrf": ["CWE-918"],
+    "deserialization": ["CWE-502", "CWE-917"],
+    "memory-overflow": ["CWE-120", "CWE-125", "CWE-787"],
+    "uaf": ["CWE-416"]
+  }
+}

@@ -1,5 +1,7 @@
 """The pipeline command line runs end to end on fixtures (steps may be stubs in T02)."""
 
+import gzip
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -9,6 +11,12 @@ import pytest
 from pipeline import run
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
+
+
+@pytest.fixture(autouse=True)
+def _out_dir_in_tmp(tmp_path, monkeypatch):
+    """Builds in these tests write to a temporary directory, never to build/data in the repo."""
+    monkeypatch.setattr(run, "DEFAULT_OUT_DIR", tmp_path / "out" / "data")
 
 
 def test_sample_all_returns_zero(capsys):
@@ -61,7 +69,7 @@ def test_sample_fetch_loads_every_feed_fixture(capsys):
     out = capsys.readouterr().out
     assert "KEV: 7 records (2026.12.23)" in out
     assert "EPSS: 13 records (2026-12-23)" in out
-    assert "CWE: 20 records (5.1)" in out
+    assert "CWE: 21 records (5.1)" in out
 
 
 GOOD_RELEASE = {
@@ -82,7 +90,7 @@ def test_fetch_downloads_all_three_feeds_into_the_cache_dir(tmp_path, capsys):
     gh = _fake_github(GOOD_RELEASE)
     assert run.main(["--cache-dir", str(tmp_path), "fetch"], client=gh) == 0
     out = capsys.readouterr().out
-    for line in ("KEV: 7 records", "EPSS: 13 records", "CWE: 20 records"):
+    for line in ("KEV: 7 records", "EPSS: 13 records", "CWE: 21 records"):
         assert line in out
     for name in ("kev.json", "epss.csv.gz", "cwec.xml.zip"):
         assert (tmp_path / name).is_file()
@@ -149,8 +157,63 @@ def test_sample_fetch_never_uses_the_client(tmp_path):
 def test_sample_build_normalises_and_validates_every_fixture(capsys):
     assert run.main(["--sample", "build"]) == 0
     out = capsys.readouterr().out
-    assert "build: normalised 13 records (12 published, 1 rejected)" in out
+    assert "build: normalised 15 records (14 published, 1 rejected)" in out
     assert "all valid against schema v1" in out
+    assert "build: engine for 10 published records (cwe 8, cwe-parent 1, inferred 1)" in out
+    assert (run.DEFAULT_OUT_DIR / "meta.json.gz").is_file()
+
+
+def test_build_writes_to_out_with_the_given_date(tmp_path, capsys):
+    out = tmp_path / "elsewhere"
+    assert run.main(["--sample", "build", "--out", str(out), "--date", "2026-01-31"]) == 0
+    meta = json.loads(gzip.decompress((out / "meta.json.gz").read_bytes()))
+    assert meta["updated"] == "2026-01-31"
+    assert meta["sources"] == {"cveList": None, "kev": "2026.12.23", "epss": "2026-12-23",
+                               "cwe": "5.1"}
+    shard = json.loads(gzip.decompress((out / "cve/2021/83.json.gz").read_bytes()))
+    assert shard["CVE-2021-41773"]["featured"] is True
+    assert shard["CVE-2021-41773"]["engine"] == "traversal"
+
+
+def test_build_date_defaults_to_today_utc(tmp_path, capsys, monkeypatch):
+    monkeypatch.setattr(run, "_today", lambda: "2030-02-03")
+    assert run.main(["--sample", "build"]) == 0
+    meta = json.loads(gzip.decompress((run.DEFAULT_OUT_DIR / "meta.json.gz").read_bytes()))
+    assert meta["updated"] == "2030-02-03"
+
+
+@pytest.mark.parametrize("value", ["2026-13-01", "26-01-01", "today", "2026-1-1", "2026-01-01x"])
+def test_bad_build_dates_are_rejected(value, capsys):
+    with pytest.raises(SystemExit):
+        run.main(["--sample", "build", "--date", value])
+
+
+def test_build_refuses_to_replace_a_directory_that_is_not_a_build(tmp_path, capsys):
+    out = tmp_path / "mine"
+    out.mkdir()
+    (out / "keep.txt").write_text("x", encoding="utf-8")
+    assert run.main(["--sample", "build", "--out", str(out)]) == 1
+    assert "refusing" in capsys.readouterr().err
+    assert (out / "keep.txt").is_file()
+
+
+def test_build_fails_when_a_featured_cve_is_missing(capsys, monkeypatch):
+    monkeypatch.setattr(run, "load_featured", lambda: ["CVE-2099-0001"])
+    assert run.main(["--sample", "build"]) == 1
+    assert "featured CVE CVE-2099-0001" in capsys.readouterr().err
+
+
+def test_featured_file_holds_the_approved_cves():
+    assert run.load_featured() == ["CVE-2024-6670", "CVE-2020-11023", "CVE-2021-41773"]
+
+
+@pytest.mark.parametrize("content", ["CVE-2024-6670\nCVE-2024-6670\n", "cve-2024-6670\n",
+                                     "CVE-2024-6670 extra\n"])
+def test_bad_featured_files_are_rejected(tmp_path, content):
+    p = tmp_path / "featured.txt"
+    p.write_text(content, encoding="utf-8")
+    with pytest.raises(ValueError):
+        run.load_featured(p)
 
 
 def test_build_from_the_fetch_cache(tmp_path, capsys):
@@ -201,9 +264,9 @@ def test_subcommand_is_required():
     assert exc.value.code != 0
 
 
-def test_runs_as_a_module():
+def test_runs_as_a_module(tmp_path):
     result = subprocess.run(  # noqa: S603 - fixed arguments, our own module
-        [sys.executable, "-m", "pipeline.run", "--sample", "all"],
+        [sys.executable, "-m", "pipeline.run", "--sample", "--out", str(tmp_path / "data"), "all"],
         cwd=REPO_ROOT, capture_output=True, text=True, timeout=60, check=False,
     )
     assert result.returncode == 0, result.stderr

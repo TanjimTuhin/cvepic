@@ -134,7 +134,15 @@ INVALID = {
     "vendorSlug with leading hyphen": _mutate(["affected", 0, "vendorSlug"], "-apache"),
     "vendorSlug with double hyphen": _mutate(["affected", 0, "vendorSlug"], "a--b"),
     "productSlug non-ascii": _mutate(["affected", 0, "productSlug"], "caf\u00e9"),
+    "vendor null but vendorSlug set": _mutate(["affected", 0, "vendor"], None),
+    "vendorSlug null but vendor set": _mutate(["affected", 0, "vendorSlug"], None),
 }
+
+
+def test_placeholder_vendor_with_null_name_and_slug_is_valid(validator):
+    rec = _mutate(["affected", 0, "vendor"], None)
+    rec["affected"][0]["vendorSlug"] = None
+    assert list(validator.iter_errors(rec)) == []
 
 
 @pytest.mark.parametrize("name", INVALID)

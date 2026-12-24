@@ -73,7 +73,7 @@ def test_every_fixture_produces_a_record_that_passes_the_schema(cve_id):
 def test_no_text_field_contains_markup(cve_id):
     record = norm(cve_id)
     texts = [record["title"], record["description"]] + [
-        v for a in record["affected"] for v in a.values()
+        v for a in record["affected"] for v in a.values() if v is not None
     ]
     for text in texts:
         assert not TAG.search(text), text
@@ -423,7 +423,8 @@ def test_every_affected_entry_has_url_safe_slugs():
     slug = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
     for cve_id in RAW:
         for a in norm(cve_id)["affected"]:
-            assert slug.match(a["vendorSlug"]) and slug.match(a["productSlug"]), (cve_id, a)
+            assert a["vendorSlug"] is None or slug.match(a["vendorSlug"]), (cve_id, a)
+            assert slug.match(a["productSlug"]), (cve_id, a)
 
 
 def test_odd_vendor_values_still_get_valid_slugs():
@@ -431,3 +432,16 @@ def test_odd_vendor_values_still_get_valid_slugs():
     record = normalize(raw, {}, {})
     assert list(VALIDATOR.iter_errors(record)) == []
 
+
+
+def test_placeholder_vendor_becomes_null_and_the_product_stays():
+    # CVE-2023-34362 (MOVEit): the CNA gives vendor "n/a"
+    affected = norm("CVE-2023-34362")["affected"]
+    assert affected and all(a["vendor"] is None and a["vendorSlug"] is None for a in affected)
+    assert all(a["product"] and a["productSlug"] for a in affected)
+
+
+def test_missing_vendor_is_null():
+    record = normalize(base(affected=[{"product": "Widget", "versions": []}]), {}, {})
+    assert record["affected"][0]["vendor"] is None and record["affected"][0]["vendorSlug"] is None
+    assert list(VALIDATOR.iter_errors(record)) == []

@@ -89,6 +89,7 @@ CHECKS = {
     "html-in-description": lambda r: bool(HTML_RE.search(_description(r))),
     "rejected": lambda r: r["cveMetadata"]["state"] == "REJECTED",
     "long-description": lambda r: len(_description(r)) >= LONG_DESCRIPTION,
+    "sql-injection-in-description": lambda r: "sql injection" in _description(r).lower(),
     "exploit-reference": lambda r: any(
         "exploit" in (ref.get("tags") or []) for ref in _cna(r).get("references", [])
     ),
@@ -102,6 +103,9 @@ CHECKS = {
 def test_feature_claim_is_true(cve_id, feature):
     if feature == "kev":
         assert cve_id in KEV_IDS, f"{cve_id} is not in the KEV fixture"
+        return
+    if feature.startswith("cwe:"):
+        assert _cwe_ids(RECORDS[cve_id]) == {feature.split(":", 1)[1]}
         return
     if feature.startswith("vendor:"):
         vendors = {(a.get("vendor") or "") for a in _cna(RECORDS[cve_id]).get("affected", [])}

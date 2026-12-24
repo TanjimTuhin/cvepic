@@ -1,0 +1,5 @@
+# Featured Room CVEs (DESIGN 16.3; owner decision D at the start of T06). One ID per line.
+# T22 may replace this list with the Featured room files.
+CVE-2024-6670
+CVE-2020-11023
+CVE-2021-41773

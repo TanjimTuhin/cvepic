@@ -12,12 +12,16 @@ name, so it stays the same when the most common spelling changes. Vendor pages u
 Products: same display rule, grouped per vendor; their key (`product_key`) is like the vendor key
 but without legal-suffix removal or aliases.
 vendor_aliases.yaml holds only what the rule cannot catch (renames), in rule form.
+Placeholders (`is_placeholder_vendor`; owner decision at T06): "n/a", "unknown", "unspecified",
+"none", "-" and the like, or no vendor at all, mean the CNA named no vendor. They get no display
+name and no slug (both null), so no vendor page; the site shows "Vendor not specified".
 """
 
 from __future__ import annotations
 
 import hashlib
 import re
+import string
 import unicodedata
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Mapping
@@ -33,6 +37,13 @@ LEGAL_SUFFIXES = frozenset({
     "inc", "llc", "ltd", "limited", "pvt", "corporation", "corp", "co", "gmbh", "ag", "se", "ab",
     "plc", "sa", "bv",
 })
+# Compared after vendor_name() and after punctuation is stripped from both ends
+# ("[UNKNOWN]" -> "unknown", "*** n/a ***" -> "n/a", "na/" -> "na", "-" -> "").
+PLACEHOLDER_VENDORS = frozenset({
+    "", "n/a", "na", "n a", "unknown", "unspecified", "none", "null", "undefined", "tbd",
+    "not applicable", "not specified", "not available",
+})
+_EDGE_PUNCT = string.punctuation + " "
 _KEY_DROP_RE = re.compile(r"[\s.\-]+")
 _PLAIN_SLUG_RE = re.compile(r"[a-z0-9]+")
 
@@ -53,6 +64,11 @@ def vendor_name(raw: object) -> str:
     while len(words) > 1 and words[-1] in LEGAL_SUFFIXES:
         words.pop()
     return " ".join(words)
+
+
+def is_placeholder_vendor(raw: object) -> bool:
+    """True when the vendor field names no vendor (missing, empty, "n/a", "unknown", ...)."""
+    return vendor_name(raw).strip(_EDGE_PUNCT) in PLACEHOLDER_VENDORS
 
 
 def _key(name: str) -> str:
@@ -162,6 +178,11 @@ def count_product_spellings(records: Iterable[object]) -> Counter[tuple[str, str
     return counts
 
 
+def _group_key(raw_vendor: object, aliases: Mapping[str, str] | None) -> str:
+    """Vendor key for grouping products; all placeholder vendors share one group ("")."""
+    return "" if is_placeholder_vendor(raw_vendor) else vendor_key(raw_vendor, aliases)
+
+
 def _most_common(spellings: Counter[str]) -> str:
     return min(spellings.items(), key=lambda kv: (-kv[1], kv[0]))[0]
 
@@ -193,14 +214,14 @@ class VendorNames:
         groups: dict[str, Counter[str]] = defaultdict(Counter)
         for raw, n in vendor_counts.items():
             spelling = original_spelling(raw)
-            if spelling:
+            if spelling and not is_placeholder_vendor(raw):
                 groups[vendor_key(raw, aliases)][spelling] += n
         _check_unique_slugs(groups, "vendor")
         products: dict[tuple[str, str], Counter[str]] = defaultdict(Counter)
         for (raw_vendor, raw_product), n in (product_counts or {}).items():
             spelling = original_spelling(raw_product)
             if spelling:
-                products[(vendor_key(raw_vendor, aliases), product_key(raw_product))][spelling] += n
+                products[(_group_key(raw_vendor, aliases), product_key(raw_product))][spelling] += n
         by_vendor: dict[str, list[str]] = defaultdict(list)
         for vkey, pkey in products:
             by_vendor[vkey].append(pkey)
@@ -223,14 +244,18 @@ class VendorNames:
             product_counts.update(_product_spellings(record))
         return cls.from_counts(vendor_counts, product_counts, aliases)
 
-    def display(self, raw: object) -> str:
+    def display(self, raw: object) -> str | None:
+        """The vendor's display name, or None for a placeholder (no vendor named)."""
+        if is_placeholder_vendor(raw):
+            return None
         return self._vendors.get(vendor_key(raw, self._aliases), original_spelling(raw))
 
-    def slug(self, raw: object) -> str:
-        return url_slug(vendor_key(raw, self._aliases))
+    def slug(self, raw: object) -> str | None:
+        """The vendor's slug, or None for a placeholder: placeholders get no vendor page."""
+        return None if is_placeholder_vendor(raw) else url_slug(vendor_key(raw, self._aliases))
 
     def product_display(self, raw_vendor: object, raw_product: object) -> str:
-        key = (vendor_key(raw_vendor, self._aliases), product_key(raw_product))
+        key = (_group_key(raw_vendor, self._aliases), product_key(raw_product))
         return self._products.get(key, original_spelling(raw_product))
 
     def product_slug(self, raw_product: object) -> str:
