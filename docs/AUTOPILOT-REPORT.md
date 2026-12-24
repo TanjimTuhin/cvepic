@@ -42,6 +42,9 @@ _Status summary is written here when the autopilot stops._
 
 - T20: added `yaml` 2.9.1 (pinned, dev-only; already installed via Astro/Vite) for frontmatter. Scripts run with Node's built-in TypeScript stripping (Node ≥ 22.18). Every room type (not only Featured) must cite a source. Content rooms live at `/<fundamentals|concepts|featured>/<id>/`. No online link check — you open sources during review.
 
+- T21: new path file format `content/paths/<id>.yaml`; the 3 Featured CVEs on the Beginner path link to their Auto Rooms until T22 ships; no `/paths/` index page yet (the navbar "Paths" link still 404s). Fundamentals pages carry answer hashes in their HTML (by design, writing guide §3).
+- T21 review changed facts from the draft: CISA revoked BOD 22-01 on 2026-06-10 and replaced it with **BOD 26-04** (found on cisa.gov); `first.org/epss/model` is a 404, so it now cites the EPSS FAQ. cve.org pages could not be fetched (JavaScript app), so please open each one yourself.
+
 ## Ticket summaries
 
 ### T09 — Data client library · DONE
@@ -102,4 +105,9 @@ _Status summary is written here when the autopilot stops._
 ### T20 — Content system · DONE
 - Markdown room format with YAML frontmatter, `content:check` (frontmatter, links, answers, sources, no raw HTML, exploit-host list), `content:hash`, Featured/Concept templates, `docs/writing-guide.md`; check runs in CI.
 - Review fixed two checker false negatives (wrapped links, missing `--content` folder). 948 site tests green.
-- Commits cd97df4, 3cddebe.
+- Commits cd97df4, 3cddebe. CI went red from a flaky jsdom teardown error (Preact effect cleanup after globals removed); attempt 1 failed, attempt 2 fixed it with a Vitest end-of-file wait (`site/tests/setup-flush-effects.ts`).
+
+### T21 — Fundamentals rooms and Beginner path · WAITING FOR HUMAN
+- 4 rooms in `content/fundamentals/` rendered at `/fundamentals/<id>/` with a safe Markdown renderer (no raw HTML), questions via QuestionBox/progress; `/paths/beginner/` lists 4 rooms + 3 Featured CVEs.
+- Review checked sources online and fixed 4 content problems (dead EPSS link, BOD 22-01 → 26-04, two CVSS wordings). Owner checklist is under T21 in `docs/PLAN.md`.
+- Commits aed556a, e186e66.
