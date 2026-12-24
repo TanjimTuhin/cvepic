@@ -4,6 +4,7 @@
   null ("Not scored"). `source` says which. A missing or unknown severity is computed from the
   score with that CVSS version's bands.
 - CWE (§16.8): the CNA's CWE IDs, else the ADP (CISA) CWE IDs; `cweSource` says which.
+- Vendors: one group per vendors.vendor_key, shown by its display name (vendors.py).
 - Text: every field is untrusted; it goes through clean.strip_html (plain text, no markup).
 - References: CNA + ADP; http:// rewritten to https://, then de-duplicated; no exploit tags or
   exploit/PoC hosts (§6, §16.4).
@@ -22,7 +23,7 @@ from typing import Any
 from pipeline.clean import cap, make_title, strip_html
 from pipeline.models import SCHEMA_VERSION, Affected, CveRecord, Cvss
 from pipeline.references import filter_references
-from pipeline.vendors import normalize_product, normalize_vendor
+from pipeline.vendors import VendorNames, count_vendor_spellings, normalize_product
 
 CVE_ID_RE = re.compile(r"^CVE-\d{4}-\d{4,}$")
 CWE_ID_RE = re.compile(r"^CWE-\d+$")
@@ -156,13 +157,13 @@ def versions_text(versions: Any) -> str:
     return cap(", ".join(parts), VERSIONS_MAX)
 
 
-def affected_list(cna: dict) -> list[Affected]:
+def affected_list(cna: dict, vendors: VendorNames) -> list[Affected]:
     out: list[Affected] = []
     for a in _list(cna.get("affected")):
         if not isinstance(a, dict):
             continue
         out.append({
-            "vendor": normalize_vendor(a.get("vendor")),
+            "vendor": vendors.display(a.get("vendor")),
             "product": normalize_product(a.get("product")),
             "versions": versions_text(a.get("versions")),
         })
@@ -171,7 +172,9 @@ def affected_list(cna: dict) -> list[Affected]:
 
 # --- record -----------------------------------------------------------------
 
-def normalize(cve: dict, kev: dict, epss: dict) -> CveRecord:
+def normalize(cve: dict, kev: dict, epss: dict, vendors: VendorNames | None = None) -> CveRecord:
+    """`vendors` gives vendor display names chosen over the whole data set (the build passes it);
+    without it, each vendor keeps this record's own spelling."""
     meta = _dict(_dict(cve).get("cveMetadata"))
     cve_id = meta.get("cveId")
     if not isinstance(cve_id, str) or not CVE_ID_RE.match(cve_id):
@@ -201,7 +204,9 @@ def normalize(cve: dict, kev: dict, epss: dict) -> CveRecord:
         "cvss": None if rejected else pick_cvss(cna, adps),
         "cwe": cwe,
         "cweSource": cwe_source,  # type: ignore[typeddict-item]
-        "affected": [] if rejected else affected_list(cna),
+        "affected": [] if rejected else affected_list(
+            cna, vendors or VendorNames.from_counts(count_vendor_spellings([cve])),
+        ),
         "kev": None if rejected else kev.get(cve_id),
         "epss": None if rejected else epss.get(cve_id),
         "engine": None,

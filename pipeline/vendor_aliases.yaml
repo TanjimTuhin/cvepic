@@ -1,42 +1,22 @@
-# Vendor name aliases: canonical name -> other spellings of the same vendor.
-# Every name is already normalised: lowercase, trimmed, single spaces (pipeline/vendors.py).
-# Plain case differences ("Linux"/"linux", "RED HAT") need no entry; they merge by lowercasing.
-# No automatic suffix stripping (owner decision T05): add an alias here instead.
-# Seed (T05, owner-approved): spellings listed in docs/spike-report.md §6, plus two fixture vendors.
+# Vendor aliases: canonical name -> other names of the same vendor that the rule cannot merge.
+# The rule in pipeline/vendors.py already handles case, ™ ®, commas and dots, legal suffixes
+# (inc, llc, ltd, corporation, ...), spaces, hyphens and a leading "@". Only renames and other
+# real differences belong here (owner decision after T05). Write every name in rule form
+# (lowercase, no suffix); the loader rejects entries the rule would merge anyway.
+# The display name is chosen from the data (most common spelling), not from this file.
 
-microsoft:
-  - microsoft corporation
-  - microsoft, inc
-google:
-  - google inc.
-  - google llc
-oracle:
-  - oracle corporation
-ibm:
-  - ibm corporation
-red hat:
-  - red hat, inc.
-  - redhat
-dell:
-  - dell inc.
-siemens:
-  - siemens ag
+zoom:
+  - zoom video communications
+  - zoom communications
+mariadb:
+  - mariadb-corporation
+hcl software:
+  - hcl
+sap:
+  - sap_se
 jenkins:
   - jenkins project
-sap:
-  - sap se
-  - sap_se
-code-projects:
-  - codeprojects
-qualcomm:
-  - qualcomm, inc.
-mediatek:
-  - mediatek, inc.
 qnap:
-  - qnap systems inc.
+  - qnap systems
 unisoc:
-  - unisoc (shanghai) technologies co., ltd.
-progress software:
-  - progress software corporation  # fixture CVE-2024-6670
-buffalo:
-  - buffalo inc.  # fixture CVE-2022-39044
+  - unisoc (shanghai) technologies

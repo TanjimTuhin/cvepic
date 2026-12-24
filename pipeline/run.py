@@ -16,7 +16,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from pathlib import Path
 
 import jsonschema
@@ -30,6 +30,7 @@ from pipeline.sources.epss import fetch_epss, parse_epss
 from pipeline.sources.feed import Feed
 from pipeline.sources.http import FetchError, HttpClient
 from pipeline.sources.kev import fetch_kev, parse_kev
+from pipeline.vendors import VendorNames, count_vendor_spellings
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 FIXTURE_DIR = Path(__file__).resolve().parent / "tests" / "fixtures" / "cves"
@@ -85,11 +86,14 @@ class BuildError(Exception):
     pass
 
 
-def _build_inputs(sample: bool, cache_dir: Path) -> tuple[Iterable[dict], dict, dict]:
-    """CVE JSON 5 records, KEV records and EPSS records: fixtures, or the fetch cache."""
+def _build_inputs(
+    sample: bool, cache_dir: Path,
+) -> tuple[Callable[[], Iterable[dict]], dict, dict]:
+    """A function that reads the CVE JSON 5 records (the build reads them twice), KEV records and
+    EPSS records: fixtures, or the fetch cache."""
     if sample:
         return (
-            load_sample_records(),
+            load_sample_records,
             parse_kev(FEED_FIXTURE_DIR / kev.FILENAME).records,
             parse_epss(FEED_FIXTURE_DIR / epss.FILENAME).records,
         )
@@ -100,7 +104,7 @@ def _build_inputs(sample: bool, cache_dir: Path) -> tuple[Iterable[dict], dict, 
         raise BuildError(f"no fetch cache in {cache_dir} (missing {', '.join(missing)}); "
                          "run fetch first")
     return (
-        store.iter_records(),
+        store.iter_records,
         parse_kev(Path(cache_dir) / kev.FILENAME).records,
         parse_epss(Path(cache_dir) / epss.FILENAME).records,
     )
@@ -110,12 +114,14 @@ def build(sample: bool, cache_dir: Path = DEFAULT_CACHE_DIR) -> int:
     """Normalise every record and check it against the schema. Files are written in T06."""
     try:
         records, kev_records, epss_records = _build_inputs(sample, cache_dir)
+        # Pass 1: vendor display names are chosen over the whole data set.
+        vendors = VendorNames.from_counts(count_vendor_spellings(records()))
         schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
         validator = jsonschema.Draft202012Validator(schema)
         counts = {"PUBLISHED": 0, "REJECTED": 0}
-        for n, raw in enumerate(records, start=1):
+        for n, raw in enumerate(records(), start=1):
             try:
-                record = normalize(raw, kev_records, epss_records)
+                record = normalize(raw, kev_records, epss_records, vendors)
             except ValueError as exc:
                 raise BuildError(f"record {n}: {exc}") from exc
             error = next(iter(validator.iter_errors(record)), None)

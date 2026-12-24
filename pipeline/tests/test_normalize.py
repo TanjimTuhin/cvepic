@@ -11,6 +11,7 @@ import pytest
 from pipeline.normalize import normalize
 from pipeline.sources.epss import parse_epss
 from pipeline.sources.kev import parse_kev
+from pipeline.vendors import VendorNames, count_vendor_spellings
 
 TESTS = Path(__file__).resolve().parent
 CVES = TESTS / "fixtures" / "cves"
@@ -21,10 +22,12 @@ KEV = parse_kev(FEEDS / "kev.json").records
 EPSS = parse_epss(FEEDS / "epss.csv.gz").records
 RAW = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in sorted(CVES.glob("CVE-*.json"))}
 TAG = re.compile(r"<[a-zA-Z/!?]")
+# Display names are chosen over the whole data set, as the build does.
+VENDORS = VendorNames.from_counts(count_vendor_spellings(RAW.values()))
 
 
 def norm(cve_id):
-    return normalize(RAW[cve_id], KEV, EPSS)
+    return normalize(RAW[cve_id], KEV, EPSS, VENDORS)
 
 
 def base(**cna):
@@ -112,12 +115,18 @@ def test_non_breaking_space_is_collapsed():
 def test_two_vendor_spellings_in_fixtures_map_to_one_vendor():
     a = norm("CVE-2018-0845")["affected"][0]["vendor"]  # "Microsoft Corporation"
     b = norm("CVE-2024-38204")["affected"][0]["vendor"]  # "Microsoft"
-    assert a == b == "microsoft"
+    # one record each: the tie goes to the alphabetically first spelling
+    assert a == b == "Microsoft"
 
 
-def test_products_are_lowercase_and_trimmed():
+def test_vendor_display_name_without_a_data_set_is_the_records_own_spelling():
+    record = normalize(RAW["CVE-2018-0845"], KEV, EPSS)
+    assert record["affected"][0]["vendor"] == "Microsoft Corporation"
+
+
+def test_vendor_display_name_and_lowercase_product():
     assert norm("CVE-2024-6670")["affected"] == [
-        {"vendor": "progress software", "product": "whatsup gold",
+        {"vendor": "Progress Software Corporation", "product": "whatsup gold",
          "versions": "2023.1.0 to before 2024.0.0"},
     ]
 
@@ -342,8 +351,8 @@ def test_versions_text_is_capped():
 
 def test_mozilla_fixture_versions():
     assert norm("CVE-2022-38476")["affected"] == [
-        {"vendor": "mozilla", "product": "firefox esr", "versions": "before 102.2"},
-        {"vendor": "mozilla", "product": "thunderbird", "versions": "before 102.2"},
+        {"vendor": "Mozilla", "product": "firefox esr", "versions": "before 102.2"},
+        {"vendor": "Mozilla", "product": "thunderbird", "versions": "before 102.2"},
     ]
 
 

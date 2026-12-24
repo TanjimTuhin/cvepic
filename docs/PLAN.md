@@ -136,7 +136,13 @@ Status: DONE · Depends on: T03, T04
   host is on a small denylist of known exploit/PoC hosting sites (e.g. exploit-db.com,
   packetstormsecurity.com). The denylist is a data file in `pipeline/` with its own tests.
   Store `https://` only: rewrite `http://` to `https://`, then de-duplicate (owner decision after T05).
-- `pipeline/vendor_aliases.yaml` seeded from the spike report; lowercase, trimmed vendor/product names.
+- Vendor names (owner decision after T05, replaces "no suffix stripping"): rule = lowercase; remove
+  ™ ® and punctuation (`,` `.`); remove trailing legal suffixes (inc, llc, ltd, limited, pvt,
+  corporation, corp, co, gmbh, ag, se, ab, plc, sa, bv); collapse spaces. Group by a match key that
+  also removes spaces, hyphens, dots and a leading `@`. Display name = the most common original
+  spelling in the group over the whole data set. `pipeline/vendor_aliases.yaml` only for what the
+  rule cannot catch (renames). A must-not-merge test list (e.g. intel/intelbras, hp/hpe,
+  apple/applet) must never merge. Product names: lowercase, trimmed.
 - Title: use the CNA title if present, else the first sentence of the description (max 120 chars).
 
 **Acceptance criteria**
@@ -163,26 +169,30 @@ same hosts also carry official notices (CLAUDE.md: never link exploit or PoC cod
 - `hackerone.com`: drop report pages (`/reports/…`).
 - `seclists.org`: drop Full Disclosure (`/fulldisclosure/…`); keep oss-security (`/oss-sec/…`)
   and other lists.
-- `github.com`: keep only links into the **affected project's** repository that are an advisory
-  (`/security/advisories/GHSA-…`, or `github.com/advisories/GHSA-…`), a commit (`/commit/…`),
-  a pull request (`/pull/…`), an issue (`/issues/…`) or a release (`/releases/…`). Drop every other
-  GitHub link. Drop any repository whose **name** says poc/exploit (e.g. `CVE-2021-41773-PoC`).
+- `github.com` (**decided by URL path only**, owner decision 2026-12-24):
+  - keep `github.com/advisories/…`;
+  - keep `github.com/<owner>/<repo>/…` only when the path after the repo is `commit/…`, `pull/…`,
+    `issues/…`, `releases/…` or `security/advisories/…`;
+  - drop every other `github.com` repo link (repo root, `blob/…`, `tree/…`, anything else);
+  - drop a repository whose **name** (in the path) says poc/exploit (e.g. `CVE-2021-41773-PoC`),
+    whatever the path type.
+- `gist.github.com`: all links dropped (already on the T05 host denylist; keep it there).
 - Same rules apply after the http → https rewrite; the result is still de-duplicated.
 
-**Decide at the start of the session (ask the owner):**
-- "Affected project": how a repository is matched to the record (e.g. `affected[].repo`,
-  `collectionURL`/`packageName`, or vendor/product names), and what happens when it cannot be matched.
-- Repo **description** check ("description says poc/exploit"): needs the GitHub API (unauthenticated
-  limit 60 calls/hour, no secrets allowed), so it cannot run per link in the daily build as is.
-  Options: name only, a cached lookup, or a hand-kept list.
+**Owner decisions (2026-12-24), replacing the open questions:**
+- **No GitHub API calls**, and no other network calls: the rules use only the URL. So there is no
+  repository description check and no matching of a repository to the "affected project": a kept
+  path type is kept for any repository whose name does not say poc/exploit.
 
-**Do not:** fetch the linked pages; change the T05 host denylist; touch the site.
+**Do not:** fetch the linked pages; call the GitHub API; change the T05 host denylist; touch the site.
 
 **Acceptance criteria**
 - [ ] Tests use real reference URLs copied from real CVE records (fixture records added if needed)
       for each rule: huntr report, HackerOne report, Full Disclosure post (dropped), oss-security
-      post (kept), GitHub advisory / commit / pull / issue / release of the affected project (kept),
-      a PoC repository and an unrelated repository (dropped)
+      post (kept), GitHub `advisories` / `commit` / `pull` / `issues` / `releases` /
+      `security/advisories` links (kept), a GitHub repo root, `blob` and `tree` link, a PoC-named
+      repository (even its commit link) and a gist (dropped)
+- [ ] Test: no network or GitHub API call is made (URL rules only)
 - [ ] No false positive: an official advisory on each of these hosts is kept
 - [ ] Log entry reports how many references the new rules drop on the real data, per rule
 
@@ -554,3 +564,4 @@ Email notification on failure is GitHub's default; document it in README.
 - 2026-12-24 · T05 · `pipeline/normalize.py` turns a CVE JSON 5 record + KEV + EPSS into a schema-v1 record: CVSS = CNA's newest version, else first ADP with a score, else null (severity computed from the score when missing); CWE = CNA, else ADP; dates trimmed to the day; REJECTED kept with its reason and no scores. `clean.py`: owner option B (formatting tags removed, other tags shown as `‹option›`, no markup can survive; `< 102.2` kept), title = CNA title else first sentence, both max 120; `index_description` (300) for T06. `references.py` + `exploit_hosts.txt` (10 owner-approved hosts, label-boundary match, `exploit`/`x_refsource_EXPLOIT-DB` tags dropped, https only). `vendors.py` + `vendor_aliases.yaml` (20 owner-approved aliases, no suffix stripping). `build` normalises and schema-checks every record; files come in T06. `pyyaml` is now a runtime dependency.
   Left out: `engine`/`engineSource`/`featured` stay null/false until T06. Not run on the full real CVE List (the 710 MB store is not downloaded here; T07 runs it in CI). Open for later: more vendor aliases need the real data (spike lists spellings only for its top 15); `huntr.com`, `hackerone.com`, `seclists.org` and PoC repos on `github.com` are not filtered (owner decision; revisit per path).
 - 2026-12-24 · T05 follow-up (owner decisions) · `http://` references are now rewritten to `https://` and de-duplicated, not dropped (CLAUDE.md, DESIGN §6, tests; CVE-2020-11023 keeps 66 of 132, CVE-2021-41773 keeps 26 of 59). Added ticket T05b (exploit-detail references; T13 depends on it). First real local run: fetch 232 s (757 MB cache), build 199 s, 453,546 records (433,963 published, 19,583 rejected), all schema-valid; compact JSON of all records 540.5 MB (101.1 MB gzip). 29,381 raw vendor spellings give 27,551 vendors; about 1,051 groups still split, mostly by company suffixes (`, inc.`, `corporation`, `llc`) and spacing (`wp chill`/`wpchill`). This is for a later alias ticket. No data committed.
+- 2026-12-24 · T05 follow-up 2 (owner decisions) · Vendor normalisation rule replaces "no suffix stripping": `vendors.py` (`vendor_name` rule, `vendor_key` match key, `VendorNames` display = most common original spelling over the data set, ties alphabetical); `build` now makes two passes (count spellings, then normalise): real build 319 s (was 199 s), 453,546 records, all schema-valid. `vendor_aliases.yaml` cut to 8 renames the rule cannot catch (zoom, mariadb, hcl software, sap_se, jenkins project, qnap systems, unisoc). Must-not-merge list (16 pairs) tested; all 11 that occur in the real data stay apart. Real data: 27,551 → 26,463 vendor groups; groups still split by the T05 measuring key 1,051 → 48 (left: underscores like `andy_moyle`, trailing `/`, brackets, mojibake, apostrophes). Vendor display names now keep their case (e.g. `Microsoft`); products stay lowercase. T05b: owner answers written in (URL path only, no GitHub API).
