@@ -9,7 +9,9 @@ from __future__ import annotations
 
 import gzip
 import math
+import re
 import zlib
+from datetime import date
 from pathlib import Path
 
 from pipeline.models import Epss
@@ -19,7 +21,8 @@ from pipeline.sources.kev import CVE_ID_RE
 NAME = "EPSS"
 EPSS_URL = "https://epss.empiricalsecurity.com/epss_scores-current.csv.gz"
 FILENAME = "epss.csv.gz"
-MAX_BYTES = 100_000_000  # the real file is about 3 MB
+MAX_BYTES = 100_000_000  # download cap; the real file is about 3 MB
+MAX_CSV_BYTES = 500_000_000  # unzipped cap (gzip bomb guard); the real CSV is about 13 MB
 HEADER = ["cve", "epss", "percentile"]
 
 
@@ -30,6 +33,18 @@ def _metadata(line: str) -> dict[str, str]:
         if sep:
             out[key.strip()] = value.strip()
     return out
+
+
+def _score_date(value: str) -> str:
+    """`2026-12-23T12:00:20Z` -> `2026-12-23`; anything else is an error (it reaches meta.json)."""
+    day = value[:10]
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", day) and value[10:11] in ("", "T"):
+        try:
+            date.fromisoformat(day)
+            return day
+        except ValueError:
+            pass
+    raise fail(NAME, f"line 1: bad score_date {value[:40]!r}")
 
 
 def _unit(value: str, where: str) -> float:
@@ -44,18 +59,23 @@ def _unit(value: str, where: str) -> float:
 
 def parse_epss(path: Path) -> Feed:
     try:
-        with gzip.open(path, "rt", encoding="utf-8", newline="") as f:
-            text = f.read()
+        with gzip.open(path, "rb") as f:
+            raw = f.read(MAX_CSV_BYTES + 1)
+        if len(raw) > MAX_CSV_BYTES:
+            raise fail(NAME, f"unzipped CSV is larger than {MAX_CSV_BYTES} bytes")
+        text = raw.decode("utf-8")
     except FileNotFoundError as exc:
         raise fail(NAME, f"cannot read {Path(path).name}: {exc}") from exc
     except (OSError, EOFError, zlib.error, UnicodeDecodeError) as exc:
         raise fail(NAME, f"file is not a valid gzip CSV ({exc})") from exc
 
     lines = text.splitlines()
-    meta: dict[str, str] = {}
+    score_date = None
     start = 0
     if lines and lines[0].startswith("#"):
-        meta = _metadata(lines[0])
+        raw_date = _metadata(lines[0]).get("score_date")
+        if raw_date is not None:
+            score_date = _score_date(raw_date)
         start = 1
     if len(lines) <= start:
         raise fail(NAME, "file has no header")
@@ -80,7 +100,6 @@ def parse_epss(path: Path) -> Feed:
     if not records:
         raise fail(NAME, "file has no rows")
 
-    score_date = meta.get("score_date", "")[:10] or None
     return Feed(name=NAME, version=score_date, records=records)
 
 

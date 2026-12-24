@@ -5,8 +5,9 @@ hierarchy), the same relations the data spike used for coverage. `kind` is weakn
 (called "category" before CWE 5.x), category or view. Deprecated entries are kept and marked by
 `status`. `usage` is the Mapping_Notes usage (e.g. "Allowed", "Prohibited"), or None.
 
-Security: the XML comes from the network, so a file with any DOCTYPE or ENTITY declaration is
-refused before parsing (no entity expansion, no external entities), and the XML size is capped.
+Security: the XML comes from the network, so a file with any DOCTYPE or ENTITY declaration, in
+any encoding, is refused before the tree is built (no entity expansion, no external entities),
+the XML size is capped, and the catalog version must look like "5.1".
 """
 
 from __future__ import annotations
@@ -17,6 +18,7 @@ import zlib
 from pathlib import Path
 from typing import TypedDict
 from xml.etree import ElementTree as ET  # noqa: S405 - input is checked for DOCTYPE/ENTITY first
+from xml.parsers import expat
 
 from pipeline.sources.feed import Downloader, Feed, fail, fetch_feed
 
@@ -33,6 +35,7 @@ SECTIONS = [
     ("Views", "View", "view"),
 ]
 _UNSAFE_RE = re.compile(rb"<!\s*(DOCTYPE|ENTITY)", re.IGNORECASE)
+_VERSION_RE = re.compile(r"^\d+(\.\d+)*$")
 
 
 class CweEntry(TypedDict):
@@ -64,10 +67,39 @@ def _read_xml(path: Path) -> bytes:
     return data
 
 
-def parse_cwe(path: Path) -> Feed:
-    data = _read_xml(Path(path))
+class _Unsafe(Exception):
+    pass
+
+
+def _refuse_dtd(data: bytes) -> None:
+    """Refuse any DOCTYPE or entity declaration, whatever the file's encoding.
+
+    A quick byte scan catches the usual UTF-8 case. The authoritative check is expat itself
+    (the parser ElementTree uses), which decodes UTF-16/32 too and calls these handlers before
+    any entity could be expanded.
+    """
     if _UNSAFE_RE.search(data):
         raise fail(NAME, "XML contains a DOCTYPE or ENTITY declaration; refused")
+
+    def refuse(*_args: object) -> None:
+        raise _Unsafe
+
+    parser = expat.ParserCreate()
+    parser.StartDoctypeDeclHandler = refuse
+    parser.EntityDeclHandler = refuse
+    parser.UnparsedEntityDeclHandler = refuse
+    parser.ExternalEntityRefHandler = refuse
+    try:
+        parser.Parse(data, True)
+    except _Unsafe:
+        raise fail(NAME, "XML contains a DOCTYPE or ENTITY declaration; refused") from None
+    except (expat.ExpatError, ValueError) as exc:  # ValueError: encodings expat cannot read
+        raise fail(NAME, f"file is not valid XML ({exc})") from exc
+
+
+def parse_cwe(path: Path) -> Feed:
+    data = _read_xml(Path(path))
+    _refuse_dtd(data)
     try:
         root = ET.fromstring(data)  # noqa: S314 - DOCTYPE/ENTITY refused above
     except ET.ParseError as exc:
@@ -107,7 +139,10 @@ def parse_cwe(path: Path) -> Feed:
             }
     if not any(r["kind"] == "weakness" for r in records.values()):
         raise fail(NAME, "catalog has no weaknesses")
-    return Feed(name=NAME, version=root.get("Version"), records=records)
+    version = root.get("Version") or ""
+    if not _VERSION_RE.match(version):
+        raise fail(NAME, f"bad catalog version {version!r}")
+    return Feed(name=NAME, version=version, records=records)
 
 
 def fetch_cwe(cache_dir: Path, client: Downloader) -> Feed:

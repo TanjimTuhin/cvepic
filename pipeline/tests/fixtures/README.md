@@ -16,6 +16,8 @@ Small recorded source files used by tests instead of the network.
     (`count` set to 7 to match).
   - `epss.csv.gz`: [FIRST EPSS](https://www.first.org/epss/) scores of 2026-12-23, rows for the
     12 fixture CVEs that have a score plus CVE-1999-0001.
-  - `cwec.xml.zip`: [MITRE CWE](https://cwe.mitre.org/) v5.1 (© The MITRE Corporation, used
-    under the [CWE Terms of Use](https://cwe.mitre.org/about/termsofuse.html)): the fixture CVEs'
-    CWEs and their view-1000 ancestors, CWE-1187 (deprecated), grouping CWE-264 and view 1000.
+  - `cwec.xml.zip`: [MITRE CWE](https://cwe.mitre.org/) v5.1: the fixture CVEs' CWEs and their
+    view-1000 ancestors, CWE-1187 (deprecated), grouping CWE-264 and view 1000. The
+    [CWE Terms of Use](https://cwe.mitre.org/about/termsofuse.html) require every copy to carry
+    MITRE's copyright designation and licence: they are in an XML comment at the top of the file
+    and in `CWE-NOTICE.txt`.

@@ -72,6 +72,24 @@ def test_bad_input_is_a_clear_error(tmp_path, text, message):
         parse_epss(write(tmp_path, text))
 
 
+@pytest.mark.parametrize("meta", [
+    "#model_version:v1,score_date:<script>alert(1)</script>\n",
+    "#model_version:v1,score_date:2026-13-45T00:00:00Z\n",
+    "#model_version:v1,score_date:yesterday\n",
+])
+def test_bad_score_date_is_a_clear_error(tmp_path, meta):
+    with pytest.raises(FeedError, match="^EPSS: line 1: bad score_date"):
+        parse_epss(write(tmp_path, meta + HEADER + ROW))
+
+
+def test_unzipped_size_is_capped(tmp_path, monkeypatch):
+    import pipeline.sources.epss as epss
+
+    monkeypatch.setattr(epss, "MAX_CSV_BYTES", 50)
+    with pytest.raises(FeedError, match="^EPSS: .*larger than 50 bytes"):
+        parse_epss(write(tmp_path, META + HEADER + ROW))
+
+
 def test_not_gzip_is_a_clear_error(tmp_path):
     p = tmp_path / "epss.csv.gz"
     p.write_text(HEADER + ROW, encoding="utf-8")

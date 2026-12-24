@@ -131,6 +131,45 @@ def test_doctype_and_entities_are_refused(tmp_path, prolog):
         parse_cwe(zipped(tmp_path, {"c.xml": xml}))
 
 
+@pytest.mark.parametrize(("encoding", "message"), [
+    ("utf-16", "DOCTYPE or ENTITY"),  # expat reads it, sees the DOCTYPE, refuses
+    ("utf-16-be", "not valid XML"),  # no byte-order mark: expat cannot read it at all
+    ("utf-32", "not valid XML"),  # an encoding expat does not support
+])
+def test_doctype_in_another_encoding_is_refused(tmp_path, encoding, message):
+    """A byte scan cannot see `<!DOCTYPE` in UTF-16/32; the file must still never be parsed."""
+    xml = (
+        f'<?xml version="1.0" encoding="{encoding.upper()}"?>\n'
+        '<!DOCTYPE x [<!ENTITY e "INJECTED">]>\n'
+        f'<Weakness_Catalog Version="1" xmlns="{NS}"><Weaknesses>'
+        '<Weakness ID="1" Name="&e;" Status="Stable"/></Weaknesses></Weakness_Catalog>'
+    ).encode(encoding)
+    with pytest.raises(FeedError, match=f"^CWE: .*{message}"):
+        parse_cwe(zipped(tmp_path, {"c.xml": xml}))
+
+
+def test_utf16_without_doctype_is_fine(tmp_path):
+    xml = catalog(ONE).decode().replace('encoding="UTF-8"', 'encoding="UTF-16"').encode("utf-16")
+    assert parse_cwe(zipped(tmp_path, {"c.xml": xml})).records["CWE-1"]["name"] == "One"
+
+
+@pytest.mark.parametrize("version", ["5.1&lt;b&gt;", "&lt;script&gt;", "", "v5", "5..1"])
+def test_bad_catalog_version_is_a_clear_error(tmp_path, version):
+    xml = catalog(ONE).replace(b'Version="9.9"', f'Version="{version}"'.encode())
+    with pytest.raises(FeedError, match="^CWE: .*bad catalog version"):
+        parse_cwe(zipped(tmp_path, {"c.xml": xml}))
+
+
+def test_fixture_carries_mitres_copyright_and_licence():
+    """CWE Terms of Use: every copy must reproduce MITRE's copyright designation and licence."""
+    with zipfile.ZipFile(FIXTURE) as z:
+        xml = z.read(z.namelist()[0]).decode("utf-8")
+    notice = (FIXTURE.parent / "CWE-NOTICE.txt").read_text(encoding="utf-8")
+    for text in (xml, notice):
+        assert "Copyright © 2006–2026, The MITRE Corporation." in text
+        assert "reproduce MITRE’s copyright designation and this license in any such copy" in text
+
+
 def test_not_a_zip_is_a_clear_error(tmp_path):
     p = tmp_path / "cwec.xml.zip"
     p.write_bytes(b"<html>maintenance</html>")

@@ -69,6 +69,12 @@ def test_bad_input_is_a_clear_error(tmp_path, mangle, message):
         parse_kev(write(tmp_path, mangle(good())))
 
 
+@pytest.mark.parametrize("version", ["<script>alert(1)</script>", "2026.13.45", 2026, "", None])
+def test_bad_catalog_version_is_a_clear_error(tmp_path, version):
+    with pytest.raises(FeedError, match="^KEV: bad catalogVersion"):
+        parse_kev(write(tmp_path, {**good(), "catalogVersion": version}))
+
+
 def test_missing_file_is_a_clear_error(tmp_path):
     with pytest.raises(FeedError, match="^KEV: "):
         parse_kev(tmp_path / "nope.json")

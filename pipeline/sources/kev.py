@@ -30,6 +30,17 @@ def _date(value: object, field: str, where: str) -> str:
     raise fail(NAME, f"{where}: bad {field} {value!r}")
 
 
+def _catalog_version(value: object) -> str:
+    """`2026.12.23`; anything else is an error, because the version reaches meta.json."""
+    if isinstance(value, str) and re.fullmatch(r"\d{4}\.\d{2}\.\d{2}", value):
+        try:
+            date.fromisoformat(value.replace(".", "-"))
+            return value
+        except ValueError:
+            pass
+    raise fail(NAME, f"bad catalogVersion {str(value)[:40]!r}")
+
+
 def parse_kev(path: Path) -> Feed:
     try:
         data = json.loads(Path(path).read_text(encoding="utf-8"))
@@ -62,8 +73,7 @@ def parse_kev(path: Path) -> Feed:
             "added": _date(v.get("dateAdded"), "dateAdded", where),
             "due": _date(v.get("dueDate"), "dueDate", where),
         }
-    version = data.get("catalogVersion")
-    return Feed(name=NAME, version=version if isinstance(version, str) else None, records=records)
+    return Feed(name=NAME, version=_catalog_version(data.get("catalogVersion")), records=records)
 
 
 def fetch_kev(cache_dir: Path, client: Downloader) -> Feed:
