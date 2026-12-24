@@ -36,6 +36,10 @@ _Status summary is written here when the autopilot stops._
 
 - T18: on purpose only `/` is a separator and nothing is decoded (no encoding/OS tricks); the fixed app compares exact names against an allow-list. Toy app: "Thistledown Print Shop" on `thistledown.example`.
 
+- **T19 added a data file:** the pipeline now writes `cwe.json.gz` (MITRE CWE names, kind, status, view-1000 parents; ~28 KB gzipped) with its own schema, validated and counted in the deploy size. Added inside `schemaVersion` 1 (nothing shipped yet). Needed for weakness-type questions and same-family distractors.
+- T19: rooms whose engine has no lab yet (cmdi, auth-idor, ssrf…, ~18% of rooms) show the "simulation coming" placeholder, not the Analyst Lab, as the criterion says ("rooms with an engine do not"). You may prefer the Analyst Lab as a fallback for those.
+- T19: Task 2 asks "who writes the official description" (CNA) plus the attack vector checked against the CVSS AV part. CVSS questions are easy (value labels). axe runs in jsdom without the contrast rule; Lighthouse covers contrast but the golden data has no static Analyst Lab room.
+
 ## Ticket summaries
 
 ### T09 — Data client library · DONE
@@ -87,3 +91,8 @@ _Status summary is written here when the autopilot stops._
 - `engines/traversal/`: fictional print-shop download page, in-memory disk of 5 invented files, regex-free resolver, FakeTerminal server log; Fixed mode shows normalisation + base-dir + allow-list checks. CWE-22 rooms show the lab.
 - Review: no problems found, no changes. 765 site tests, 1234 pipeline tests green.
 - Commit b83dd9c.
+
+### T19 — Analyst Lab · DONE
+- `engines/analyst/`: CVSS v2/v3.0/v3.1/v4.0 parser with plain meanings, 4 tasks from reliable fields only, same-family CWE distractors, degradation and REJECTED handling; T14 hashing/hints/points; axe-core tests.
+- Review fixed a wrong CVSS v4.0 AC meaning. 916 site tests, 1239 pipeline tests green.
+- Commits 25d5254, 6bef2d4.
