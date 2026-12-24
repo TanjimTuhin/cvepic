@@ -164,7 +164,7 @@
     },
     "lab": {
       "simulationSoon": "A safe simulation of {name} in a made-up app will appear here. It is not built yet.",
-      "analystSoon": "There is no simulation for this weakness type yet. An Analyst Lab will appear here: read the CVSS vector, find answers in the advisory, and work out which version has the fix.",
+      "analystSoon": "There is no simulation for this weakness type yet. An Analyst Lab will appear here: read the CVSS vector, find facts in the official description, and identify the weakness type.",
       "fictional": "Labs use made-up apps only, never the real product."
     },
     "defend": {

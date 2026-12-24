@@ -172,6 +172,8 @@ describe("Room tasks", () => {
     cleanup();
     render(<Room record={sampleRecord({ engine: null, engineSource: null })} />);
     expect(panel("lab").textContent).toContain(t("room.lab.analystSoon"));
+    // T19: the Analyst Lab never asks about versions or vendors, so the placeholder must not promise it.
+    expect(t("room.lab.analystSoon")).not.toMatch(/version|vendor/i);
     expect(panel("lab").querySelector("input, textarea")).toBeNull();
   });
 
