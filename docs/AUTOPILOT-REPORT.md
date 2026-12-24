@@ -45,6 +45,8 @@ _Status summary is written here when the autopilot stops._
 - T21: new path file format `content/paths/<id>.yaml`; the 3 Featured CVEs on the Beginner path link to their Auto Rooms until T22 ships; no `/paths/` index page yet (the navbar "Paths" link still 404s). Fundamentals pages carry answer hashes in their HTML (by design, writing guide §3).
 - T21 review changed facts from the draft: CISA revoked BOD 22-01 on 2026-06-10 and replaced it with **BOD 26-04** (found on cisa.gov); `first.org/epss/model` is a 404, so it now cites the EPSS FAQ. cve.org pages could not be fetched (JavaScript app), so please open each one yourself.
 
+- T22: Featured labs reuse each engine's fictional app (Quillmoor / Fernhollow / Thistledown); tailoring is in the flag path and explanations, not a new UI. Room URLs are `/featured/cve-2024-6670/` etc. Three "Good practice" detection bullets are labelled advice without a source — please judge. Left out on purpose: the bulletin's PoC mention, the internal component name, any endpoints/parameters/encodings/payloads.
+
 ## Ticket summaries
 
 ### T09 — Data client library · DONE
@@ -111,3 +113,8 @@ _Status summary is written here when the autopilot stops._
 - 4 rooms in `content/fundamentals/` rendered at `/fundamentals/<id>/` with a safe Markdown renderer (no raw HTML), questions via QuestionBox/progress; `/paths/beginner/` lists 4 rooms + 3 Featured CVEs.
 - Review checked sources online and fixed 4 content problems (dead EPSS link, BOD 22-01 → 26-04, two CVSS wordings). Owner checklist is under T21 in `docs/PLAN.md`.
 - Commits aed556a, e186e66.
+
+### T22 — Three Featured Rooms · WAITING FOR HUMAN
+- `content/featured/` rooms for CVE-2024-6670, CVE-2020-11023, CVE-2021-41773 (8 tasks, ASCII diagram, fictional vulnerable/fixed pseudocode, tailored scenario, timeline, quiz) at `/featured/<id>/`; Home, Beginner path and Auto Rooms link to them.
+- Review: ethics pass; dates/versions verified against CVE API, CISA KEV feed, Apache/Progress/jQuery advisories; one wording fix. Owner checklist under T22 in `docs/PLAN.md`.
+- Commits 4b2a606, 7dcdef1.
