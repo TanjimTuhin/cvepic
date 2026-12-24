@@ -199,6 +199,6 @@ def map_engine(
     found = engine_from_cwes(record.get("cwe") or [], m, parents or {})
     if found:
         return found
-    products = [a.get("product", "") for a in record.get("affected") or []]
+    products = [a.get("product") or "" for a in record.get("affected") or []]
     inferred = infer_engine(record.get("description", ""), products, rules)
     return (inferred, "inferred") if inferred else (None, None)

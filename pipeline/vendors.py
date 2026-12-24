@@ -15,6 +15,8 @@ vendor_aliases.yaml holds only what the rule cannot catch (renames), in rule for
 Placeholders (`is_placeholder_vendor`; owner decision at T06): "n/a", "unknown", "unspecified",
 "none", "-" and the like, or no vendor at all, mean the CNA named no vendor. They get no display
 name and no slug (both null), so no vendor page; the site shows "Vendor not specified".
+Products use the same list (`is_placeholder`): product and productSlug null, "Product not
+specified" on the site (owner decision after T06).
 """
 
 from __future__ import annotations
@@ -66,9 +68,15 @@ def vendor_name(raw: object) -> str:
     return " ".join(words)
 
 
-def is_placeholder_vendor(raw: object) -> bool:
-    """True when the vendor field names no vendor (missing, empty, "n/a", "unknown", ...)."""
+def is_placeholder(raw: object) -> bool:
+    """True when a vendor or product field names nothing (missing, empty, "n/a", "unknown", ...).
+    The name is put in rule form first (lowercase, dots removed), then punctuation is stripped
+    from both ends."""
     return vendor_name(raw).strip(_EDGE_PUNCT) in PLACEHOLDER_VENDORS
+
+
+def is_placeholder_vendor(raw: object) -> bool:
+    return is_placeholder(raw)
 
 
 def _key(name: str) -> str:
@@ -220,7 +228,7 @@ class VendorNames:
         products: dict[tuple[str, str], Counter[str]] = defaultdict(Counter)
         for (raw_vendor, raw_product), n in (product_counts or {}).items():
             spelling = original_spelling(raw_product)
-            if spelling:
+            if spelling and not is_placeholder(raw_product):
                 products[(_group_key(raw_vendor, aliases), product_key(raw_product))][spelling] += n
         by_vendor: dict[str, list[str]] = defaultdict(list)
         for vkey, pkey in products:
@@ -254,12 +262,15 @@ class VendorNames:
         """The vendor's slug, or None for a placeholder: placeholders get no vendor page."""
         return None if is_placeholder_vendor(raw) else url_slug(vendor_key(raw, self._aliases))
 
-    def product_display(self, raw_vendor: object, raw_product: object) -> str:
+    def product_display(self, raw_vendor: object, raw_product: object) -> str | None:
+        """The product's display name, or None for a placeholder (no product named)."""
+        if is_placeholder(raw_product):
+            return None
         key = (_group_key(raw_vendor, self._aliases), product_key(raw_product))
         return self._products.get(key, original_spelling(raw_product))
 
-    def product_slug(self, raw_product: object) -> str:
-        return url_slug(product_key(raw_product))
+    def product_slug(self, raw_product: object) -> str | None:
+        return None if is_placeholder(raw_product) else url_slug(product_key(raw_product))
 
     def __len__(self) -> int:
         return len(self._vendors)

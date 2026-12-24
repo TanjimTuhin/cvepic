@@ -13,6 +13,7 @@ from pipeline.vendors import (
     clean_name,
     count_product_spellings,
     count_vendor_spellings,
+    is_placeholder,
     is_placeholder_vendor,
     load_aliases,
     product_key,
@@ -368,6 +369,20 @@ def test_placeholder_vendors_have_no_name_and_no_slug():
     for raw in ("n/a", "N/A", "Unknown", "[UNKNOWN]", None, ""):
         assert names.display(raw) is None and names.slug(raw) is None
     assert names.display("Microsoft") == "Microsoft" and names.slug("Microsoft") == "microsoft"
+
+
+@pytest.mark.parametrize("raw", PLACEHOLDERS, ids=[repr(r) for r in PLACEHOLDERS])
+def test_placeholder_products_use_the_same_list(raw):
+    assert is_placeholder(raw)
+    names = VendorNames.from_counts({"Acme": 1}, {("Acme", "n/a"): 9, ("Acme", "Widget"): 1})
+    assert names.product_display("Acme", raw) is None and names.product_slug(raw) is None
+
+
+@pytest.mark.parametrize("raw", NOT_PLACEHOLDERS + ["https://github.com/rails/rails", "N/A Viewer"])
+def test_real_product_names_are_not_placeholders(raw):
+    assert not is_placeholder(raw)
+    names = VendorNames.from_counts({"Acme": 1}, {("Acme", raw): 1})
+    assert names.product_display("Acme", raw) and names.product_slug(raw)
 
 
 def test_products_of_placeholder_vendors_keep_their_names():

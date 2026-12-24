@@ -1,7 +1,7 @@
 """Static data files for the site (DESIGN 6 "file layout"; T06).
 
     cve/{year}/{number // 500}.json.gz   full records keyed by CVE ID (rejected ones too)
-    index/{year}.json.gz                 search rows; index/{year}-{n}.json.gz when large
+    index/{year}.json.gz                 search rows; index/{year}-{n}.json.gz when over budget
     vendor/{vendorSlug}.json.gz          a vendor's published CVE IDs; a vendor over budget
                                          gets vendor/{vendorSlug}/{year}.json.gz files and a
                                          small index in vendor/{vendorSlug}.json.gz
@@ -35,6 +35,7 @@ from pipeline.models import SCHEMA_VERSION, CveRecord
 SHARD_MAX_RAW = 2_500_000
 SHARD_MAX_GZIP = 800_000
 INDEX_MAX_GZIP = 1_000_000
+INDEX_MAX_RAW = SHARD_MAX_RAW  # owner decision after T06: index files also protect phone memory
 VENDOR_MAX_RAW = SHARD_MAX_RAW  # owner decision 4 at T06: vendor files have the shard budget
 VENDOR_MAX_GZIP = SHARD_MAX_GZIP
 SHARD_SIZE = 500  # CVE numbers per shard (owner decision 1 at T06)
@@ -88,6 +89,7 @@ class Summary:
     largest_shard_raw: int
     largest_shard_gzip: int
     largest_index_gzip: int
+    largest_index_raw: int
     largest_vendor_raw: int
     split_vendors: int
 
@@ -152,25 +154,31 @@ def _severity(record: CveRecord) -> str | None:
 
 
 def _split_index(year: int, rows: list[list]) -> list[str]:
-    """One file's JSON for the year if it fits the budget, else equal parts that each fit."""
+    """One file's JSON for the year if it fits both budgets (raw and gzip), else equal parts
+    that each fit."""
     def doc(part_rows: list[list]) -> str:
         return _dumps({"year": year, "fields": INDEX_FIELDS, "rows": part_rows})
 
-    def stored(text: str) -> int:
-        return len(_gzip((text + "\n").encode("utf-8")))
+    def sizes(text: str) -> tuple[int, int]:
+        raw = (text + "\n").encode("utf-8")
+        return len(raw), len(_gzip(raw))
+
+    def fits(text: str) -> bool:
+        raw, gz = sizes(text)
+        return raw <= INDEX_MAX_RAW and gz <= INDEX_MAX_GZIP
 
     whole = doc(rows)
-    size = stored(whole)
-    if size <= INDEX_MAX_GZIP:
+    if fits(whole):
         return [whole]
-    parts = math.ceil(size / (INDEX_MAX_GZIP * 0.9))
+    raw, gz = sizes(whole)
+    parts = max(math.ceil(raw / (INDEX_MAX_RAW * 0.9)), math.ceil(gz / (INDEX_MAX_GZIP * 0.9)))
     while True:
         per = math.ceil(len(rows) / parts)
         docs = [doc(rows[i:i + per]) for i in range(0, len(rows), per)]
-        if all(stored(d) <= INDEX_MAX_GZIP for d in docs):
+        if all(fits(d) for d in docs):
             return docs
         if per == 1:
-            raise BudgetError(f"index {year}: one row is over {INDEX_MAX_GZIP} bytes gzip")
+            raise BudgetError(f"index {year}: one row is over the index budget")
         parts += 1
 
 
@@ -278,7 +286,8 @@ def write_data(
         shutil.rmtree(partial)
     partial.mkdir(parents=True)
     w = _Writer(partial)
-    largest_raw = largest_gz = largest_index = largest_vendor = split_vendors = 0
+    largest_raw = largest_gz = largest_index = largest_index_raw = 0
+    largest_vendor = split_vendors = 0
     for year, bucket in sorted(shards):
         rel = f"cve/{year}/{bucket}{EXT}"
         items = sorted(shards[(year, bucket)])
@@ -293,7 +302,10 @@ def write_data(
         names = ([f"index/{year}{EXT}"] if len(docs) == 1
                  else [f"index/{year}-{n}{EXT}" for n in range(1, len(docs) + 1)])
         for rel, text in zip(names, docs, strict=True):
-            largest_index = max(largest_index, w.write(rel, text)[1])
+            sizes = w.write(rel, text)
+            _check_budget(rel, sizes, INDEX_MAX_RAW, INDEX_MAX_GZIP)
+            largest_index = max(largest_index, sizes[1])
+            largest_index_raw = max(largest_index_raw, sizes[0])
         index_files[str(year)] = names
 
     for slug in sorted(vendors):
@@ -337,5 +349,6 @@ def write_data(
     _replace(partial, out_dir)
     return Summary(files=w.files, bytes=w.bytes, raw_bytes=w.raw_bytes,
                    largest_shard_raw=largest_raw, largest_shard_gzip=largest_gz,
-                   largest_index_gzip=largest_index, largest_vendor_raw=largest_vendor,
+                   largest_index_gzip=largest_index, largest_index_raw=largest_index_raw,
+                   largest_vendor_raw=largest_vendor,
                    split_vendors=split_vendors)

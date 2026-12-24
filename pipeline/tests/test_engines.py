@@ -159,3 +159,10 @@ def test_engine_source_is_correct_for_every_fixture():
         rec = normalize(raw, kev.records, epss.records, vendors)
         got[rec["id"]] = map_engine(rec, CWE_MAP, parents)
     assert got == EXPECTED_FIXTURES
+
+
+def test_a_null_product_is_ignored_by_inference():
+    record = _rec([], "SQL injection in the login form.")
+    record["affected"] = [{"vendor": None, "vendorSlug": None, "product": None,
+                           "productSlug": None, "versions": ""}]
+    assert map_engine(record, CWE_MAP, PARENTS) == ("sqli", "inferred")

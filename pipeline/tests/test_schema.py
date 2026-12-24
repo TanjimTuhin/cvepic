@@ -136,7 +136,15 @@ INVALID = {
     "productSlug non-ascii": _mutate(["affected", 0, "productSlug"], "caf\u00e9"),
     "vendor null but vendorSlug set": _mutate(["affected", 0, "vendor"], None),
     "vendorSlug null but vendor set": _mutate(["affected", 0, "vendorSlug"], None),
+    "product null but productSlug set": _mutate(["affected", 0, "product"], None),
+    "productSlug null but product set": _mutate(["affected", 0, "productSlug"], None),
 }
+
+
+def test_placeholder_product_with_null_name_and_slug_is_valid(validator):
+    rec = _mutate(["affected", 0, "product"], None)
+    rec["affected"][0]["productSlug"] = None
+    assert list(validator.iter_errors(rec)) == []
 
 
 def test_placeholder_vendor_with_null_name_and_slug_is_valid(validator):

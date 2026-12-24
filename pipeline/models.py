@@ -23,8 +23,8 @@ class Cvss(TypedDict):
 class Affected(TypedDict):
     vendor: str | None  # display name (most common spelling); None = no vendor named
     vendorSlug: str | None  # stable URL-safe id for vendor pages; None exactly when vendor is
-    product: str
-    productSlug: str
+    product: str | None  # None = no product named (placeholder such as n/a)
+    productSlug: str | None  # None exactly when product is
     versions: str
 
 

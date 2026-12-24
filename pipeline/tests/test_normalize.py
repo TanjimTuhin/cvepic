@@ -424,7 +424,7 @@ def test_every_affected_entry_has_url_safe_slugs():
     for cve_id in RAW:
         for a in norm(cve_id)["affected"]:
             assert a["vendorSlug"] is None or slug.match(a["vendorSlug"]), (cve_id, a)
-            assert slug.match(a["productSlug"]), (cve_id, a)
+            assert a["productSlug"] is None or slug.match(a["productSlug"]), (cve_id, a)
 
 
 def test_odd_vendor_values_still_get_valid_slugs():
@@ -434,11 +434,26 @@ def test_odd_vendor_values_still_get_valid_slugs():
 
 
 
-def test_placeholder_vendor_becomes_null_and_the_product_stays():
-    # CVE-2023-34362 (MOVEit): the CNA gives vendor "n/a"
-    affected = norm("CVE-2023-34362")["affected"]
+def test_placeholder_vendor_becomes_null_and_a_real_product_stays():
+    # CVE-2021-22674: vendor "n/a", product "WebAccess/SCADA"
+    affected = norm("CVE-2021-22674")["affected"]
     assert affected and all(a["vendor"] is None and a["vendorSlug"] is None for a in affected)
-    assert all(a["product"] and a["productSlug"] for a in affected)
+    assert affected[0]["product"] == "WebAccess/SCADA" and affected[0]["productSlug"]
+
+
+@pytest.mark.parametrize("cve_id", ["CVE-2023-34362", "CVE-2022-38334", "CVE-2024-38292"])
+def test_placeholder_product_becomes_null(cve_id):
+    # these CNAs give vendor "n/a" and product "n/a": the site shows "Product not specified"
+    affected = norm(cve_id)["affected"]
+    assert affected and all(a["product"] is None and a["productSlug"] is None for a in affected)
+    assert list(VALIDATOR.iter_errors(norm(cve_id))) == []
+
+
+def test_placeholder_product_of_a_named_vendor_becomes_null():
+    raw = base(affected=[{"vendor": "Acme", "product": "N/A", "versions": []}])
+    a = normalize(raw, {}, {})["affected"][0]
+    assert (a["vendor"], a["vendorSlug"]) == ("Acme", "acme")
+    assert (a["product"], a["productSlug"]) == (None, None)
 
 
 def test_missing_vendor_is_null():

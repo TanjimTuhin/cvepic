@@ -159,6 +159,26 @@ def test_index_rows_for_published_records_only(tmp_path):
     assert load(out, "meta.json.gz")["index"] == {"2024": ["index/2024.json.gz"]}
 
 
+def test_index_budgets_are_the_shard_raw_budget_and_1_mb_gzip():
+    assert generate.INDEX_MAX_RAW == SHARD_MAX_RAW   # owner decision after T06
+    assert INDEX_MAX_GZIP == 1_000_000
+
+
+def test_a_year_over_the_raw_budget_is_split_even_when_gzip_is_small(tmp_path):
+    # repeated titles compress very well: about 4 MB raw but far under 1 MB gzip
+    records = [rec(f"CVE-2025-{10000 + i}", title="a" * 99) for i in range(30000)]
+    out, _ = build(tmp_path, records)
+    files = load(out, "meta.json.gz")["index"]["2025"]
+    assert len(files) >= 2
+    ids = []
+    for rel in files:
+        stored = (out / rel).read_bytes()
+        raw = gzip.decompress(stored)
+        assert len(raw) <= SHARD_MAX_RAW and len(stored) <= INDEX_MAX_GZIP
+        ids += [r[0] for r in json.loads(raw)["rows"]]
+    assert ids == [r["id"] for r in records]
+
+
 def test_a_large_year_is_split_into_parts_within_budget(tmp_path):
     records = [rec(f"CVE-2026-{10000 + i}", title=_noise(100, i)) for i in range(30000)]
     out, _ = build(tmp_path, records)
@@ -170,6 +190,7 @@ def test_a_large_year_is_split_into_parts_within_budget(tmp_path):
     for rel in files:
         stored = (out / rel).read_bytes()
         assert len(stored) <= INDEX_MAX_GZIP
+        assert len(gzip.decompress(stored)) <= SHARD_MAX_RAW
         part = json.loads(gzip.decompress(stored))
         ids += [r[0] for r in part["rows"]]
     assert ids == [r["id"] for r in records]   # every row once, in ID order

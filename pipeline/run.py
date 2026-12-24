@@ -199,7 +199,8 @@ def build(sample: bool, cache_dir: Path = DEFAULT_CACHE_DIR, out_dir: Path = DEF
     print(f"build: wrote {summary.files} files to {out_dir}: {summary.bytes:,} bytes deployed "
           f"(gzip), {summary.raw_bytes:,} bytes raw; largest shard {summary.largest_shard_raw:,} "
           f"raw / {summary.largest_shard_gzip:,} gzip, largest index file "
-          f"{summary.largest_index_gzip:,} gzip, largest vendor file "
+          f"{summary.largest_index_raw:,} raw / {summary.largest_index_gzip:,} gzip, "
+          f"largest vendor file "
           f"{summary.largest_vendor_raw:,} raw, {summary.split_vendors} vendor(s) split by year")
     return 0
 
