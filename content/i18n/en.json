@@ -106,7 +106,71 @@
     "lastUpdated": "Data last updated:",
     "lastUpdatedUnknown": "not yet available",
     "trademark": "CVE is a registered trademark of The MITRE Corporation. CVEpiC is not affiliated with MITRE or the CVE Program.",
-    "licence": "Code under the MIT licence. Written content under CC BY 4.0. © CVEpiC contributors."
+    "licence": "Code under the MIT licence. Written content under CC BY 4.0. © CVEpiC contributors.",
+    "about": "About CVEpiC, data terms, licences and security"
+  },
+  "about": {
+    "title": "About",
+    "heading": "About CVEpiC",
+    "intro": "CVEpiC is a free learning site with one room for every published CVE. Labs are simulations of made-up apps that run in your browser; nothing on this site attacks real software.",
+    "how": {
+      "heading": "How it works",
+      "pipeline": "Once a day, a GitHub Actions job downloads the four public data sources below, cleans every record (all text from a source is treated as untrusted and any HTML is removed) and checks it against a schema.",
+      "files": "The job writes the result as static, compressed JSON files. GitHub Pages serves them with this site. There is no server, no database, no account and no paid service.",
+      "simulations": "Rooms and labs run entirely in your browser. A lab is a simulation of a fictional app with a fake terminal: it never sends anything to a real system.",
+      "progress": "Your progress is stored only in this browser (IndexedDB). You can export it as a file and import it again. The site sets no tracking cookies.",
+      "official": "Each room shows the official CVE description word for word. Text written by CVEpiC is kept separate from it."
+    },
+    "sources": {
+      "heading": "Data sources and their terms",
+      "intro": "CVEpiC is built from these public sources. Each stays under its own terms; follow the links to read them.",
+      "sourceLink": "Source",
+      "termsLink": "Terms of use",
+      "cve": {
+        "terms": "CVE records come from the CVE List V5 repository of the CVE Program and are used under the CVE Program Terms of Use."
+      },
+      "kev": {
+        "terms": "The Known Exploited Vulnerabilities catalog is published by CISA (Cybersecurity and Infrastructure Security Agency). CISA publishes the catalog data under the CC0 1.0 licence."
+      },
+      "epss": {
+        "terms": "EPSS scores are published by FIRST (Forum of Incident Response and Security Teams) free of charge. FIRST asks for attribution when EPSS data is used in publications or products."
+      },
+      "cwe": {
+        "terms": "Weakness names and descriptions come from the Common Weakness Enumeration (CWE) of The MITRE Corporation, used under the CWE Terms of Use. As those terms require, here is MITRE's copyright designation and licence:",
+        "copyright": "Copyright © 2006–2026, The MITRE Corporation. CWE, CWSS, CWRAF, and the CWE logo are trademarks of The MITRE Corporation.",
+        "licence": "CWE™ is free to use by any organization or individual for any research, development, and/or commercial purposes, per these CWE Terms of Use. Accordingly, The MITRE Corporation hereby grants you a non-exclusive, royalty-free license to use CWE for research, development, and commercial purposes. Any copy you make for such purposes is authorized on the condition that you reproduce MITRE’s copyright designation and this license in any such copy."
+      }
+    },
+    "ethics": {
+      "heading": "Learning safely",
+      "notice": "For learning only. Trying this on systems you do not own or have permission to test is illegal.",
+      "rules": "Simulations teach the idea behind a kind of weakness, inside fictional apps with invented names. CVEpiC never contains or links working exploit code, proof-of-concept code or step-by-step attacks against real software. Rooms link official advisories and patches only.",
+      "logos": "CVEpiC uses no company logos and no vulnerability logos."
+    },
+    "affiliation": {
+      "heading": "Trademarks and affiliation",
+      "trademark": "CVE is a registered trademark of The MITRE Corporation. CVEpiC is not affiliated with MITRE or the CVE Program.",
+      "others": "CVEpiC is also not affiliated with CISA or FIRST. Naming a source does not mean that it endorses this site."
+    },
+    "licences": {
+      "heading": "Licences",
+      "code": "The CVEpiC code is under the MIT licence.",
+      "codeLink": "Read the MIT licence",
+      "content": "Written content (the hand-written rooms, paths and texts in the content folder) is under the Creative Commons Attribution 4.0 International licence (CC BY 4.0).",
+      "contentLink": "Read the CC BY 4.0 licence",
+      "data": "Data from the four sources is not covered by these licences; it stays under each source's own terms, listed above.",
+      "fonts": "The fonts Inter and JetBrains Mono are self-hosted under the SIL Open Font License 1.1.",
+      "interLink": "Inter licence (SIL OFL 1.1)",
+      "monoLink": "JetBrains Mono licence (SIL OFL 1.1)"
+    },
+    "security": {
+      "heading": "Reporting a security problem",
+      "intro": "If you find a security problem in CVEpiC itself (this site, its data pipeline or its GitHub Actions workflows), please report it privately through GitHub. Do not open a public issue.",
+      "reportLink": "Report a vulnerability on GitHub",
+      "policyLink": "Security policy (SECURITY.md)",
+      "securityTxtLink": "security.txt",
+      "scope": "CVEpiC is not the place to report vulnerabilities in other software. Report those to the vendor or to a CVE Numbering Authority."
+    }
   },
   "data": {
     "vendorNotSpecified": "Vendor not specified",

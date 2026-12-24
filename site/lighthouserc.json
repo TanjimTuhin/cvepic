@@ -15,7 +15,8 @@
         "http://localhost/paths/beginner/index.html",
         "http://localhost/featured/cve-2024-6670/index.html",
         "http://localhost/featured/cve-2020-11023/index.html",
-        "http://localhost/featured/cve-2021-41773/index.html"
+        "http://localhost/featured/cve-2021-41773/index.html",
+        "http://localhost/about/index.html"
       ],
       "numberOfRuns": 1,
       "settings": {

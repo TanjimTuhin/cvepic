@@ -7,8 +7,26 @@ privately through GitHub's "Report a vulnerability" button on this repository's 
 Do not open a public issue. CVEpiC does not run any server, so reports are usually about the
 static site, the build pipeline or the GitHub Actions workflows.
 
+- Report form: <https://github.com/TanjimTuhin/cvepic/security/advisories/new>
+  (GitHub private vulnerability reporting). There is no e-mail contact.
+- Please include the page or file, what you saw, and how to see it again. You can expect a
+  first answer through the advisory thread; fixes are made in the public repository once ready.
+- In scope: the CVEpiC site, its build and data pipeline, and its GitHub Actions workflows.
+  Not in scope: vulnerabilities in other software (report those to the vendor or a CVE
+  Numbering Authority), and the data sources themselves (report to the CVE Program, CISA,
+  FIRST or MITRE).
+
 CVEpiC is a learning site. It does not contain, and will not accept, working exploit code
 for real software.
+
+### security.txt
+
+The site ships `/.well-known/security.txt` (RFC 9116) with the same contact and this policy.
+The site is a GitHub Pages *project* site (`https://tanjimtuhin.github.io/cvepic/`), so the
+file is served at `/cvepic/.well-known/security.txt`, not at the domain root where RFC 9116
+tools look; GitHub Pages cannot serve the root `/.well-known/` for a project site. It has no
+`Canonical` field until the final URL is fixed. Its `Expires` date (2027-12-01) must be
+renewed before it passes.
 
 ## How the site is protected
 

@@ -1,0 +1,88 @@
+---
+// About (T23, DESIGN §7 and "legal and data terms"): how the site works, the four data sources
+// with their terms, the ethics notice, trademark and affiliation, licences, security reporting.
+// A static page: no island of its own, every string from en.json.
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { t } from "../lib/i18n";
+import { DATA_SOURCES, REPO_URL, SECURITY_REPORT_URL } from "../lib/sources";
+
+const base = import.meta.env.BASE_URL;
+const how = ["pipeline", "files", "simulations", "progress", "official"];
+---
+
+<BaseLayout title={t("about.title")}>
+  <article class="max-w-3xl space-y-8">
+    <header class="space-y-3">
+      <h1 class="text-3xl font-bold">{t("about.heading")}</h1>
+      <p>{t("about.intro")}</p>
+    </header>
+
+    <section aria-labelledby="how" class="space-y-3">
+      <h2 id="how" class="text-2xl font-semibold">{t("about.how.heading")}</h2>
+      <ol class="list-decimal space-y-2 pl-6">
+        {how.map((key) => <li>{t(`about.how.${key}`)}</li>)}
+      </ol>
+    </section>
+
+    <section aria-labelledby="sources" class="space-y-3">
+      <h2 id="sources" class="text-2xl font-semibold">{t("about.sources.heading")}</h2>
+      <p>{t("about.sources.intro")}</p>
+      <ul class="space-y-4">
+        {DATA_SOURCES.map((s) => (
+          <li data-source={s.id} class="space-y-2">
+            <h3 class="text-lg font-semibold">{t(`footer.sources.${s.id}`)}</h3>
+            <p>{t(`about.sources.${s.id}.terms`)}</p>
+            {s.id === "cwe" && (
+              <blockquote class="space-y-2 border-l-2 border-border pl-4">
+                <p>{t("about.sources.cwe.copyright")}</p>
+                <p>{t("about.sources.cwe.licence")}</p>
+              </blockquote>
+            )}
+            <p class="flex flex-wrap gap-4">
+              <a href={s.href} rel="noopener" class="inline-block py-1">{t("about.sources.sourceLink")}</a>
+              <a href={s.termsHref} rel="noopener" class="inline-block py-1">{t("about.sources.termsLink")}</a>
+            </p>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section aria-labelledby="ethics" class="space-y-3">
+      <h2 id="ethics" class="text-2xl font-semibold">{t("about.ethics.heading")}</h2>
+      <p class="room-ethics">{t("about.ethics.notice")}</p>
+      <p>{t("about.ethics.rules")}</p>
+      <p>{t("about.ethics.logos")}</p>
+    </section>
+
+    <section aria-labelledby="affiliation" class="space-y-3">
+      <h2 id="affiliation" class="text-2xl font-semibold">{t("about.affiliation.heading")}</h2>
+      <p>{t("about.affiliation.trademark")}</p>
+      <p>{t("about.affiliation.others")}</p>
+    </section>
+
+    <section aria-labelledby="licences" class="space-y-3">
+      <h2 id="licences" class="text-2xl font-semibold">{t("about.licences.heading")}</h2>
+      <p>{t("about.licences.code")}</p>
+      <p><a href={`${REPO_URL}/blob/main/LICENSE`} rel="noopener" class="inline-block py-1">{t("about.licences.codeLink")}</a></p>
+      <p>{t("about.licences.content")}</p>
+      <p><a href={`${REPO_URL}/blob/main/content/LICENSE`} rel="noopener" class="inline-block py-1">{t("about.licences.contentLink")}</a></p>
+      <p>{t("about.licences.data")}</p>
+      <p>{t("about.licences.fonts")}</p>
+      <ul class="list-disc space-y-1 pl-6">
+        <li><a href={`${base}fonts/Inter-OFL.txt`} class="inline-block py-1">{t("about.licences.interLink")}</a></li>
+        <li><a href={`${base}fonts/JetBrainsMono-OFL.txt`} class="inline-block py-1">{t("about.licences.monoLink")}</a></li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="security" class="space-y-3">
+      <h2 id="security" class="text-2xl font-semibold">{t("about.security.heading")}</h2>
+      <p>{t("about.security.intro")}</p>
+      <ul class="list-disc space-y-1 pl-6">
+        <li><a href={SECURITY_REPORT_URL} rel="noopener" class="inline-block py-1">{t("about.security.reportLink")}</a></li>
+        <li><a href={`${REPO_URL}/blob/main/SECURITY.md`} rel="noopener" class="inline-block py-1">{t("about.security.policyLink")}</a></li>
+        <li><a href={`${base}.well-known/security.txt`} class="inline-block py-1">{t("about.security.securityTxtLink")}</a></li>
+      </ul>
+      <p>{t("about.security.scope")}</p>
+    </section>
+  </article>
+</BaseLayout>

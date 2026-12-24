@@ -24,6 +24,17 @@ const SOURCE_LINKS = [
   "https://www.first.org/epss/",
   "https://cwe.mitre.org/",
 ];
+// The About page (T23) also links each source's terms and CVEpiC's own repository files.
+const ABOUT_LINKS = [
+  "https://www.cve.org/Legal/TermsOfUse",
+  "https://github.com/cisagov/kev-data",
+  "https://www.first.org/epss/faq",
+  "https://cwe.mitre.org/about/termsofuse.html",
+  "https://github.com/TanjimTuhin/cvepic/blob/main/LICENSE",
+  "https://github.com/TanjimTuhin/cvepic/blob/main/content/LICENSE",
+  "https://github.com/TanjimTuhin/cvepic/security/advisories/new",
+  "https://github.com/TanjimTuhin/cvepic/blob/main/SECURITY.md",
+];
 
 let out: string;
 let files: string[];
@@ -124,6 +135,7 @@ describe("static build", () => {
     "featured/cve-2024-6670/index.html",
     "featured/cve-2020-11023/index.html",
     "featured/cve-2021-41773/index.html",
+    "about/index.html",
   ])("%s", (page) => {
     let doc: Document;
     let csp: Map<string, string[]>;
@@ -211,6 +223,12 @@ describe("static build", () => {
         }
         return;
       }
+      if (page === "about/index.html") {
+        for (const u of urls.filter((u) => /^[a-z]+:/i.test(u) || u.startsWith("//"))) {
+          expect(SOURCE_LINKS.includes(u) || ABOUT_LINKS.includes(u), u).toBe(true);
+        }
+        return;
+      }
       const id = /^room\/(CVE-[0-9-]+)\//.exec(page)?.[1];
       const refs = id ? goldenRecords()[id].references : [];
       for (const u of urls) {
@@ -235,6 +253,7 @@ describe("static build", () => {
     ["Featured room (SQL Injection lab)", FEATURED_ROOM, /FeaturedRoom/],
     ["Featured room (XSS lab)", "featured/cve-2020-11023/index.html", /FeaturedRoom/],
     ["Featured room (Path Traversal lab)", "featured/cve-2021-41773/index.html", /FeaturedRoom/],
+    ["About", "about/index.html", /ThemeToggle/],
   ])("%s loads under 200 KB of JavaScript (everything it can reach, uncompressed)", (_name, page, island) => {
     const js = reachableJs(new JSDOM(read(page)).window.document);
     expect(js.length).toBeGreaterThan(1);
@@ -496,6 +515,25 @@ describe("static build", () => {
         expect(new JSDOM(html).window.document.querySelector(".question"), page).toBeNull();
       }
     });
+  });
+
+  it("ships /.well-known/security.txt (RFC 9116) pointing at GitHub, not an e-mail address", () => {
+    expect(files).toContain(".well-known/security.txt");
+    const txt = read(".well-known/security.txt");
+    const fields = txt
+      .split(/\r?\n/)
+      .filter((l) => l && !l.startsWith("#"))
+      .map((l) => [l.slice(0, l.indexOf(":")), l.slice(l.indexOf(":") + 1).trim()]);
+    expect(fields).toEqual([
+      ["Contact", "https://github.com/TanjimTuhin/cvepic/security/advisories/new"],
+      ["Expires", "2027-12-01T00:00:00.000Z"],
+      ["Policy", "https://github.com/TanjimTuhin/cvepic/blob/main/SECURITY.md"],
+      ["Preferred-Languages", "en"],
+    ]);
+    // RFC 9116 §2.5.5: Expires should be less than a year ahead (written on 2026-12-24).
+    const expires = Date.parse(fields[1][1]);
+    expect(expires - Date.parse("2026-12-24T00:00:00Z")).toBeLessThan(365 * 24 * 3600 * 1000);
+    expect(txt).not.toMatch(/mailto:|@/);
   });
 
   it("CSS and JS load nothing from other sites", () => {

@@ -1,0 +1,9 @@
+# Security contact for CVEpiC (RFC 9116). Please report problems privately through
+# GitHub's private vulnerability reporting; do not open a public issue.
+# This file is served under the site's base path. A GitHub Pages project site cannot
+# serve /.well-known/ at the domain root, so this file is published for people and
+# tools that look under the site's own path; SECURITY.md in the repository is the policy.
+Contact: https://github.com/TanjimTuhin/cvepic/security/advisories/new
+Expires: 2027-12-01T00:00:00.000Z
+Policy: https://github.com/TanjimTuhin/cvepic/blob/main/SECURITY.md
+Preferred-Languages: en

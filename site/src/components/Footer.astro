@@ -1,12 +1,8 @@
 ---
 import { t } from "../lib/i18n";
+import { DATA_SOURCES } from "../lib/sources";
 
-const sources = [
-  { key: "footer.sources.cve", href: "https://github.com/CVEProject/cvelistV5" },
-  { key: "footer.sources.kev", href: "https://www.cisa.gov/known-exploited-vulnerabilities-catalog" },
-  { key: "footer.sources.epss", href: "https://www.first.org/epss/" },
-  { key: "footer.sources.cwe", href: "https://cwe.mitre.org/" },
-];
+const base = import.meta.env.BASE_URL;
 ---
 
 <footer class="mt-12 border-t border-border bg-surface">
@@ -15,7 +11,7 @@ const sources = [
       <h2 id="footer-data" class="font-semibold text-text">{t("footer.dataHeading")}</h2>
       <p>{t("footer.dataIntro")}</p>
       <ul class="list-disc space-y-1 pl-5">
-        {sources.map((s) => <li><a href={s.href} rel="noopener" class="inline-block py-1">{t(s.key)}</a></li>)}
+        {DATA_SOURCES.map((s) => <li><a href={s.href} rel="noopener" class="inline-block py-1">{t(`footer.sources.${s.id}`)}</a></li>)}
       </ul>
     </section>
     <p>
@@ -24,5 +20,6 @@ const sources = [
     </p>
     <p>{t("footer.trademark")}</p>
     <p>{t("footer.licence")}</p>
+    <p><a href={`${base}about/`} class="inline-block py-1">{t("footer.about")}</a></p>
   </div>
 </footer>

@@ -85,6 +85,7 @@ describe("BaseLayout", () => {
       [t("footer.sources.kev"), "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"],
       [t("footer.sources.epss"), "https://www.first.org/epss/"],
       [t("footer.sources.cwe"), "https://cwe.mitre.org/"],
+      [t("footer.about"), "/about/"],
     ]);
   });
 
