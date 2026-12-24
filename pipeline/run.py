@@ -1,6 +1,7 @@
 """CVEpiC data pipeline command line.
 
-    python -m pipeline.run [--sample] [--cache-dir DIR] {fetch,build,all}
+    python -m pipeline.run [--sample] [--cache-dir DIR] [--out DIR] [--date D]
+                           [--deploy-dir DIR] {fetch,build,validate,all}
 
 fetch: brings the CVE List V5 store in DIR/cvelist up to the latest release, downloading only
 what is new (T03), then downloads and checks CISA KEV, FIRST EPSS and the MITRE CWE list into
@@ -12,6 +13,11 @@ and writes the static files, gzip-compressed (.json.gz), to --out (default build
 Any record that cannot be normalised or fails the schema, and any file over its size budget,
 stops the run with exit code 1.
 --date sets the build date written to meta.json (default: today, UTC).
+validate: checks the files in --out (pipeline/validate.py; T07): schemas, build date = --date,
+record count not more than 0.5% below the last validated run (kept in DIR/last-count.json and
+updated only when validation passes), deploy size of --deploy-dir (default --out). Over 800 MB
+prints a GitHub Actions warning; over 900 MB, or any other problem, exits with code 1.
+all: fetch, build, validate; stops at the first step that fails.
 """
 
 from __future__ import annotations
@@ -27,6 +33,7 @@ from pathlib import Path
 
 import jsonschema
 
+from pipeline import validate as validation
 from pipeline.engines import map_engine
 from pipeline.generate import OutputDirError, write_data
 from pipeline.models import SCHEMA_VERSION, CveRecord
@@ -205,6 +212,53 @@ def build(sample: bool, cache_dir: Path = DEFAULT_CACHE_DIR, out_dir: Path = DEF
     return 0
 
 
+LAST_COUNT_FILE = "last-count.json"
+
+
+def _previous_count(cache_dir: Path) -> tuple[int | None, str | None]:
+    """The record count of the last validated run, and a notice when it cannot be used."""
+    path = Path(cache_dir) / LAST_COUNT_FILE
+    if not path.is_file():
+        return None, None
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+        records = value["records"]
+        if isinstance(records, bool) or not isinstance(records, int) or records < 0:
+            raise ValueError
+    except (ValueError, KeyError, TypeError, UnicodeDecodeError):
+        return None, f"{path.name} is unreadable; the count check is skipped this run"
+    return records, None
+
+
+def validate(sample: bool, out_dir: Path = DEFAULT_OUT_DIR, cache_dir: Path = DEFAULT_CACHE_DIR,
+             today: str | None = None, deploy_dir: Path | None = None) -> int:
+    """Check the built files; on success remember the record count for the next run."""
+    today = today or _today()
+    previous, notice = (None, "sample data: the count check is skipped") if sample else \
+        _previous_count(cache_dir)
+    report = validation.validate_data(out_dir, today=today, previous_count=previous,
+                                      deploy_dir=deploy_dir)
+    for line in ([notice] if notice else []) + report.notices:
+        print(f"validate: {line}")
+    if report.size_level == "warn":
+        print(f"::warning title=Deploy size::{report.size_message}")
+    elif report.size_level == "fail":
+        print(f"::error title=Deploy size::{report.size_message}")
+    if report.errors:
+        for error in report.errors:
+            print(f"validate: error: {error}", file=sys.stderr)
+        print(f"validate: {len(report.errors)} problem(s) found", file=sys.stderr)
+        return 1
+    if not sample:
+        path = Path(cache_dir) / LAST_COUNT_FILE
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({"records": report.records, "updated": today}) + "\n",
+                        encoding="utf-8")
+    print(f"validate: ok: {report.files} files, {report.records} records, "
+          f"{report.deployed_bytes:,} bytes deployed")
+    return 0
+
+
 def _iso_date(value: str) -> str:
     if re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
         try:
@@ -226,15 +280,23 @@ def main(argv: list[str] | None = None, *, client: Client | None = None) -> int:
                         help="where build writes the static files (default: build/data/)")
     parser.add_argument("--date", type=_iso_date, default=None,
                         help="build date for meta.json, YYYY-MM-DD (default: today, UTC)")
-    parser.add_argument("command", choices=["fetch", "build", "all"])
+    parser.add_argument("--deploy-dir", type=Path, default=None,
+                        help="folder whose stored size validate checks (default: --out)")
+    parser.add_argument("command", choices=["fetch", "build", "validate", "all"])
     args = parser.parse_args(argv)
+    if args.command == "all" and args.date is None:
+        args.date = _today()  # build and validate agree even if the run crosses midnight UTC
 
     if args.command in ("fetch", "all"):
         code = fetch(args.sample, args.cache_dir, client)
         if code:
             return code
     if args.command in ("build", "all"):
-        return build(args.sample, args.cache_dir, args.out, args.date)
+        code = build(args.sample, args.cache_dir, args.out, args.date)
+        if code:
+            return code
+    if args.command in ("validate", "all"):
+        return validate(args.sample, args.out, args.cache_dir, args.date, args.deploy_dir)
     return 0
 
 

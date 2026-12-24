@@ -270,3 +270,111 @@ def test_runs_as_a_module(tmp_path):
         cwd=REPO_ROOT, capture_output=True, text=True, timeout=60, check=False,
     )
     assert result.returncode == 0, result.stderr
+
+
+# --- validate (T07) -------------------------------------------------------------
+
+GOLDEN = Path(__file__).resolve().parent / "golden" / "data"
+GOLDEN_DATE = "2026-12-24"
+
+
+@pytest.fixture
+def golden_copy(tmp_path):
+    import shutil
+    out = tmp_path / "golden" / "data"
+    shutil.copytree(GOLDEN, out)
+    return out
+
+
+def _validate(out, cache, *extra):
+    return run.main(["--out", str(out), "--cache-dir", str(cache), "--date", GOLDEN_DATE,
+                     *extra, "validate"])
+
+
+def test_validate_passes_on_a_good_build(golden_copy, tmp_path, capsys):
+    assert _validate(golden_copy, tmp_path / "cache") == 0
+    out = capsys.readouterr().out
+    assert "validate: ok" in out and "15 records" in out and "::warning" not in out
+
+
+def test_validate_fails_on_a_broken_file(golden_copy, tmp_path, capsys):
+    (golden_copy / "lists/kev.json.gz").write_bytes(b"{}")
+    assert _validate(golden_copy, tmp_path / "cache") == 1
+    assert "lists/kev.json.gz: not a gzip file" in capsys.readouterr().err
+
+
+def test_validate_saves_the_record_count_only_when_it_passes(golden_copy, tmp_path, capsys):
+    cache = tmp_path / "cache"
+    assert _validate(golden_copy, cache) == 0
+    saved = json.loads((cache / "last-count.json").read_text(encoding="utf-8"))
+    assert saved == {"records": 15, "updated": GOLDEN_DATE}
+
+    (cache / "last-count.json").write_text('{"records": 100, "updated": "2026-12-23"}',
+                                           encoding="utf-8")
+    assert _validate(golden_copy, cache) == 1
+    assert "lower than the previous run's 100" in capsys.readouterr().err
+    assert json.loads((cache / "last-count.json").read_text(encoding="utf-8"))["records"] == 100
+
+
+def test_validate_without_a_previous_count_says_so(golden_copy, tmp_path, capsys):
+    assert _validate(golden_copy, tmp_path / "cache") == 0
+    assert "no previous record count" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("content", ["not json", '{"records": "many"}', "[]", '{"records": -1}'])
+def test_an_unreadable_previous_count_is_skipped_with_a_notice(golden_copy, tmp_path, capsys,
+                                                               content):
+    cache = tmp_path / "cache"
+    cache.mkdir()
+    (cache / "last-count.json").write_text(content, encoding="utf-8")
+    assert _validate(golden_copy, cache) == 0
+    assert "unreadable" in capsys.readouterr().out
+
+
+def test_validate_checks_the_build_date(golden_copy, tmp_path, capsys):
+    assert run.main(["--out", str(golden_copy), "--cache-dir", str(tmp_path / "c"),
+                     "--date", "2026-12-25", "validate"]) == 1
+    assert "not today" in capsys.readouterr().err
+
+
+def test_a_large_deploy_warns_as_a_github_annotation_and_passes(golden_copy, tmp_path, capsys,
+                                                                monkeypatch):
+    from pipeline import validate
+    monkeypatch.setattr(validate, "WARN_BYTES", 1000)
+    assert _validate(golden_copy, tmp_path / "cache") == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert any(line.startswith("::warning title=Deploy size::") for line in lines)
+
+
+def test_a_too_large_deploy_fails_as_a_github_annotation(golden_copy, tmp_path, capsys,
+                                                         monkeypatch):
+    from pipeline import validate
+    monkeypatch.setattr(validate, "WARN_BYTES", 1000)
+    monkeypatch.setattr(validate, "FAIL_BYTES", 2000)
+    assert _validate(golden_copy, tmp_path / "cache") == 1
+    captured = capsys.readouterr()
+    assert "::error title=Deploy size::" in captured.out
+
+
+def test_deploy_size_is_measured_on_the_deploy_dir(golden_copy, tmp_path, capsys, monkeypatch):
+    from pipeline import validate
+    site = tmp_path / "site"
+    site.mkdir()
+    (site / "big.bin").write_bytes(b"0" * 5000)
+    monkeypatch.setattr(validate, "WARN_BYTES", 4000)
+    assert _validate(golden_copy, tmp_path / "cache", "--deploy-dir", str(site)) == 0
+    assert "::warning title=Deploy size::" in capsys.readouterr().out
+
+
+def test_sample_all_validates_and_never_touches_the_count_file(capsys, tmp_path):
+    cache = tmp_path / "cache"
+    assert run.main(["--sample", "--cache-dir", str(cache), "all"]) == 0
+    out = capsys.readouterr().out
+    assert "validate: ok" in out
+    assert not (cache / "last-count.json").exists()
+
+
+def test_all_stops_before_validate_when_the_build_fails(capsys, monkeypatch):
+    monkeypatch.setattr(run, "build", lambda *a, **k: 1)
+    assert run.main(["--sample", "all"]) == 1
+    assert "validate" not in capsys.readouterr().out

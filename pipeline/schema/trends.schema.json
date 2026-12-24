@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cvepic.invalid/schema/trends.schema.json",
+  "title": "CVEpiC trends",
+  "description": "stats/trends.json.gz: counts per published year and KEV entries added per year (DESIGN §6).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["years", "kevAddedPerYear"],
+  "properties": {
+    "years": {
+      "type": "object",
+      "propertyNames": { "pattern": "^[0-9]{4}$" },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["total", "severity", "kev", "topCwes", "engines"],
+        "properties": {
+          "total": { "$ref": "#/$defs/count" },
+          "severity": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["NONE", "LOW", "MEDIUM", "HIGH", "CRITICAL", "unscored"],
+            "properties": {
+              "NONE": { "$ref": "#/$defs/count" },
+              "LOW": { "$ref": "#/$defs/count" },
+              "MEDIUM": { "$ref": "#/$defs/count" },
+              "HIGH": { "$ref": "#/$defs/count" },
+              "CRITICAL": { "$ref": "#/$defs/count" },
+              "unscored": { "$ref": "#/$defs/count" }
+            }
+          },
+          "kev": { "$ref": "#/$defs/count" },
+          "topCwes": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+              "type": "array",
+              "prefixItems": [
+                { "type": "string", "pattern": "^CWE-[0-9]+$" },
+                { "type": "integer", "minimum": 1 }
+              ],
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "engines": { "$ref": "#/$defs/engineCounts" }
+        }
+      }
+    },
+    "kevAddedPerYear": {
+      "type": "object",
+      "propertyNames": { "pattern": "^[0-9]{4}$" },
+      "additionalProperties": { "$ref": "#/$defs/count" }
+    }
+  },
+  "$defs": {
+    "count": { "type": "integer", "minimum": 0 },
+    "engineCounts": {
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-z][a-z0-9-]*$" },
+      "additionalProperties": { "type": "integer", "minimum": 1 }
+    }
+  }
+}

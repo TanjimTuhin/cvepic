@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cvepic.invalid/schema/index.schema.json",
+  "title": "CVEpiC search index file",
+  "description": "index/{year}.json.gz or index/{year}-{n}.json.gz (DESIGN §6). One row per published CVE.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["year", "fields", "rows"],
+  "properties": {
+    "year": { "type": "integer", "minimum": 1999 },
+    "fields": { "const": ["id", "title", "vendor", "severity", "kev"] },
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "prefixItems": [
+          { "type": "string", "pattern": "^CVE-[0-9]{4}-[0-9]{4,}$" },
+          { "type": "string", "maxLength": 100 },
+          { "type": ["string", "null"] },
+          { "enum": ["NONE", "LOW", "MEDIUM", "HIGH", "CRITICAL", null] },
+          { "enum": [0, 1] }
+        ],
+        "minItems": 5,
+        "maxItems": 5
+      }
+    }
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cvepic.invalid/schema/meta.schema.json",
+  "title": "CVEpiC meta",
+  "description": "meta.json.gz: build date, totals, engine counts, source versions and the index files (DESIGN §6).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "updated", "totals", "engines", "sources", "index"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "updated": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+    "totals": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["records", "published", "rejected", "kev", "withEngine"],
+      "properties": {
+        "records": { "$ref": "#/$defs/count" },
+        "published": { "$ref": "#/$defs/count" },
+        "rejected": { "$ref": "#/$defs/count" },
+        "kev": { "$ref": "#/$defs/count" },
+        "withEngine": { "$ref": "#/$defs/count" }
+      }
+    },
+    "engines": {
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-z][a-z0-9-]*$" },
+      "additionalProperties": { "type": "integer", "minimum": 1 }
+    },
+    "sources": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cveList", "kev", "epss", "cwe"],
+      "properties": {
+        "cveList": { "type": ["string", "null"] },
+        "kev": { "type": ["string", "null"] },
+        "epss": { "type": ["string", "null"] },
+        "cwe": { "type": ["string", "null"] }
+      }
+    },
+    "index": {
+      "type": "object",
+      "propertyNames": { "pattern": "^[0-9]{4}$" },
+      "additionalProperties": {
+        "type": "array",
+        "minItems": 1,
+        "items": { "type": "string", "pattern": "^index/[0-9]{4}(-[0-9]+)?\\.json\\.gz$" }
+      }
+    }
+  },
+  "$defs": {
+    "count": { "type": "integer", "minimum": 0 }
+  }
+}

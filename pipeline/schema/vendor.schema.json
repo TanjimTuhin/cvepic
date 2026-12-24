@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cvepic.invalid/schema/vendor.schema.json",
+  "title": "CVEpiC vendor file",
+  "description": "vendor/{slug}.json.gz: the vendor's CVE IDs, or (when split by year) an index of year files; vendor/{slug}/{year}.json.gz: one year's CVE IDs (DESIGN §6).",
+  "oneOf": [
+    {
+      "title": "vendor (one file)",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["slug", "name", "cves"],
+      "properties": {
+        "slug": { "$ref": "#/$defs/slug" },
+        "name": { "type": "string", "minLength": 1 },
+        "cves": { "$ref": "#/$defs/ids" }
+      }
+    },
+    {
+      "title": "vendor split by year: index",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["slug", "name", "years"],
+      "properties": {
+        "slug": { "$ref": "#/$defs/slug" },
+        "name": { "type": "string", "minLength": 1 },
+        "years": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": { "pattern": "^[0-9]{4}$" },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["count", "file"],
+            "properties": {
+              "count": { "type": "integer", "minimum": 1 },
+              "file": { "type": "string", "pattern": "^vendor/[a-z0-9]+(-[a-z0-9]+)*/[0-9]{4}\\.json\\.gz$" }
+            }
+          }
+        }
+      }
+    },
+    {
+      "title": "vendor split by year: one year",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["slug", "name", "year", "cves"],
+      "properties": {
+        "slug": { "$ref": "#/$defs/slug" },
+        "name": { "type": "string", "minLength": 1 },
+        "year": { "type": "integer", "minimum": 1999 },
+        "cves": { "$ref": "#/$defs/ids" }
+      }
+    }
+  ],
+  "$defs": {
+    "slug": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+    "ids": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^CVE-[0-9]{4}-[0-9]{4,}$" }
+    }
+  }
+}

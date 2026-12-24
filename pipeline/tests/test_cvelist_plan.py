@@ -6,7 +6,15 @@ from pathlib import Path
 
 import pytest
 
-from pipeline.sources.cvelist import Release, State, Step, find_asset, parse_tag, plan_updates
+from pipeline.sources.cvelist import (
+    Release,
+    State,
+    Step,
+    find_asset,
+    parse_tag,
+    pick_baseline_release,
+    plan_updates,
+)
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "cvelist"
 
@@ -148,3 +156,42 @@ def test_limits_are_configurable():
     s = state("2026-12-20", "cve_2026-12-21_1200Z")
     assert plan_updates(s, rel(LATEST), have_store=True, max_gap_days=1) == FULL
     assert plan_updates(s, rel(LATEST), have_store=True, max_baseline_age_days=2) == FULL
+
+
+# --- baseline fallback (T07) ------------------------------------------------
+
+def listed(tag, baseline=True):
+    day = tag[4:14]
+    assets = [{"name": f"{day}_delta_CVEs_at_x.zip", "size": 1,
+               "browser_download_url": f"https://example.invalid/{tag}/d.zip"}]
+    if baseline:
+        assets.append({"name": f"{day}_all_CVEs_at_midnight.zip.zip", "size": 1,
+                       "browser_download_url": f"https://example.invalid/{tag}/b.zip"})
+    return {"tag_name": tag, "assets": assets}
+
+
+def test_pick_baseline_release_takes_the_newest_with_a_baseline():
+    listing = [listed("cve_2026-12-21_at_end_of_day", baseline=False),
+               listed("cve_2026-12-21_0100Z"), listed("cve_2026-12-21_2300Z"),
+               listed("cve_2026-12-20_2300Z")]
+    picked = pick_baseline_release(listing, rel("cve_2026-12-21_at_end_of_day"))
+    assert picked.tag == "cve_2026-12-21_2300Z"
+
+
+def test_pick_baseline_release_ignores_releases_newer_than_latest_and_odd_tags():
+    listing = [{"tag_name": "v1.0", "assets": []}, listed("cve_2026-12-22_0100Z"),
+               listed("cve_2026-12-20_1300Z")]
+    picked = pick_baseline_release(listing, rel("cve_2026-12-21_at_end_of_day"))
+    assert picked.tag == "cve_2026-12-20_1300Z"
+
+
+def test_pick_baseline_release_refuses_one_older_than_the_gap_limit():
+    listing = [listed("cve_2026-12-01_1300Z")]
+    with pytest.raises(ValueError, match="no release with a baseline"):
+        pick_baseline_release(listing, rel("cve_2026-12-21_at_end_of_day"))
+
+
+@pytest.mark.parametrize("listing", [None, {}, [1], [{"tag_name": 5}]])
+def test_pick_baseline_release_rejects_a_malformed_list(listing):
+    with pytest.raises(ValueError, match="malformed release list"):
+        pick_baseline_release(listing, rel("cve_2026-12-21_at_end_of_day"))

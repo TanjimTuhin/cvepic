@@ -559,7 +559,10 @@ cover 13.2% of published CVEs (31.6% for all nine planned engines).
      raw / 1 MB gzip, so large years are split into parts (e.g. `/data/index/2026-1.json.gz`), loaded newest
      first. Shards hold 500 CVE numbers each (owner decision at T06, after a 1,000-number shard
      of 2020 Microsoft records went over the raw budget).
-   - Validation (T07): warn when the bytes actually deployed are over 800 MB; fail over 900 MB.
+   - Validation (T07): warn when the bytes actually deployed are over 800 MB; fail over 900 MB
+     (decimal MB). Every file is checked against its schema in `pipeline/schema/`; the record
+     count may not drop more than 0.5% below the last validated run (`.cache/last-count.json`).
+   - Daily workflow (T07): `.github/workflows/daily-data.yml` runs at 03:17 UTC and by hand.
    - **Pre-gzipped JSON is used from the start** (owner decision at T06, no longer a fallback):
      every data file is `.json.gz`, decompressed in the browser with `DecompressionStream`, or
      parsed as plain JSON if the bytes do not start with the gzip magic `1f 8b`. GitHub Pages

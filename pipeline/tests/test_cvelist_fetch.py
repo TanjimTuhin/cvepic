@@ -22,6 +22,8 @@ DAY1_BASELINE = "2026-12-20_all_CVEs_at_midnight.zip.zip"
 DAY1_1300 = "2026-12-20_delta_CVEs_at_1300Z.zip"
 DAY1_EOD = "2026-12-20_delta_CVEs_at_end_of_day.zip"
 DAY2_0900 = "2026-12-21_delta_CVEs_at_0900Z.zip"
+DAY2_EOD = "2026-12-21_delta_CVEs_at_end_of_day.zip"
+RELEASE_LIST = f"{API}?per_page=100"
 
 
 class FakeGitHub:
@@ -34,6 +36,7 @@ class FakeGitHub:
         self.downloads = []
         self.max_bytes = []
         self.api_calls = []
+        self.listing = None  # override the release list the API returns
 
     def release_json(self, tag):
         assets = [
@@ -50,6 +53,10 @@ class FakeGitHub:
         self.api_calls.append(url)
         if url == f"{API}/latest":
             return self.release_json(self.latest)
+        if url == RELEASE_LIST:
+            if self.listing is not None:
+                return self.listing
+            return [self.release_json(t) for t in sorted(self.releases, reverse=True)]
         tag = url.removeprefix(f"{API}/tags/")
         if tag in self.releases:
             return self.release_json(tag)
@@ -234,3 +241,59 @@ def test_unknown_latest_tag_fails_clearly(tmp_path):
     gh = FakeGitHub("weird-tag", {"weird-tag": day1_hourly()})
     with pytest.raises(FetchError, match="release tag"):
         fetch_cvelist(tmp_path, gh)
+
+
+# --- first run when the latest release has no baseline (T07) ---------------
+
+def test_first_run_falls_back_to_the_newest_release_with_a_baseline(tmp_path):
+    gh = FakeGitHub("cve_2026-12-20_at_end_of_day", {
+        "cve_2026-12-20_0900Z": day1_hourly("2026-12-20_delta_CVEs_at_0900Z.zip", DAY1_1300),
+        "cve_2026-12-20_1300Z": day1_hourly(),
+        "cve_2026-12-20_at_end_of_day": {DAY1_EOD: DAY1_EOD},
+    })
+    result = fetch_cvelist(tmp_path, gh)
+    assert gh.downloads == [DAY1_BASELINE, DAY1_1300, DAY1_EOD]
+    assert result.release == "cve_2026-12-20_at_end_of_day"
+    assert "CVE-2025-4123" in ids(tmp_path)
+    assert Store(tmp_path / "cvelist").load_state() == State(
+        baseline=date(2026, 12, 20), release="cve_2026-12-20_at_end_of_day"
+    )
+
+
+def test_fallback_records_the_baseline_release_date_not_the_latest(tmp_path):
+    gh = FakeGitHub("cve_2026-12-21_at_end_of_day", {
+        "cve_2026-12-20_1300Z": day1_hourly(),
+        "cve_2026-12-20_at_end_of_day": {DAY1_EOD: DAY1_EOD},
+        "cve_2026-12-21_at_end_of_day": {DAY2_EOD: DAY2_0900},
+    })
+    fetch_cvelist(tmp_path, gh)
+    assert gh.downloads == [DAY1_BASELINE, DAY1_1300, DAY1_EOD, DAY2_EOD]
+    assert Store(tmp_path / "cvelist").load_state() == State(
+        baseline=date(2026, 12, 20), release="cve_2026-12-21_at_end_of_day"
+    )
+
+
+def test_fallback_is_not_used_when_the_latest_release_has_a_baseline(tmp_path):
+    gh = first_run(tmp_path)
+    assert RELEASE_LIST not in gh.api_calls
+
+
+def test_no_listed_release_with_a_baseline_fails_clearly_and_touches_nothing(tmp_path):
+    gh = FakeGitHub("cve_2026-12-20_at_end_of_day", {
+        "cve_2026-12-20_at_end_of_day": {DAY1_EOD: DAY1_EOD},
+    })
+    with pytest.raises(FetchError, match="no release with a baseline"):
+        fetch_cvelist(tmp_path, gh)
+    assert gh.downloads == []
+    assert not (tmp_path / "cvelist" / "state.json").exists()
+
+
+@pytest.mark.parametrize("listing", [{"not": "a list"}, ["not a release"], [{"assets": []}]])
+def test_a_malformed_release_list_fails_clearly(tmp_path, listing):
+    gh = FakeGitHub("cve_2026-12-20_at_end_of_day", {
+        "cve_2026-12-20_at_end_of_day": {DAY1_EOD: DAY1_EOD},
+    })
+    gh.listing = listing
+    with pytest.raises(FetchError, match="malformed release list"):
+        fetch_cvelist(tmp_path, gh)
+    assert gh.downloads == []

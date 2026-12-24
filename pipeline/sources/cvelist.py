@@ -11,6 +11,10 @@ Local store (kept between CI runs in the Actions cache):
     <cache>/cvelist/delta/         records from deltas; they win over the baseline
     <cache>/cvelist/state.json     {"baseline": date of baseline.zip, "release": last tag applied}
 
+A fresh start (first run, long gap, old baseline) needs a baseline zip. End-of-day releases have
+none, so when the latest release is one, the store starts from the newest listed release that has
+a baseline and applies the deltas from there to the latest (T07).
+
 Every asset is downloaded and checked before anything is applied, so a corrupt or missing file
 leaves the store and state as they were. state.json is removed while applying and written last;
 a run that dies mid-apply therefore starts over with a fresh baseline next time.
@@ -148,6 +152,41 @@ def plan_updates(
     return steps
 
 
+def _order(release: Release) -> tuple[date, str]:
+    return release.day, release.hour or "2400"  # end of day comes after every hour
+
+
+def pick_baseline_release(
+    listing: Any, latest: Release, *, max_gap_days: int = MAX_GAP_DAYS,
+) -> Release:
+    """The newest release in the API's release list that has a baseline asset and is not newer
+    than `latest` or more than `max_gap_days` older. Tags that are not cvelistV5 release tags are
+    ignored; anything else malformed raises ValueError."""
+    if not isinstance(listing, list):
+        raise ValueError("malformed release list: not a list")
+    candidates = []
+    for item in listing:
+        if not isinstance(item, dict) or not isinstance(item.get("tag_name"), str):
+            raise ValueError("malformed release list: entry without a tag")
+        try:
+            release = parse_tag(item["tag_name"])
+        except ValueError:
+            continue
+        if _order(release) > _order(latest) or (latest.day - release.day).days > max_gap_days:
+            continue
+        try:
+            find_asset(item, "baseline")
+        except ValueError as exc:
+            if str(exc).startswith("no baseline asset"):
+                continue
+            raise
+        candidates.append(release)
+    if not candidates:
+        raise ValueError(f"no release with a baseline in the last {max_gap_days} days "
+                         f"before {latest.tag}")
+    return max(candidates, key=_order)
+
+
 # --- zip checks -------------------------------------------------------------
 
 def _open_checked(path: Path) -> zipfile.ZipFile:
@@ -283,6 +322,25 @@ class FetchResult:
         return not self.downloaded
 
 
+def _fresh_start(client: Client, latest: Release, releases: dict[str, dict]) -> list[Step]:
+    """Steps for a fresh store: the latest release's baseline if it has one, else the newest
+    listed release's baseline and delta followed by the deltas up to the latest."""
+    try:
+        find_asset(releases[latest.tag], "baseline")
+        return [Step("baseline", latest.tag), Step("delta", latest.tag)]
+    except ValueError as exc:
+        if not str(exc).startswith("no baseline asset"):
+            raise FetchError(str(exc)) from exc
+    listing = client.get_json(f"{API}?per_page=100")
+    try:
+        base = pick_baseline_release(listing, latest)
+    except ValueError as exc:
+        raise FetchError(str(exc)) from exc
+    releases.update({r["tag_name"]: r for r in listing if r["tag_name"] == base.tag})
+    rest = plan_updates(State(baseline=base.day, release=base.tag), latest, have_store=True)
+    return [Step("baseline", base.tag), Step("delta", base.tag), *rest]
+
+
 def fetch_cvelist(cache_dir: Path, client: Client) -> FetchResult:
     """Bring <cache_dir>/cvelist up to the latest cvelistV5 release, downloading only what's new."""
     store = Store(Path(cache_dir) / "cvelist")
@@ -300,6 +358,8 @@ def fetch_cvelist(cache_dir: Path, client: Client) -> FetchResult:
     result = FetchResult(release=latest.tag)
     if not steps:
         return result
+    if steps[0].kind == "baseline":
+        steps = _fresh_start(client, latest, releases)
 
     # 1. Download and check everything.
     shutil.rmtree(store.downloads_dir, ignore_errors=True)
@@ -327,7 +387,7 @@ def fetch_cvelist(cache_dir: Path, client: Client) -> FetchResult:
                 inner = store.downloads_dir / f"{i:02d}-inner.zip"
                 prepare_baseline(path, inner)
                 path.unlink()
-                staged.append(("baseline", inner))
+                staged.append(("baseline", (inner, parse_tag(step.tag).day)))
             else:
                 staged.append(("delta", read_delta(path)))
             result.downloaded.append(asset["name"])
@@ -337,8 +397,8 @@ def fetch_cvelist(cache_dir: Path, client: Client) -> FetchResult:
         baseline = state.baseline if state else None
         for kind, payload in staged:
             if kind == "baseline":
-                store.install_baseline(payload)
-                baseline = latest.day
+                inner, baseline = payload
+                store.install_baseline(inner)
             else:
                 store.apply_delta(payload)
         store.save_state(State(baseline=baseline, release=latest.tag))
