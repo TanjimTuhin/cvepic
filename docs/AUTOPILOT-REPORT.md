@@ -12,9 +12,17 @@ _Status summary is written here when the autopilot stops._
 - T09: the site checks only the outer shape of data files, not the full JSON Schema (Ajv uses `new Function`, banned by CLAUDE.md/CSP); the pipeline validate step checks every file fully.
 - T09: data base URL from `PUBLIC_DATA_BASE_URL` at build time, default `<base>/data/`; 10 MB cap on decompressed files; 404 = not-found, other HTTP errors = network.
 
+- T10: CveCard takes its link from the caller (room URL scheme is T13's choice); FactsPanel shows 10 products/references then "Show all (N)"; KEV badge is neutral with a red outline so it differs from Critical.
+- T10: `/dev/components` is only added under `astro dev` (never in the production build) and is `noindex`.
+
 ## Ticket summaries
 
 ### T09 — Data client library · DONE
 - `site/src/lib/data.ts`: typed getters returning `{ok,value}|{ok,error}`, gzip or plain JSON, cache, path checks; 161 site tests green.
 - Review found one bug (non-array `cves` in vendor files) and fixed it with a test.
 - Commits 5efa7c2, af90e9c.
+
+### T10 — Core components · DONE
+- 10 components in `site/src/components/` with tests (text label beside every colour, keyboard tests); dev-only `/dev/components` page.
+- Review fixed GlossaryTerm Escape/hover dismissal (WCAG 1.4.13) with 3 tests; 219 site tests green.
+- Commits a4c7459, faec3c2.
