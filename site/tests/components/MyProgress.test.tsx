@@ -41,6 +41,17 @@ describe("My progress", () => {
     expect(doing.textContent).toContain(t("me.roomPoints", { points: 5 }));
   });
 
+  it("lists hand-written rooms (T21) by their title, linked to their pages", async () => {
+    await updateRoomProgress("fundamentals/what-is-a-cve", () => ({ solved: { names: 10 }, hints: [], read: [], completed: "2026-12-21" }));
+    await updateRoomProgress("fundamentals/kev-and-epss", () => ({ solved: {}, hints: [], read: ["kev"], completed: null }));
+    render(<MyProgress base="/" titles={{ "fundamentals/what-is-a-cve": "What is a CVE?" }} />);
+    const done = await screen.findByRole("region", { name: t("me.completedHeading") });
+    expect(within(done).getByRole("link", { name: "What is a CVE?" }).getAttribute("href")).toBe("/fundamentals/what-is-a-cve/");
+    // A room the site no longer has a title for is shown by its key.
+    const doing = screen.getByRole("region", { name: t("me.inProgressHeading") });
+    expect(within(doing).getByRole("link", { name: "fundamentals/kev-and-epss" }).getAttribute("href")).toBe("/fundamentals/kev-and-epss/");
+  });
+
   it("says so when there is nothing yet", async () => {
     render(<MyProgress base="/" />);
     expect(await screen.findByText(t("me.completedEmpty"))).toBeTruthy();

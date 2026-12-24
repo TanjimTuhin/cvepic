@@ -9,8 +9,8 @@ export interface RoomProgress {
   solved: Record<string, number>;
   /** Question IDs whose hint was shown (the cost stays after a reload). */
   hints: string[];
-  /** Tasks without questions that the learner opened. */
-  read: RoomTaskId[];
+  /** Tasks without questions that the learner opened (a hand-written room's own task IDs, T21). */
+  read: (RoomTaskId | (string & {}))[];
   /** Day the room was completed (YYYY-MM-DD), or null. */
   completed: string | null;
 }
@@ -28,6 +28,13 @@ const MAX_POINTS = 1000;
 const KEY = "v1";
 
 const ROOM_ID = /^CVE-[0-9]{4}-[0-9]{4,19}$/;
+/** A hand-written room (T21): `<content folder>/<room id>` (room IDs as in content:check). */
+export const CONTENT_ROOM_ID = /^(?:fundamentals|concepts|featured)\/[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const MAX_CONTENT_ROOM_ID = 80;
+const CONTENT_TASK_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const MAX_CONTENT_TASKS = 20;
+/** A room key the store accepts: a CVE ID (Auto Room) or a hand-written room. */
+export const isRoomKey = (id: string) => ROOM_ID.test(id) || (id.length <= MAX_CONTENT_ROOM_ID && CONTENT_ROOM_ID.test(id));
 const QUESTION_ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
 const DAY = /^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$/;
 /** A question ID that is also not an Object.prototype name ("constructor", "__proto__", …). */
@@ -46,19 +53,26 @@ const hasExactKeys = (v: Plain, keys: string[]) => {
   return own.length === keys.length && keys.every((k) => Object.hasOwn(v, k));
 };
 
-function validRoom(v: unknown): RoomProgress | null {
+/** A task ID a room may have as read: the Auto Room tasks, or (hand-written rooms) any task ID. */
+function readTask(content: boolean) {
+  return (r: unknown) =>
+    typeof r === "string" &&
+    (content ? r.length <= 60 && CONTENT_TASK_ID.test(r) && !(r in Object.prototype) : (ROOM_TASK_IDS as readonly string[]).includes(r));
+}
+
+function validRoom(v: unknown, content = false): RoomProgress | null {
   if (!isPlain(v) || !hasExactKeys(v, ["solved", "hints", "read", "completed"])) return null;
   const { solved, hints, read, completed } = v;
   if (!isPlain(solved) || !Array.isArray(hints) || !Array.isArray(read)) return null;
   const solvedEntries = Object.keys(solved).map((k) => [k, solved[k]] as const);
-  if (solvedEntries.length > MAX_QUESTIONS || hints.length > MAX_QUESTIONS || read.length > ROOM_TASK_IDS.length * 2) return null;
+  if (solvedEntries.length > MAX_QUESTIONS || hints.length > MAX_QUESTIONS || read.length > (content ? MAX_CONTENT_TASKS : ROOM_TASK_IDS.length * 2)) return null;
   const outSolved: Record<string, number> = {};
   for (const [id, points] of solvedEntries) {
     if (!questionId(id) || !Number.isInteger(points) || (points as number) < 0 || (points as number) > MAX_POINTS) return null;
     outSolved[id] = points as number;
   }
   if (!hints.every(questionId)) return null;
-  if (!read.every((r) => typeof r === "string" && (ROOM_TASK_IDS as readonly string[]).includes(r))) return null;
+  if (!read.every(readTask(content))) return null;
   if (completed !== null && !(typeof completed === "string" && DAY.test(completed))) return null;
   return {
     solved: outSolved,
@@ -75,8 +89,8 @@ function validRooms(v: unknown): Progress | null {
   if (ids.length > MAX_ROOMS) return null;
   const rooms: Record<string, RoomProgress> = {};
   for (const id of ids) {
-    if (!ROOM_ID.test(id)) return null;
-    const room = validRoom(v[id]);
+    if (!isRoomKey(id)) return null;
+    const room = validRoom(v[id], !ROOM_ID.test(id));
     if (!room) return null;
     rooms[id] = room;
   }
@@ -99,8 +113,8 @@ export async function updateRoomProgress(id: string, change: (room: RoomProgress
     KEY,
     (old) => {
       const p = stored(old);
-      const room = validRoom(change(p.rooms[id] ?? emptyRoom()));
-      next = room && ROOM_ID.test(id) ? { rooms: { ...p.rooms, [id]: room } } : p;
+      const room = isRoomKey(id) ? validRoom(change(p.rooms[id] ?? emptyRoom()), !ROOM_ID.test(id)) : null;
+      next = room ? { rooms: { ...p.rooms, [id]: room } } : p;
       return next;
     },
     db(),

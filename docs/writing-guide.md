@@ -91,7 +91,7 @@ boundary, so do not rely on it for anything secret.
   - Other rooms: a relative path to the file (`../concepts/sql-injection.md`) or the site page
     (`/concepts/sql-injection/`), optionally with `#task-<task id>`.
   - Same room: `#task-<task id>`.
-  - Site pages: `/`, `/explore/`, `/me/`, `/room/<CVE ID>/`.
+  - Site pages: `/`, `/explore/`, `/me/`, `/room/<CVE ID>/`, `/paths/<path id>/` (a file in `content/paths/`).
   - Images: files in `content/` only (`.png`, `.jpg`, `.webp`, `.svg`), with useful alt text.
     No external images, no logos (see §5).
 - The checker does not fetch links (no network in CI). Open every source yourself before review.

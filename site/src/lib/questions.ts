@@ -18,7 +18,8 @@ export interface ChoiceOption {
 interface QuestionBase {
   /** Unique in its room: lower-case letters, digits and "-". */
   id: string;
-  task: RoomTaskId;
+  /** The task it is asked in: an Auto Room task, or a hand-written room's task ID (T21). */
+  task: RoomTaskId | (string & {});
   /** A part of the task the question belongs to (the Analyst Lab's lab tasks, T19). */
   group?: string;
   prompt: string;

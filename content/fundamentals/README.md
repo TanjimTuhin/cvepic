@@ -1,3 +1,4 @@
 # fundamentals
 
-Fundamentals rooms (What is a CVE, CVSS, CWE, KEV and EPSS). Arrive in T21.
+Fundamentals rooms (Level 0, DESIGN §9.1): What is a CVE, Reading a CVSS score, CWE and weakness
+types, KEV and EPSS. Shown at `/fundamentals/<room id>/`. Format and rules: `docs/writing-guide.md`.

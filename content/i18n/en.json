@@ -795,5 +795,26 @@
         }
       }
     }
+  },
+  "content": {
+    "types": {
+      "fundamentals": "Fundamentals room",
+      "concept": "Concept room",
+      "featured": "Featured room"
+    },
+    "difficulty": "Difficulty: {level}",
+    "difficulties": {
+      "easy": "Easy",
+      "medium": "Medium",
+      "hard": "Hard"
+    },
+    "sourcesHeading": "Sources",
+    "sourcesIntro": "The official pages the facts in this room come from. They open other sites."
+  },
+  "paths": {
+    "roomsHeading": "Rooms in this path",
+    "suggestion": "The order is only a suggestion. Every room is open; none is locked.",
+    "cveRoom": "Room about a real CVE",
+    "cveRoomText": "The real vulnerability {id}: its official record, a safe simulation lab in a made-up app, and questions."
   }
 }

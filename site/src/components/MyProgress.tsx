@@ -3,6 +3,7 @@ import { t } from "../lib/i18n";
 import {
   MAX_IMPORT_BYTES,
   exportProgress,
+  isRoomKey,
   loadProgress,
   mergeIntoStore,
   parseProgressFile,
@@ -15,6 +16,8 @@ import {
 interface Props {
   /** The site base path; default: Astro's BASE_URL. */
   base?: string;
+  /** Titles of the hand-written rooms by progress key (`<folder>/<id>`, T21). */
+  titles?: Record<string, string>;
 }
 
 const SITE_BASE: string = typeof import.meta.env.BASE_URL === "string" ? import.meta.env.BASE_URL : "/";
@@ -27,7 +30,7 @@ type Message = { kind: "ok"; text: string } | { kind: "error"; text: string } | 
  * Progress lives only in this browser. An imported file is size-checked before it is read,
  * validated strictly, and merged; nothing from it is rendered as HTML.
  */
-export default function MyProgress({ base = SITE_BASE }: Props) {
+export default function MyProgress({ base = SITE_BASE, titles = {} }: Props) {
   const [progress, setProgress] = useState<Progress | null>(null);
   const [failed, setFailed] = useState(false);
   const [message, setMessage] = useState<Message>(null);
@@ -74,7 +77,11 @@ export default function MyProgress({ base = SITE_BASE }: Props) {
     }
   };
 
-  const rooms = progress ? Object.entries(progress.rooms).filter(([id]) => ROOM_ID.test(id)) : [];
+  // Every stored key is a CVE ID or a hand-written room `<folder>/<id>` (validated by the store).
+  const rooms = progress ? Object.entries(progress.rooms).filter(([id]) => isRoomKey(id)) : [];
+  /** A room's page and its link text: CVE rooms by ID, hand-written rooms by title (or key). */
+  const href = (id: string) => (ROOM_ID.test(id) ? `${root}/room/${id}/` : `${root}/${id}/`);
+  const name = (id: string) => (Object.hasOwn(titles, id) ? titles[id] : id);
   const completed = rooms
     .filter(([, r]) => r.completed !== null)
     .sort(([a, ra], [b, rb]) => (rb.completed! < ra.completed! ? -1 : rb.completed! > ra.completed! ? 1 : a < b ? -1 : 1));
@@ -103,7 +110,7 @@ export default function MyProgress({ base = SITE_BASE }: Props) {
               <ul class="room-list">
                 {completed.map(([id, r]) => (
                   <li key={id}>
-                    <a href={`${root}/room/${id}/`}>{id}</a>{" "}
+                    <a href={href(id)}>{name(id)}</a>{" "}
                     <span class="room-note">{t("me.roomCompleted", { date: r.completed!, points: roomPoints(r) })}</span>
                   </li>
                 ))}
@@ -120,7 +127,7 @@ export default function MyProgress({ base = SITE_BASE }: Props) {
               <ul class="room-list">
                 {started.map(([id, r]) => (
                   <li key={id}>
-                    <a href={`${root}/room/${id}/`}>{id}</a>{" "}
+                    <a href={href(id)}>{name(id)}</a>{" "}
                     <span class="room-note">{t("me.roomPoints", { points: roomPoints(r) })}</span>
                   </li>
                 ))}

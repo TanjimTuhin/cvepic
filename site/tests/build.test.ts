@@ -15,6 +15,7 @@ import { t } from "../src/lib/i18n";
 import { autoQuestionSpecs } from "../src/lib/questions";
 import { readCweCatalog } from "../../engines/analyst/distractors";
 import { analystPlan } from "../../engines/analyst/tasks";
+import { loadContentRooms, type ContentRoomData } from "../src/lib/content";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const SOURCE_LINKS = [
@@ -26,6 +27,10 @@ const SOURCE_LINKS = [
 
 let out: string;
 let files: string[];
+/** The Fundamentals rooms (T21), by ID. */
+let fundamentals: Record<string, ContentRoomData>;
+const FUNDAMENTALS_ROOM = "fundamentals/what-is-a-cve/index.html";
+const BEGINNER_PATH = "paths/beginner/index.html";
 const read = (f: string) => readFileSync(join(out, f), "utf8");
 // Static rooms are built from this data folder (T13): the pipeline's golden sample build.
 const GOLDEN = fileURLToPath(new URL("../../pipeline/tests/golden/data/", import.meta.url));
@@ -75,7 +80,7 @@ function reachableJs(doc: Document): string[] {
   return [...seen];
 }
 
-beforeAll(() => {
+beforeAll(async () => {
   out = mkdtempSync(join(tmpdir(), "cvepic-build-"));
   execFileSync(process.execPath, [join(root, "node_modules/astro/bin/astro.mjs"), "build", "--outDir", out], {
     cwd: root,
@@ -83,6 +88,7 @@ beforeAll(() => {
     env: { ...process.env, CVEPIC_DATA_DIR: GOLDEN },
   });
   files = walk(out);
+  fundamentals = Object.fromEntries((await loadContentRooms("fundamentals")).map((r) => [r.id, r]));
 });
 afterAll(() => rmSync(out, { recursive: true, force: true }));
 
@@ -103,7 +109,7 @@ describe("static build", () => {
     expect(CSP_STYLE_SRC).toEqual(["'self'"]);
   });
 
-  describe.each(["index.html", "explore/index.html", STATIC_ROOM, "404.html", "me/index.html"])("%s", (page) => {
+  describe.each(["index.html", "explore/index.html", STATIC_ROOM, "404.html", "me/index.html", FUNDAMENTALS_ROOM, BEGINNER_PATH])("%s", (page) => {
     let doc: Document;
     let csp: Map<string, string[]>;
     const sha = (text: string) => `'sha256-${createHash("sha256").update(text).digest("base64")}'`;
@@ -178,10 +184,18 @@ describe("static build", () => {
       expect(s!.getAttribute("type")).toBeNull();
     });
 
-    it("links to no other site except the data sources (rooms: + the record's https references and MITRE CWE pages)", () => {
+    it("links to no other site except the data sources (rooms: + the record's https references and MITRE CWE pages; hand-written rooms: + their sources)", () => {
       const urls = [...doc.querySelectorAll("[href], [src]")].map(
         (e) => e.getAttribute("href") ?? e.getAttribute("src")!,
       );
+      const content = /^fundamentals\/([a-z0-9-]+)\//.exec(page)?.[1];
+      if (content) {
+        const sources = fundamentals[content].sources.map((s) => s.url);
+        for (const u of urls.filter((u) => /^[a-z]+:/i.test(u) || u.startsWith("//"))) {
+          expect(SOURCE_LINKS.includes(u) || sources.includes(u), u).toBe(true);
+        }
+        return;
+      }
       const id = /^room\/(CVE-[0-9-]+)\//.exec(page)?.[1];
       const refs = id ? goldenRecords()[id].references : [];
       for (const u of urls) {
@@ -201,6 +215,8 @@ describe("static build", () => {
     ["Static room with the SQL Injection lab", "room/CVE-2024-6670/index.html", /Room/],
     ["Client room (404 page)", "404.html", /ClientRoom/],
     ["My progress", "me/index.html", /MyProgress/],
+    ["Fundamentals room", FUNDAMENTALS_ROOM, /ContentRoom/],
+    ["Beginner path", BEGINNER_PATH, /ThemeToggle/],
   ])("%s loads under 200 KB of JavaScript (everything it can reach, uncompressed)", (_name, page, island) => {
     const js = reachableJs(new JSDOM(read(page)).window.document);
     expect(js.length).toBeGreaterThan(1);
@@ -220,6 +236,54 @@ describe("static build", () => {
     );
     const bytes = js.reduce((sum, f) => sum + statSync(join(out, f)).size, inline);
     expect(bytes).toBeLessThan(JS_BUDGET_BYTES);
+  });
+
+  describe("Fundamentals rooms and the Beginner path (T21)", () => {
+    const ids = ["what-is-a-cve", "reading-a-cvss-score", "cwe-and-weakness-types", "kev-and-epss"];
+
+    it("each Fundamentals room is a static page with its whole text, as elements and text only", () => {
+      expect(Object.keys(fundamentals).sort()).toEqual([...ids].sort());
+      expect(files.filter((f) => f.startsWith("fundamentals/")).sort()).toEqual(ids.map((id) => `fundamentals/${id}/index.html`).sort());
+      for (const id of ids) {
+        const doc = new JSDOM(read(`fundamentals/${id}/index.html`)).window.document;
+        const room = doc.querySelector("main article.room")!;
+        expect([...doc.querySelectorAll("h1")].map((h) => h.textContent), id).toEqual([fundamentals[id].title]);
+        expect(doc.querySelector("main")!.textContent).toContain(t("room.ethics"));
+        for (const task of fundamentals[id].tasks) {
+          const panel = doc.getElementById(`task-${task.id}-panel`);
+          expect(panel, `${id} ${task.id}`).not.toBeNull();
+          // every link of the Markdown became an element: no "[text](url)" is left as text
+          expect(panel!.textContent, `${id} ${task.id}`).not.toMatch(/\]\(|\*\*/);
+        }
+        expect(room.querySelector("script, style, iframe, object, embed"), id).toBeNull();
+        for (const el of room.querySelectorAll("*")) for (const a of el.getAttributeNames()) expect(a.startsWith("on"), `${id} ${a}`).toBe(false);
+        for (const a of room.querySelectorAll("a[href^='https:']")) expect(a.getAttribute("rel"), id).toBe("noopener noreferrer");
+        // every site link in the room points to a page of this build
+        for (const a of room.querySelectorAll("a[href^='/']")) {
+          const href = a.getAttribute("href")!.split("#")[0];
+          expect(files, `${id} links to ${href}`).toContain(`${href.slice(1)}index.html`);
+        }
+      }
+    });
+
+    it("the Beginner path page lists the 4 Fundamentals rooms and the 3 Featured CVE rooms, each built", () => {
+      const doc = new JSDOM(read(BEGINNER_PATH)).window.document;
+      const links = [...doc.querySelectorAll("ol.path-rooms > li h3 a")].map((a) => a.getAttribute("href")!);
+      expect(links).toEqual([
+        ...ids.map((id) => `/fundamentals/${id}/`),
+        "/room/CVE-2024-6670/",
+        "/room/CVE-2020-11023/",
+        "/room/CVE-2021-41773/",
+      ]);
+      for (const href of links) expect(files).toContain(`${href.slice(1)}index.html`);
+      expect(doc.querySelectorAll("main astro-island")).toHaveLength(0);
+    });
+
+    it("the Home page's Beginner path link has its page now", () => {
+      const home = new JSDOM(read("index.html")).window.document;
+      expect(home.querySelector("a[href='/paths/beginner/']")).not.toBeNull();
+      expect(files).toContain(BEGINNER_PATH);
+    });
   });
 
   describe("SQL Injection lab (T16)", () => {

@@ -1,0 +1,14 @@
+# The Beginner path (T21, DESIGN §9.3): suggested order only; no room is locked.
+# Rooms: `<fundamentals|concepts|featured>/<room id>` (a file in content/) or a CVE ID (its room at /room/<id>/).
+format: 1
+id: beginner
+title: Beginner path
+summary: Start here. Learn what a CVE is, how to read a severity score, what weakness types and exploitation data mean, then try three rooms about real CVEs.
+rooms:
+  - fundamentals/what-is-a-cve
+  - fundamentals/reading-a-cvss-score
+  - fundamentals/cwe-and-weakness-types
+  - fundamentals/kev-and-epss
+  - CVE-2024-6670
+  - CVE-2020-11023
+  - CVE-2021-41773

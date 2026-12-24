@@ -9,7 +9,10 @@
         "http://localhost/room/CVE-2024-6670/index.html",
         "http://localhost/room/CVE-2020-11023/index.html",
         "http://localhost/404.html",
-        "http://localhost/me/index.html"
+        "http://localhost/me/index.html",
+        "http://localhost/fundamentals/what-is-a-cve/index.html",
+        "http://localhost/fundamentals/reading-a-cvss-score/index.html",
+        "http://localhost/paths/beginner/index.html"
       ],
       "numberOfRuns": 1,
       "settings": {

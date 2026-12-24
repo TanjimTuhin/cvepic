@@ -118,6 +118,9 @@ describe("export / import", () => {
     ["a bad date", file({ [ID]: { solved: {}, hints: [], read: [], completed: "yesterday" } }), "invalid"],
     ["a missing room field", file({ [ID]: { solved: {}, hints: [], read: [] } }), "invalid"],
     ["an extra room field", file({ [ID]: { solved: {}, hints: [], read: [], completed: null, html: "<b>" } }), "invalid"],
+    ["an unknown content folder", file({ "secret/what-is-a-cve": { solved: {}, hints: [], read: [], completed: null } }), "invalid"],
+    ["a content room ID with a path", file({ "fundamentals/../x": { solved: {}, hints: [], read: [], completed: null } }), "invalid"],
+    ["a content room task that is not an ID", file({ "fundamentals/what-is-a-cve": { solved: {}, hints: [], read: ["Bad Task"], completed: null } }), "invalid"],
   ])("rejects %s", (_name, text, error) => {
     expect(parseProgressFile(text)).toEqual({ ok: false, error });
   });
@@ -144,5 +147,22 @@ describe("export / import", () => {
   it("the parsed value is a fresh copy with only known fields", () => {
     const r = parseProgressFile(file({ [ID]: { solved: { year: 10 }, hints: ["year", "year"], read: ["lab"], completed: null } }));
     expect(r).toEqual({ ok: true, value: { rooms: { [ID]: { solved: { year: 10 }, hints: ["year"], read: ["lab"], completed: null } } } });
+  });
+});
+
+describe("hand-written rooms (T21)", () => {
+  const KEY = "fundamentals/what-is-a-cve";
+  it("are stored under <folder>/<room id>, with their own task IDs as read tasks", async () => {
+    await updateRoomProgress(KEY, (r) => ({ ...r, solved: { names: 10 }, read: ["what-it-is"] }));
+    expect((await loadProgress()).rooms[KEY]).toEqual({ solved: { names: 10 }, hints: [], read: ["what-it-is"], completed: null });
+  });
+
+  it("export and import keep them", () => {
+    const p: Progress = { rooms: { [KEY]: { solved: { year: 10 }, hints: [], read: ["the-record"], completed: "2026-12-24" } } };
+    expect(parseProgressFile(exportProgress(p, "2026-12-24"))).toEqual({ ok: true, value: p });
+  });
+
+  it("an Auto Room still accepts only Auto Room task IDs", () => {
+    expect(parseProgressFile(file({ [ID]: { solved: {}, hints: [], read: ["what-it-is"], completed: null } })).ok).toBe(false);
   });
 });

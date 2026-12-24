@@ -4,10 +4,15 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 import MyProgress from "../components/MyProgress";
 import { t } from "../lib/i18n";
+import { CONTENT_FOLDERS, loadContentRooms } from "../lib/content";
+
+// Titles of the hand-written rooms (T21), so the page can name them (progress stores only keys).
+const rooms = (await Promise.all(CONTENT_FOLDERS.map((f) => loadContentRooms(f, { base: import.meta.env.BASE_URL })))).flat();
+const titles = Object.fromEntries(rooms.map((r) => [r.key, r.title]));
 ---
 
 <BaseLayout title={t("me.title")} noindex>
   <h1 class="text-3xl font-bold">{t("me.heading")}</h1>
   <noscript><p class="home-message mt-4">{t("me.noscript")}</p></noscript>
-  <MyProgress client:load />
+  <MyProgress client:load titles={titles} />
 </BaseLayout>

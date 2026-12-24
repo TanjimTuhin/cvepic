@@ -255,6 +255,10 @@ describe("body", () => {
     expect(await featuredErrors(link("/explore/"))).toEqual([]);
     expect(await featuredErrors(link("/fundamentals/sample-basics/"))).toEqual([]);
     expect(await featuredErrors(link("/concepts/sample-concept/#task-what-it-is"))).toEqual([]);
+    // Learning paths (T21): /paths/<id>/ when content/paths/<id>.yaml exists.
+    expect(await featuredErrors(link("/paths/sample/"))).toEqual([]);
+    has(await featuredErrors(link("/paths/no-such-path/")), "not a known site page");
+    has(await featuredErrors(link("/paths/../secret/")), "not a known site page");
   });
 
   it("checks links whose text wraps onto the next line", async () => {

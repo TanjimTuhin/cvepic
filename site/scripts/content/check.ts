@@ -313,6 +313,9 @@ function checkRoomFragment(file: string, fragment: string, fail: (message: strin
 
 function checkSiteRoute(target: string, fail: (message: string) => void, b: BodyCheck) {
   if (SITE_ROUTES.some((re) => re.test(target))) return;
+  // A learning path (T21): /paths/<id>/ when content/paths/<id>.yaml exists.
+  const path = /^\/paths\/([a-z0-9]+(?:-[a-z0-9]+)*)\/$/.exec(target);
+  if (path && existsSync(join(b.ctx.contentDir, "paths", `${path[1]}.yaml`))) return;
   const room = /^\/([a-z]+)\/([a-z0-9-]+)\/(?:#(.*))?$/.exec(target);
   if (room && room[1] in ROOM_FOLDERS) {
     const file = join(b.ctx.contentDir, room[1], `${room[2]}.md`);
@@ -321,7 +324,7 @@ function checkSiteRoute(target: string, fail: (message: string) => void, b: Body
       return;
     }
   }
-  fail("not a known site page (/, /explore/, /me/, /room/<CVE ID>/ or /<fundamentals|concepts|featured>/<room id>/)");
+  fail("not a known site page (/, /explore/, /me/, /room/<CVE ID>/, /paths/<path id>/ or /<fundamentals|concepts|featured>/<room id>/)");
 }
 
 const INLINE_LINK = /(!?)\[(?:[^\]\\]|\\.)*\]\(\s*(<[^>]*>|(?:[^()\s]|\([^()\s]*\))*)(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)/g;

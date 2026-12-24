@@ -1,0 +1,8 @@
+# A learning path fixture (T21): content/paths/<id>.yaml
+format: 1
+id: sample
+title: Sample path
+summary: A test fixture.
+rooms:
+  - fundamentals/sample-basics
+  - CVE-2021-41773
