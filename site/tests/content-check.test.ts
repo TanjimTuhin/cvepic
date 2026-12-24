@@ -257,6 +257,13 @@ describe("body", () => {
     expect(await featuredErrors(link("/concepts/sample-concept/#task-what-it-is"))).toEqual([]);
   });
 
+  it("checks links whose text wraps onto the next line", async () => {
+    const wrapped = (url: string) => (_fm: unknown, body: string) => body.replace("Text.", `See [the basics\nroom](${url}).`);
+    has(await featuredErrors(wrapped("../fundamentals/no-such-room.md")), 'link "../fundamentals/no-such-room.md": file not found');
+    has(await featuredErrors(wrapped("http://example.org/")), "external links must use https://");
+    expect(await featuredErrors(wrapped("../fundamentals/sample-basics.md"))).toEqual([]);
+  });
+
   it("gives line numbers of the room file", async () => {
     const text = readFileSync(join(BROKEN, "featured", "broken-room.md"), "utf8");
     const line = text.split(/\r?\n/).findIndex((l) => l.includes("http://www.cve.org/")) + 1;
@@ -304,6 +311,12 @@ describe("CLIs", () => {
     expect(valid.stdout).toContain("content:check: 3 rooms OK");
     const repo = node("content-check.ts", []);
     expect(repo.status, repo.stderr).toBe(0);
+  });
+
+  it("content:check refuses a content folder that does not exist", () => {
+    const run = node("content-check.ts", ["--content", join(FIXTURES, "no-such-folder")]);
+    expect(run.status).toBe(2);
+    expect(run.stderr).toContain("not a folder");
   });
 
   it("content:check refuses unknown options", () => {

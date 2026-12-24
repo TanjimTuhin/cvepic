@@ -325,6 +325,8 @@ function checkSiteRoute(target: string, fail: (message: string) => void, b: Body
 }
 
 const INLINE_LINK = /(!?)\[(?:[^\]\\]|\\.)*\]\(\s*(<[^>]*>|(?:[^()\s]|\([^()\s]*\))*)(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)/g;
+/** The end of a link whose text began on an earlier line: `...text](target)`. */
+const WRAPPED_LINK_END = /\]\(\s*(<[^>]*>|(?:[^()\s]|\([^()\s]*\))*)(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)/g;
 const AUTOLINK = /<([a-zA-Z][a-zA-Z0-9+.-]*:[^\s<>]*)>/g;
 const REF_DEF = /^ {0,3}\[[^\]]+\]:\s*(<[^>]*>|\S+)/;
 const BARE_URL = /[a-zA-Z][a-zA-Z0-9+.-]*:\/\/[^\s<>()[\]]*/g;
@@ -357,6 +359,10 @@ function checkBody(b: BodyCheck) {
     }
     rest = rest.replace(INLINE_LINK, (_m, bang: string, target: string) => {
       checkLink(target.replace(/^<|>$/g, ""), bang === "!", line, b);
+      return " ";
+    });
+    rest = rest.replace(WRAPPED_LINK_END, (_m, target: string) => {
+      checkLink(target.replace(/^<|>$/g, ""), false, line, b);
       return " ";
     });
     rest = rest.replace(AUTOLINK, (_m, target: string) => {
