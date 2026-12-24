@@ -1,7 +1,7 @@
 name: Daily data
 
 # Fetch the four sources, build the static data files and validate them (T07).
-# Deploying to GitHub Pages comes in T25; for now the data is uploaded as an artifact.
+# The data is uploaded as an artifact; the Deploy workflow (T25) runs after this one and uses it.
 
 on:
   schedule:

@@ -42,6 +42,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0 # to compare the pipeline code with the commit that built the artifact
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
@@ -71,6 +72,16 @@ jobs:
             artifact=$(gh api "repos/$REPO/actions/runs/$run_id/artifacts?name=data" \
               --jq '[.artifacts[] | select(.expired == false)][0].id // empty')
           fi
+          # Data built by older pipeline code may be in an older format: use it only when the
+          # pipeline has not changed since the commit that built it.
+          if [ -n "$artifact" ]; then
+            sha=$(gh api "repos/$REPO/actions/runs/$run_id" --jq '.head_sha')
+            if ! [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || ! git cat-file -e "$sha^{commit}" 2>/dev/null \
+              || ! git diff --quiet "$sha" HEAD -- pipeline pyproject.toml; then
+              echo "::notice title=Data::Daily data run $run_id was built by older pipeline code; running the pipeline here"
+              artifact=""
+            fi
+          fi
           if [ -n "$artifact" ]; then
             echo "Using the data of Daily data run $run_id"
             echo "run-id=$run_id" >> "$GITHUB_OUTPUT"
@@ -84,7 +95,8 @@ jobs:
           path: build/data
           run-id: ${{ steps.data.outputs.run-id }}
           github-token: ${{ github.token }}
-      # No artifact (none yet, or older than its 7 days): build the data here. The fetch cache is
+      # No usable artifact (none yet, older than its 7 days, or built by older pipeline code):
+      # build the data here. The fetch cache is
       # only restored, never saved (the Daily data workflow owns it).
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: steps.data.outputs.run-id == ''
