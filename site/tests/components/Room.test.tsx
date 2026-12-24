@@ -200,3 +200,15 @@ describe("Room tasks", () => {
     expect(panel("references").textContent).toContain(t("facts.noReferences"));
   });
 });
+
+describe("Room without IndexedDB (T14)", () => {
+  it("says progress cannot be saved, and the questions still work", async () => {
+    expect(typeof indexedDB).toBe("undefined");
+    const user = userEvent.setup();
+    render(<Room record={sampleRecord()} />);
+    expect(await screen.findByText(t("progress.unavailable"))).toBeTruthy();
+    const input = await within(panel("summary")).findByRole("textbox", { name: t("questions.year.prompt") });
+    await user.type(input, "2099{Enter}");
+    expect(await screen.findByText(t("progress.points", { points: 10 }))).toBeTruthy();
+  });
+});

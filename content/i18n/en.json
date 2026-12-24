@@ -11,7 +11,8 @@
   "nav": {
     "explore": "Explore",
     "paths": "Paths",
-    "trends": "Trends"
+    "trends": "Trends",
+    "me": "My progress"
   },
   "theme": {
     "toggleLabel": "Light theme",
@@ -193,7 +194,10 @@
   },
   "progress": {
     "label": "Room progress",
-    "tasks": "{done} of {total} tasks done"
+    "tasks": "{done} of {total} tasks done",
+    "points": "Points in this room: {points}",
+    "completed": "Room complete. Well done!",
+    "unavailable": "Progress cannot be saved in this browser (storage is blocked or full). Your answers still count on this page."
   },
   "tasks": {
     "listLabel": "Tasks",
@@ -253,5 +257,76 @@
     "text": "There is no page at this address.",
     "home": "Go to the CVEpiC home page",
     "noscript": "If you opened a CVE room, it needs JavaScript: it is loaded in your browser from the published data files."
+  },
+  "questions": {
+    "year": {
+      "prompt": "A CVE ID starts with a year. Which year is in this room's CVE ID?",
+      "hint": "CVE IDs have the form CVE-YEAR-NUMBER. Look at the room's heading."
+    },
+    "kev": {
+      "prompt": "Is this CVE listed in the CISA Known Exploited Vulnerabilities (KEV) catalog?",
+      "hint": "Look at the badges under the heading and at \"Known exploited\" in the Facts panel.",
+      "options": {
+        "yes": "Yes, it is listed",
+        "no": "No, it is not listed"
+      }
+    },
+    "cvssAv": {
+      "prompt": "The CVSS vector of this CVE contains {part}. What does {part} mean?",
+      "hint": "AV stands for Attack Vector: how an attacker reaches the weak part of the software.",
+      "options": {
+        "network": "Network: from anywhere over a network",
+        "adjacent": "Adjacent: only from a nearby or shared network",
+        "local": "Local: only with access to the device itself",
+        "physical": "Physical: only by touching the device"
+      }
+    },
+    "cwe": {
+      "prompt": "Which CWE ID does the CVE record give for this weakness? Answer like CWE-123.",
+      "hint": "The Facts panel lists the weakness (CWE) named in the record."
+    }
+  },
+  "questionBox": {
+    "heading": "Questions",
+    "loading": "Loading the questions…",
+    "answerLabel": "Your answer",
+    "flagLabel": "Flag",
+    "flagPlaceholder": "FLAG{...}",
+    "submit": "Check answer",
+    "checking": "Checking…",
+    "correct": "Correct! You earned {points} points.",
+    "incorrect": "Not quite. Try again.",
+    "empty": "Type or choose an answer first.",
+    "solved": "Solved: {points} points.",
+    "hint": "Show hint (costs {cost} points)",
+    "hintLabel": "Hint:",
+    "points": "Worth {points} points",
+    "pointsAfterHint": "Worth {points} points (hint used)"
+  },
+  "me": {
+    "title": "My progress",
+    "heading": "My progress",
+    "privacy": "Your progress is saved only in this browser (IndexedDB). It is never sent anywhere. Export it to keep a copy or move it to another browser.",
+    "noscript": "My progress needs JavaScript: progress is kept in your browser.",
+    "loading": "Loading your progress…",
+    "unavailable": "Your progress could not be read in this browser (storage is blocked or not supported).",
+    "total": "Total points: {points}",
+    "completedHeading": "Completed rooms",
+    "completedEmpty": "No completed rooms yet.",
+    "inProgressHeading": "Rooms in progress",
+    "inProgressEmpty": "No rooms in progress.",
+    "roomCompleted": "completed {date} · {points} points",
+    "roomPoints": "{points} points so far",
+    "export": "Export progress (JSON file)",
+    "importLabel": "Import progress from a JSON file",
+    "importHint": "An imported file is added to the progress already in this browser; nothing is removed.",
+    "imported": "Imported progress for {count} rooms.",
+    "errors": {
+      "too-large": "That file is too large to be a CVEpiC progress file. Nothing was changed.",
+      "not-json": "That file is not valid JSON. Nothing was changed.",
+      "invalid": "That file is not a valid CVEpiC progress file. Nothing was changed.",
+      "read": "That file could not be read. Nothing was changed.",
+      "save": "The progress could not be saved in this browser. Nothing was changed."
+    }
   }
 }

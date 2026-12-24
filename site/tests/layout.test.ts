@@ -36,7 +36,7 @@ describe("BaseLayout", () => {
     expect(doc.documentElement.getAttribute("lang")).toBe("en");
   });
 
-  it("has a navbar with logo, Explore, Paths and Trends", async () => {
+  it("has a navbar with logo, Explore, Paths, Trends and My progress", async () => {
     const doc = await dom(container.renderToString(Home));
     const nav = doc.querySelector(`nav[aria-label="${t("a11y.mainNav")}"]`);
     expect(nav).not.toBeNull();
@@ -46,6 +46,7 @@ describe("BaseLayout", () => {
       [t("nav.explore"), "/explore/"],
       [t("nav.paths"), "/paths/"],
       [t("nav.trends"), "/trends/"],
+      [t("nav.me"), "/me/"],
     ]);
     expect(nav!.querySelector(`a[href="/"]`)?.getAttribute("aria-label")).toBe(t("site.homeLink"));
   });

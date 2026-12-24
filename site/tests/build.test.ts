@@ -10,6 +10,9 @@ import { JSDOM } from "jsdom";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createHash } from "node:crypto";
 import { CSP_DIRECTIVES, CSP_SCRIPT_SRC, CSP_STYLE_SRC } from "../src/lib/security";
+import type { CveRecord } from "../src/lib/data-types";
+import { t } from "../src/lib/i18n";
+import { autoQuestionSpecs } from "../src/lib/questions";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const SOURCE_LINKS = [
@@ -98,7 +101,7 @@ describe("static build", () => {
     expect(CSP_STYLE_SRC).toEqual(["'self'"]);
   });
 
-  describe.each(["index.html", "explore/index.html", STATIC_ROOM, "404.html"])("%s", (page) => {
+  describe.each(["index.html", "explore/index.html", STATIC_ROOM, "404.html", "me/index.html"])("%s", (page) => {
     let doc: Document;
     let csp: Map<string, string[]>;
     const sha = (text: string) => `'sha256-${createHash("sha256").update(text).digest("base64")}'`;
@@ -194,6 +197,7 @@ describe("static build", () => {
     ["Explore", "explore/index.html", /Explore/],
     ["Static room", STATIC_ROOM, /Room/],
     ["Client room (404 page)", "404.html", /ClientRoom/],
+    ["My progress", "me/index.html", /MyProgress/],
   ])("%s loads under 200 KB of JavaScript (everything it can reach, uncompressed)", (_name, page, island) => {
     const js = reachableJs(new JSDOM(read(page)).window.document);
     expect(js.length).toBeGreaterThan(1);
@@ -253,6 +257,40 @@ describe("static build", () => {
           const v = e.getAttribute(a);
           if (v && !v.startsWith("#")) expect(v, `${e.tagName} ${a}`).toMatch(/^(\/|https:\/\/)/);
         }
+      }
+    });
+  });
+
+  describe("answers (T14)", () => {
+    // Auto Room questions are made and hashed in the browser from the record; no question,
+    // answer or answer hash is written into the HTML, and no answer is a literal in the JS.
+    const staticRooms = () => files.filter((f) => /^room\/CVE-[0-9-]+\/index\.html$/.test(f));
+    const recordOf = (page: string) => goldenRecords()[/^room\/(CVE-[0-9-]+)\//.exec(page)![1]] as unknown as CveRecord;
+
+    it("no typed answer of any static room appears in the built JS", () => {
+      const js = files.filter((f) => f.endsWith(".js")).map((f) => [f, read(f)] as const);
+      expect(staticRooms().length).toBe(6);
+      let checked = 0;
+      for (const page of staticRooms()) {
+        for (const spec of autoQuestionSpecs(recordOf(page)).filter((s) => s.kind !== "choice")) {
+          for (const answer of spec.accept.filter((a) => a.length > 2)) {
+            const literal = new RegExp(`(?<![0-9A-Za-z-])${answer.replace(/[-]/g, "\\-")}(?![0-9A-Za-z-])`, "i");
+            for (const [f, text] of js) expect(literal.test(text), `${page} ${spec.id} answer in ${f}`).toBe(false);
+            checked++;
+          }
+        }
+      }
+      expect(checked).toBeGreaterThanOrEqual(6);
+    });
+
+    it("static rooms and the 404 page carry no question data (prompts, salts, hashes)", () => {
+      for (const page of [...staticRooms(), "404.html"]) {
+        const html = read(page);
+        expect(html, page).not.toMatch(/[0-9a-f]{64}/);
+        expect(html, page).not.toContain(t("questions.year.prompt"));
+        expect(html, page).not.toContain(t("questions.kev.prompt"));
+        expect(html, page).not.toMatch(/&quot;salt&quot;|"salt"|&quot;answers&quot;|"answers"/);
+        expect(new JSDOM(html).window.document.querySelector(".question"), page).toBeNull();
       }
     });
   });

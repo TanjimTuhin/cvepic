@@ -1,16 +1,21 @@
 import type { JSX } from "preact";
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { productLabel, vendorLabel } from "../lib/data";
 import type { CveRecord } from "../lib/data-types";
 import { t } from "../lib/i18n";
+import { emptyRoom, loadProgress, mergeRoom, roomPoints, today, updateRoomProgress, type RoomProgress } from "../lib/progress";
+import { autoQuestions, roomDifficulty, type Question } from "../lib/questions";
 import { cweUrl, engineName, roomTasks, taskFromHash, type RoomTaskId } from "../lib/room";
 import EpssMeter from "./EpssMeter";
 import FactsPanel, { MoreList, safeHttpsUrl } from "./FactsPanel";
 import KevBadge from "./KevBadge";
+import ProgressBar from "./ProgressBar";
+import QuestionBox from "./QuestionBox";
 import RoomTypeLabel from "./RoomTypeLabel";
 import SeverityBadge from "./SeverityBadge";
 import TaskList from "./TaskList";
 import TaskPanel from "./TaskPanel";
+import type { TaskStatus } from "./TaskStatus";
 
 interface Props {
   record: CveRecord;
@@ -144,15 +149,68 @@ const CONTENT: Record<RoomTaskId, (p: Props) => JSX.Element> = {
 };
 
 /**
+ * Questions, saved progress and task status of one room (T14). Questions are made in the browser
+ * (answers hashed there), so the static HTML holds no question data. Progress is saved in
+ * IndexedDB; when that fails the room still works for this visit.
+ */
+function useRoomProgress(record: CveRecord, open: string[]) {
+  const [questions, setQuestions] = useState<Question[] | null>(null);
+  const [progress, setProgress] = useState<RoomProgress>(emptyRoom);
+  const [storage, setStorage] = useState(true);
+  const id = record.id;
+
+  useEffect(() => {
+    let live = true;
+    setQuestions(null);
+    setProgress(emptyRoom());
+    autoQuestions(record).then(
+      (q) => live && setQuestions(q),
+      () => live && setQuestions([]),
+    );
+    loadProgress().then(
+      (p) => live && setProgress((now) => mergeRoom(p.rooms[id] ?? emptyRoom(), now)),
+      () => live && setStorage(false),
+    );
+    return () => {
+      live = false;
+    };
+  }, [id]);
+
+  /** Apply a change here and in the store (changes only add, so applying twice is harmless). */
+  const change = (fn: (r: RoomProgress) => RoomProgress) => {
+    setProgress(fn);
+    updateRoomProgress(id, fn).catch(() => setStorage(false));
+  };
+
+  const ofTask = (task: RoomTaskId) => (questions ?? []).filter((q) => q.task === task);
+  const done = (task: RoomTaskId) => {
+    if (questions === null) return false;
+    const qs = ofTask(task);
+    return qs.length > 0 ? qs.every((q) => Object.hasOwn(progress.solved, q.id)) : progress.read.includes(task);
+  };
+
+  // A task without questions counts as done once the learner opens (reads) it.
+  useEffect(() => {
+    if (questions === null) return;
+    const unread = (open as RoomTaskId[]).filter((task) => ofTask(task).length === 0 && !progress.read.includes(task));
+    if (unread.length > 0) change((r) => ({ ...r, read: [...new Set([...r.read, ...unread])] }));
+  }, [open, questions, progress.read]);
+
+  return { questions, progress, storage, change, ofTask, done };
+}
+
+/**
  * An Auto Room (DESIGN §7.1 layout, §9.2 template): header with badges, the ethics notice,
  * TaskList | TaskPanel | Facts. Every record field is untrusted text and is rendered as text.
- * Task progress comes with T14; the labs with the engine tickets (a placeholder for now).
+ * The labs come with the engine tickets (a placeholder for now).
  */
 export default function Room({ record }: Props) {
   const tasks = roomTasks(record);
   const [open, setOpen] = useState<string[]>(["summary"]);
   const openTask = (id: string) => setOpen((prev) => (prev.includes(id) ? prev : [...prev, id]));
   const toggle = (id: string) => setOpen((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  const { questions, progress, storage, change, ofTask, done } = useRoomProgress(record, open);
+  const difficulty = roomDifficulty();
 
   useEffect(() => {
     const fromHash = () => {
@@ -163,6 +221,41 @@ export default function Room({ record }: Props) {
     addEventListener("hashchange", fromHash);
     return () => removeEventListener("hashchange", fromHash);
   }, []);
+
+  const doneCount = tasks.filter((x) => done(x.id)).length;
+  const allDone = doneCount === tasks.length;
+  const completing = useRef(false);
+  useEffect(() => {
+    if (allDone && progress.completed === null && !completing.current) {
+      completing.current = true;
+      change((r) => ({ ...r, completed: r.completed ?? today() }));
+    }
+  }, [allDone, progress.completed]);
+
+  const status = (id: RoomTaskId): TaskStatus => (done(id) ? "done" : open.includes(id) ? "current" : "todo");
+
+  const questionList = (task: RoomTaskId) => {
+    const qs = ofTask(task);
+    if (qs.length === 0) return null;
+    return (
+      <section class="questions" aria-label={t("questionBox.heading")}>
+        <h4 class="questions-heading">{t("questionBox.heading")}</h4>
+        {qs.map((q) => (
+          <QuestionBox
+            key={q.id}
+            question={q}
+            difficulty={difficulty}
+            solvedPoints={Object.hasOwn(progress.solved, q.id) ? progress.solved[q.id] : null}
+            hintUsed={progress.hints.includes(q.id)}
+            onHint={() => change((r) => (r.hints.includes(q.id) ? r : { ...r, hints: [...r.hints, q.id] }))}
+            onSolved={(points) =>
+              change((r) => ({ ...r, solved: { ...r.solved, [q.id]: Math.max(r.solved[q.id] ?? 0, points) } }))
+            }
+          />
+        ))}
+      </section>
+    );
+  };
 
   const { cvss } = record;
   return (
@@ -183,18 +276,36 @@ export default function Room({ record }: Props) {
       <p class="room-ethics">{t("room.ethics")}</p>
       <div class="room-layout">
         <div class="room-tasks">
-          <TaskList tasks={tasks.map((x) => ({ ...x, status: "todo" as const }))} onSelect={openTask} />
+          <TaskList tasks={tasks.map((x) => ({ ...x, status: status(x.id) }))} onSelect={openTask} />
+          <ProgressBar done={doneCount} total={tasks.length} />
+          <p class="room-points">{t("progress.points", { points: roomPoints(progress) })}</p>
+          {progress.completed !== null && <p class="room-completed">{t("progress.completed")}</p>}
+          {!storage && <p class="room-note">{t("progress.unavailable")}</p>}
         </div>
         <div class="room-main">
           <h2 class="sr-only">{t("room.tasksHeading")}</h2>
           <TaskPanel
             tasks={tasks.map((x) => {
               const Content = CONTENT[x.id];
-              return { ...x, status: "todo" as const, content: <Content record={record} /> };
+              return {
+                ...x,
+                status: status(x.id),
+                content: (
+                  <>
+                    <Content record={record} />
+                    {questionList(x.id)}
+                  </>
+                ),
+              };
             })}
             open={open}
             onToggle={toggle}
           />
+          {questions === null && (
+            <p class="sr-only" role="status">
+              {t("questionBox.loading")}
+            </p>
+          )}
         </div>
         <div class="room-facts">
           <FactsPanel record={record} limit={LIST_LIMIT} />

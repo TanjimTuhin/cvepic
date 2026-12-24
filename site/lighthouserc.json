@@ -6,7 +6,8 @@
         "http://localhost/index.html",
         "http://localhost/explore/index.html",
         "http://localhost/room/CVE-2021-41773/index.html",
-        "http://localhost/404.html"
+        "http://localhost/404.html",
+        "http://localhost/me/index.html"
       ],
       "numberOfRuns": 1,
       "settings": {
