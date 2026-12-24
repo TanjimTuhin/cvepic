@@ -1,0 +1,159 @@
+{
+  "engine": "traversal",
+  "app": {
+    "name": "Thistledown Print Shop",
+    "view": "file-download"
+  },
+  "states": {
+    "start": {
+      "rules": [
+        {
+          "match": {
+            "field": "file",
+            "pattern": "secret-file"
+          },
+          "show": "secret-file",
+          "explain": "Your .. steps climbed out of the downloads folder and into the vault, and the made-up app sent its secret recipe. That file was never offered for download: the app trusted the file name it was given and opened whatever path it named.",
+          "goto": "done",
+          "flag": "FLAG{thistledown-secret-ink}"
+        },
+        {
+          "match": {
+            "field": "file",
+            "pattern": "outside-base"
+          },
+          "show": "outside-base",
+          "explain": "Your .. steps climbed out of the downloads folder, and the made-up app opened a path outside it anyway. It joined your text onto its folder name without checking where the final path points, so other folders on its disk can be reached.",
+          "goto": "escaped"
+        },
+        {
+          "match": {
+            "field": "file",
+            "pattern": "dot-dot-segment"
+          },
+          "show": "climbed-inside",
+          "explain": "The app joined your file name onto its downloads folder. Each .. step moved up one folder and the next name moved back down, so this path still ended inside the downloads folder. Nothing checked where the path pointed: the app just followed the steps.",
+          "goto": "dots-found"
+        },
+        {
+          "match": {
+            "any": true
+          },
+          "show": "normal"
+        }
+      ]
+    },
+    "dots-found": {
+      "rules": [
+        {
+          "match": {
+            "field": "file",
+            "pattern": "secret-file"
+          },
+          "show": "secret-file",
+          "explain": "Your .. steps climbed out of the downloads folder and into the vault, and the made-up app sent its secret recipe. That file was never offered for download: the app trusted the file name it was given and opened whatever path it named.",
+          "goto": "done",
+          "flag": "FLAG{thistledown-secret-ink}"
+        },
+        {
+          "match": {
+            "field": "file",
+            "pattern": "outside-base"
+          },
+          "show": "outside-base",
+          "explain": "Your .. steps climbed out of the downloads folder, and the made-up app opened a path outside it anyway. It joined your text onto its folder name without checking where the final path points, so other folders on its disk can be reached.",
+          "goto": "escaped"
+        },
+        {
+          "match": {
+            "field": "file",
+            "pattern": "dot-dot-segment"
+          },
+          "show": "climbed-inside",
+          "explain": "The app joined your file name onto its downloads folder. Each .. step moved up one folder and the next name moved back down, so this path still ended inside the downloads folder. Nothing checked where the path pointed: the app just followed the steps."
+        },
+        {
+          "match": {
+            "any": true
+          },
+          "show": "normal"
+        }
+      ]
+    },
+    "escaped": {
+      "rules": [
+        {
+          "match": {
+            "field": "file",
+            "pattern": "secret-file"
+          },
+          "show": "secret-file",
+          "explain": "Your .. steps climbed out of the downloads folder and into the vault, and the made-up app sent its secret recipe. That file was never offered for download: the app trusted the file name it was given and opened whatever path it named.",
+          "goto": "done",
+          "flag": "FLAG{thistledown-secret-ink}"
+        },
+        {
+          "match": {
+            "field": "file",
+            "pattern": "outside-base"
+          },
+          "show": "outside-base",
+          "explain": "Your .. steps climbed out of the downloads folder, and the made-up app opened a path outside it anyway. It joined your text onto its folder name without checking where the final path points, so other folders on its disk can be reached."
+        },
+        {
+          "match": {
+            "field": "file",
+            "pattern": "dot-dot-segment"
+          },
+          "show": "climbed-inside",
+          "explain": "The app joined your file name onto its downloads folder. Each .. step moved up one folder and the next name moved back down, so this path still ended inside the downloads folder. Nothing checked where the path pointed: the app just followed the steps."
+        },
+        {
+          "match": {
+            "any": true
+          },
+          "show": "normal"
+        }
+      ]
+    },
+    "done": {
+      "rules": [
+        {
+          "match": {
+            "field": "file",
+            "pattern": "secret-file"
+          },
+          "show": "secret-file",
+          "explain": "Your .. steps climbed out of the downloads folder and into the vault, and the made-up app sent its secret recipe. That file was never offered for download: the app trusted the file name it was given and opened whatever path it named."
+        },
+        {
+          "match": {
+            "field": "file",
+            "pattern": "outside-base"
+          },
+          "show": "outside-base",
+          "explain": "Your .. steps climbed out of the downloads folder, and the made-up app opened a path outside it anyway. It joined your text onto its folder name without checking where the final path points, so other folders on its disk can be reached."
+        },
+        {
+          "match": {
+            "field": "file",
+            "pattern": "dot-dot-segment"
+          },
+          "show": "climbed-inside",
+          "explain": "The app joined your file name onto its downloads folder. Each .. step moved up one folder and the next name moved back down, so this path still ended inside the downloads folder. Nothing checked where the path pointed: the app just followed the steps."
+        },
+        {
+          "match": {
+            "any": true
+          },
+          "show": "normal"
+        }
+      ]
+    }
+  },
+  "fixedMode": {
+    "toggle": true,
+    "show": "refused",
+    "explain": "The fixed app first normalises the path: it works out every . and .. step to find the real folder. Then it checks that the result is still inside the downloads folder, and that the name asked for is on its allow-list of offered files. Any other request is refused, so .. steps reach nothing."
+  }
+}

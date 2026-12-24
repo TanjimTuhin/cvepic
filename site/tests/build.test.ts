@@ -221,7 +221,7 @@ describe("static build", () => {
   });
 
   describe("SQL Injection lab (T16)", () => {
-    it("the CWE-89 room of the golden data has the lab in its HTML; a traversal room keeps the placeholder", () => {
+    it("the CWE-89 room of the golden data has the lab in its HTML; a traversal room does not", () => {
       const sqli = new JSDOM(read("room/CVE-2024-6670/index.html")).window.document;
       const lab = sqli.getElementById("task-lab-panel")!;
       expect(lab.querySelector(".sqli-lab .fake-browser")).not.toBeNull();
@@ -230,7 +230,21 @@ describe("static build", () => {
       expect(sqli.querySelector("main")!.textContent).toContain(t("room.ethics"));
       const other = new JSDOM(read(STATIC_ROOM)).window.document.getElementById("task-lab-panel")!;
       expect(other.querySelector(".sqli-lab")).toBeNull();
-      expect(other.textContent).toContain(t("room.lab.simulationSoon", { name: t("engines.traversal") }));
+    });
+  });
+
+  describe("Path Traversal lab (T18)", () => {
+    it("the CWE-22 room of the golden data has the traversal lab in its HTML, with no script and the ethics notice", () => {
+      const doc = new JSDOM(read(STATIC_ROOM)).window.document;
+      const lab = doc.getElementById("task-lab-panel")!;
+      expect(lab.querySelector(".traversal-lab .fake-browser")).not.toBeNull();
+      expect(lab.querySelector(".traversal-lab .fake-terminal")).not.toBeNull();
+      expect(lab.querySelector(".sqli-lab, .xss-lab")).toBeNull();
+      expect(lab.textContent).toContain(t("engine.traversal.intro"));
+      expect(lab.querySelector("script")).toBeNull();
+      expect(doc.querySelector("main")!.textContent).toContain(t("room.ethics"));
+      const other = new JSDOM(read("room/CVE-2024-6670/index.html")).window.document.getElementById("task-lab-panel")!;
+      expect(other.querySelector(".traversal-lab")).toBeNull();
     });
   });
 

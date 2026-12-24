@@ -212,10 +212,28 @@ describe("Room tasks", () => {
     for (const a of record.affected) if (a.product) expect(lab.textContent!.toLowerCase()).not.toContain(a.product.toLowerCase());
   });
 
+  it("lab: the golden CWE-22 record (CVE-2021-41773) shows the Path Traversal lab", () => {
+    const record = golden("cve/2021/83.json.gz")["CVE-2021-41773"] as CveRecord;
+    expect(record.cwe).toContain("CWE-22");
+    expect(record.engine).toBe("traversal");
+    render(<Room record={record} />);
+    const lab = panel("lab");
+    expect(within(lab).getByRole("region", { hidden: true, name: t("engine.browser.label", { app: "Thistledown Print Shop" }) })).toBeTruthy();
+    expect(lab.querySelector(".traversal-lab .fake-browser")).not.toBeNull();
+    expect(lab.querySelector(".traversal-lab .fake-terminal")).not.toBeNull();
+    expect(lab.querySelector(".sqli-lab, .xss-lab")).toBeNull();
+    expect(lab.textContent).toContain(t("engine.traversal.intro"));
+    expect(lab.textContent).not.toContain(t("room.lab.simulationSoon", { name: t("engines.traversal") }));
+    expect(within(lab).getByRole("switch", { hidden: true, name: t("engine.fixed.label") })).toBeTruthy();
+    expect(document.querySelector(".room-ethics")!.textContent).toBe(ETHICS);
+    // The lab is about the made-up app only, never the real product of the record.
+    for (const a of record.affected) if (a.product) expect(lab.textContent!.toLowerCase()).not.toContain(a.product.toLowerCase());
+  });
+
   it("lab: other engines keep their placeholder until their lab exists; no engine = Analyst Lab placeholder", () => {
-    render(<Room record={sampleRecord({ engine: "traversal", cwe: ["CWE-22"] })} />);
-    expect(panel("lab").textContent).toContain(t("room.lab.simulationSoon", { name: t("engines.traversal") }));
-    expect(panel("lab").querySelector(".sqli-lab, .xss-lab, input")).toBeNull();
+    render(<Room record={sampleRecord({ engine: "uaf", cwe: ["CWE-416"] })} />);
+    expect(panel("lab").textContent).toContain(t("room.lab.simulationSoon", { name: t("engines.uaf") }));
+    expect(panel("lab").querySelector(".sqli-lab, .xss-lab, .traversal-lab, input")).toBeNull();
     cleanup();
     render(<Room record={sampleRecord({ engine: null, engineSource: null })} />);
     expect(panel("lab").textContent).toContain(t("room.lab.analystSoon"));

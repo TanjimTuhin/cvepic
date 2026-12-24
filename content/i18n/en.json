@@ -486,6 +486,82 @@
         "heading": "What happened"
       },
       "explainLabel": "What happened:"
+    },
+    "traversal": {
+      "intro": "This lab is a made-up print shop. Its download page takes a file name from the address and joins it straight onto the name of its downloads folder. Watch the simulated server log show the path the app really opens, then switch on Fixed mode to see the path checked before any file is sent.",
+      "goalsHeading": "Your goals",
+      "goals": {
+        "dots": "Use a .. step in the file name.",
+        "outside": "Make the app open a path outside its downloads folder.",
+        "secret": "Read the secret ink recipe in the shop's vault folder.",
+        "done": "Done",
+        "todo": "Not yet"
+      },
+      "hint": "Useful to know: in a path, / separates folders and .. means the folder above. The made-up shop keeps its downloads in /thistledown/downloads. Next to that folder are two more: private and vault.",
+      "address": "thistledown.example/download?file={file}",
+      "welcome": "Print-ready leaflets and price lists for the village.",
+      "offered": {
+        "heading": "Files to download",
+        "get": "Get {name}"
+      },
+      "form": {
+        "heading": "Download a file",
+        "label": "File name",
+        "help": "The page puts this name in the address as file=… and the app reads it from there. You can type any name.",
+        "submit": "Download"
+      },
+      "result": {
+        "heading": "Download",
+        "none": "Choose or type a file name to download.",
+        "sent": "File sent:",
+        "missing": "File not found.",
+        "refused": "Download refused: that file is not offered."
+      },
+      "path": {
+        "heading": "Path the app builds (simulated)",
+        "notice": "This is how the made-up app turns the file name into a path. Nothing is read from any real disk.",
+        "none": "Download a file to see the path the made-up app builds.",
+        "marked": "The part that came from you is highlighted and underlined.",
+        "joined": "Joined:",
+        "resolved": "Really opens:",
+        "normalised": "Normalised:"
+      },
+      "log": {
+        "label": "Simulated server log",
+        "heading": "Server log (simulated)",
+        "request": "download file={file}",
+        "joined": "joined path: {path}",
+        "resolved": "resolved path: {path}",
+        "noCheck": "the app does not check where this path points",
+        "sent": "sent {path}",
+        "missing": "no such file: {path}",
+        "normalised": "normalised path: {path}",
+        "inside": "inside the downloads folder: {answer}",
+        "listed": "name on the allow-list: {answer}",
+        "refused": "refused: {path}",
+        "yes": "yes",
+        "no": "no",
+        "none": "No requests yet."
+      },
+      "fixed": {
+        "heading": "How the fixed app checks a file name",
+        "step1": "Normalise the path: work out every . and .. step.",
+        "step2": "Check that the result is still inside /thistledown/downloads.",
+        "step3": "Check that the name is exactly one of the files on the allow-list.",
+        "allowList": "Allow-list:",
+        "verdict": "Only a name that passes every check is sent."
+      },
+      "files": {
+        "price": "Price list (made up): posters 4 coins each, leaflets 1 coin for ten, name cards 2 coins for fifty.",
+        "spring": "Spring fair leaflet: stalls, music and a lantern walk on the village green. Print on yellow paper.",
+        "hours": "Opening hours: Monday to Saturday, 9 to 5. Closed on fair day.",
+        "notes": "Staff notes (private): order more blue ink. The owner keeps the secret ink recipe in the vault folder.",
+        "secret": "Secret ink recipe (made up, never for download): elderberry juice, a pinch of salt and three drops of lemon."
+      },
+      "response": {
+        "heading": "What happened"
+      },
+      "explainLabel": "What happened:"
     }
   }
 }

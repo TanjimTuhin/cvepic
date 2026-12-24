@@ -32,6 +32,7 @@ def test_engine_scenarios_exist():
     names = [p.parent.name for p in ENGINE_SCENARIOS]
     assert "sqli" in names
     assert "xss" in names
+    assert "traversal" in names
 
 
 @pytest.mark.parametrize("path", ENGINE_SCENARIOS, ids=lambda p: p.parent.name)

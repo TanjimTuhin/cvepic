@@ -1,5 +1,6 @@
 import type { ComponentType, JSX } from "preact";
 import SqliLab from "../../../engines/sqli/SqliLab";
+import TraversalLab from "../../../engines/traversal/TraversalLab";
 import XssLab from "../../../engines/xss/XssLab";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { productLabel, vendorLabel } from "../lib/data";
@@ -93,7 +94,7 @@ function Weakness({ record }: Props) {
 }
 
 /** Engines whose simulation lab is built (T16–T18). Other engines keep the placeholder. */
-const LABS: Record<string, ComponentType> = { sqli: SqliLab, xss: XssLab };
+const LABS: Record<string, ComponentType> = { sqli: SqliLab, xss: XssLab, traversal: TraversalLab };
 
 function Lab({ record }: Props) {
   const { engine } = record;
@@ -209,7 +210,7 @@ function useRoomProgress(record: CveRecord, open: string[]) {
 /**
  * An Auto Room (DESIGN §7.1 layout, §9.2 template): header with badges, the ethics notice,
  * TaskList | TaskPanel | Facts. Every record field is untrusted text and is rendered as text.
- * Task 4 shows the engine's simulation lab when it is built (SQL Injection, T16), else a placeholder.
+ * Task 4 shows the engine's simulation lab when it is built (SQL Injection, XSS, Path Traversal: T16–T18), else a placeholder.
  */
 export default function Room({ record }: Props) {
   const tasks = roomTasks(record);
