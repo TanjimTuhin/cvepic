@@ -56,6 +56,18 @@ describe("store (IndexedDB)", () => {
     expect(merged.rooms[ID].solved).toEqual({ cwe: 10, year: 10, kev: 5 });
     expect((await loadProgress()).rooms["CVE-2021-41773"].completed).toBe("2026-12-24");
   });
+
+  it("an import whose merge would exceed the limits is refused and stored progress is kept", async () => {
+    const ids = (p: string) => Array.from({ length: 100 }, (_, i) => `${p}${i}`);
+    await updateRoomProgress(ID, (r) => ({ ...r, hints: ids("a") }));
+    await updateRoomProgress("CVE-2021-41773", (r) => ({ ...r, solved: { year: 10 } }));
+    const imported = parseProgressFile(file({ [ID]: { ...emptyRoom(), hints: ids("b") } }));
+    expect(imported.ok).toBe(true);
+    await expect(mergeIntoStore((imported as { value: Progress }).value)).rejects.toThrow();
+    const after = await loadProgress();
+    expect(after.rooms[ID].hints).toHaveLength(100);
+    expect(after.rooms["CVE-2021-41773"].solved).toEqual({ year: 10 });
+  });
 });
 
 describe("mergeProgress / totalPoints", () => {

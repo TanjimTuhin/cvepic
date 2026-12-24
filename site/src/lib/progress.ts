@@ -128,17 +128,22 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
   return { rooms };
 }
 
-/** Merge an imported progress into the store (nothing stored is lost). */
+/**
+ * Merge an imported progress into the store (nothing stored is lost). A merge that would break
+ * the limits (and so be read back as empty) is refused: the store is left as it was and this throws.
+ */
 export async function mergeIntoStore(imported: Progress): Promise<Progress> {
-  let next: Progress = { rooms: {} };
+  let next: Progress | null = null;
   await update(
     KEY,
     (old) => {
-      next = mergeProgress(stored(old), imported);
-      return next;
+      const current = stored(old);
+      next = validRooms(mergeProgress(current, imported).rooms);
+      return next ?? current;
     },
     db(),
   );
+  if (!next) throw new Error("merged progress is over the limits");
   return next;
 }
 
