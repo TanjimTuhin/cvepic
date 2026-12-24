@@ -119,7 +119,7 @@
       "files": "The job writes the result as static, compressed JSON files. GitHub Pages serves them with this site. There is no server, no database, no account and no paid service.",
       "simulations": "Rooms and labs run entirely in your browser. A lab is a simulation of a fictional app with a fake terminal: it never sends anything to a real system.",
       "progress": "Your progress is stored only in this browser (IndexedDB). You can export it as a file and import it again. The site sets no tracking cookies.",
-      "official": "Each room shows the official CVE description word for word. Text written by CVEpiC is kept separate from it."
+      "official": "Each room shows the official CVE description from the CVE record, cleaned only of HTML markup and hidden characters. Text written by CVEpiC is kept separate from it."
     },
     "sources": {
       "heading": "Data sources and their terms",
