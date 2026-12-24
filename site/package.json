@@ -12,7 +12,7 @@
     "build": "astro build",
     "preview": "astro preview",
     "check": "astro check",
-    "lint": "eslint . && astro check",
+    "lint": "eslint . ../engines && astro check",
     "test": "vitest run",
     "lhci": "lhci autorun",
     "gen:types": "node scripts/gen-data-types.mjs"

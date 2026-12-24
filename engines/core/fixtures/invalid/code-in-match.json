@@ -1,0 +1,1 @@
+{"engine":"toy","app":{"name":"A","view":"v"},"states":{"start":{"rules":[{"match":{"field":"code","pattern":"says-knock","code":"return true"},"show":"s"}]}},"fixedMode":{"toggle":true,"show":"s","explain":"e"}}

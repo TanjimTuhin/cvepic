@@ -7,7 +7,7 @@ import tseslint from "typescript-eslint";
 import astro from "eslint-plugin-astro";
 import globals from "globals";
 
-const HTML_SINKS = [
+export const HTML_SINKS = [
   "innerHTML",
   "outerHTML",
   "insertAdjacentHTML",
@@ -16,9 +16,9 @@ const HTML_SINKS = [
   "parseHTMLUnsafe",
   "createContextualFragment",
 ];
-const msg = "Forbidden by CLAUDE.md: never build HTML from strings; render text instead.";
+export const msg = "Forbidden by CLAUDE.md: never build HTML from strings; render text instead.";
 
-const securityRules = {
+export const securityRules = {
   "no-eval": "error",
   "no-implied-eval": "error",
   "no-new-func": "error",
@@ -50,7 +50,8 @@ const securityRules = {
   "astro/no-set-html-directive": "error",
 };
 
-export default defineConfig(
+// Shared with engines/eslint.config.js, which adds the engines-only network/cookie ban.
+export const baseConfig = defineConfig(
   { ignores: ["dist/", ".astro/", ".lighthouseci/", "node_modules/"] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
@@ -59,6 +60,10 @@ export default defineConfig(
     languageOptions: { globals: { ...globals.browser, ...globals.node } },
     rules: securityRules,
   },
+);
+
+export default defineConfig(
+  ...baseConfig,
   {
     files: ["public/**/*.js"],
     languageOptions: { sourceType: "script" },

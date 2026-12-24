@@ -1,0 +1,35 @@
+{
+  "engine": "toy",
+  "app": { "name": "Pebble Door Panel", "view": "code-form" },
+  "states": {
+    "start": {
+      "rules": [
+        {
+          "match": { "field": "code", "pattern": "says-knock" },
+          "show": "door-ajar",
+          "explain": "The made-up panel trusts any code that contains the word knock.",
+          "goto": "ajar"
+        },
+        { "match": { "any": true }, "show": "door-shut" }
+      ]
+    },
+    "ajar": {
+      "rules": [
+        {
+          "match": { "field": "code", "pattern": "says-please" },
+          "show": "vault-open",
+          "explain": "Saying please opens the made-up vault: the panel never checks who you are.",
+          "flag": "FLAG{toy-door-open}",
+          "goto": "done"
+        },
+        { "match": { "any": true }, "show": "door-ajar" }
+      ]
+    },
+    "done": { "rules": [] }
+  },
+  "fixedMode": {
+    "toggle": true,
+    "show": "door-shut",
+    "explain": "The fixed panel compares the whole code with the stored one, so extra words do nothing."
+  }
+}

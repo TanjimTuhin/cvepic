@@ -328,5 +328,29 @@
       "read": "That file could not be read. Nothing was changed.",
       "save": "The progress could not be saved in this browser. Nothing was changed."
     }
+  },
+  "engine": {
+    "browser": {
+      "label": "Simulated browser: {app}",
+      "address": "Made-up address:",
+      "notice": "Simulation: a made-up app drawn in your browser. Nothing here is a real website and nothing is sent anywhere."
+    },
+    "terminal": {
+      "notice": "Simulation: a made-up terminal. No real commands run.",
+      "prompt": "$",
+      "error": "error:",
+      "info": "note:",
+      "commandLabel": "Command",
+      "run": "Run"
+    },
+    "fixed": {
+      "label": "Fixed mode",
+      "on": "On",
+      "off": "Off",
+      "help": "Fixed mode runs the same made-up app with the weakness repaired, so you can see why the same input no longer works."
+    },
+    "flag": {
+      "found": "Flag found:"
+    }
   }
 }

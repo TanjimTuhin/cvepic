@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cvepic.invalid/engines/scenario.schema.json",
+  "title": "CVEpiC lab scenario (DESIGN 8.1)",
+  "description": "A lab is a state machine. Rules only NAME matchers built into the engine: no regex and no code. Cross-references (goto targets, matcher names known to the engine) are checked by engines/core/scenario.ts.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["engine", "app", "states", "fixedMode"],
+  "properties": {
+    "engine": { "$ref": "#/$defs/id" },
+    "app": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "view"],
+      "properties": {
+        "name": { "$ref": "#/$defs/name" },
+        "view": { "$ref": "#/$defs/id" }
+      }
+    },
+    "states": {
+      "type": "object",
+      "required": ["start"],
+      "minProperties": 1,
+      "maxProperties": 50,
+      "propertyNames": { "$ref": "#/$defs/id" },
+      "additionalProperties": { "$ref": "#/$defs/state" }
+    },
+    "fixedMode": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["toggle", "show", "explain"],
+      "properties": {
+        "toggle": { "type": "boolean" },
+        "show": { "$ref": "#/$defs/id" },
+        "explain": { "$ref": "#/$defs/text" }
+      }
+    }
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 40 },
+    "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+    "text": { "type": "string", "minLength": 1, "maxLength": 500 },
+    "flag": { "type": "string", "pattern": "^FLAG\\{[A-Za-z0-9_-]{1,64}\\}$" },
+    "state": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rules"],
+      "properties": {
+        "rules": { "type": "array", "maxItems": 50, "items": { "$ref": "#/$defs/rule" } }
+      }
+    },
+    "rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["match", "show"],
+      "properties": {
+        "match": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["any"],
+              "properties": { "any": { "const": true } }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["field", "pattern"],
+              "properties": {
+                "field": { "$ref": "#/$defs/id" },
+                "pattern": { "$ref": "#/$defs/id" }
+              }
+            }
+          ]
+        },
+        "show": { "$ref": "#/$defs/id" },
+        "explain": { "$ref": "#/$defs/text" },
+        "goto": { "$ref": "#/$defs/id" },
+        "flag": { "$ref": "#/$defs/flag" }
+      }
+    }
+  }
+}

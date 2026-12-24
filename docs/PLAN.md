@@ -415,7 +415,7 @@ Status: DONE · Depends on: T13
 ### Simulation engines
 
 ### T15 — Engine core
-Status: TODO · Depends on: T10
+Status: DONE · Depends on: T10
 
 **Build** in `engines/core/`: scenario JSON schema (DESIGN §8.1), state machine runner, named
 matcher registry (no regex or code inside scenarios), flag reveal, **Fixed mode** toggle;
@@ -423,8 +423,8 @@ matcher registry (no regex or code inside scenarios), flag reveal, **Fixed mode*
 ESLint rule banning `fetch`, `XMLHttpRequest`, `WebSocket`, `eval`, `Function`, `document.cookie` in `engines/`.
 
 **Acceptance criteria**
-- [ ] A toy scenario test reaches every state, reveals the flag, and fails in Fixed mode
-- [ ] The ESLint ban is tested
+- [x] A toy scenario test reaches every state, reveals the flag, and fails in Fixed mode
+- [x] The ESLint ban is tested
 
 ---
 
@@ -652,3 +652,6 @@ Email notification on failure is GitHub's default; document it in README.
 - 2026-12-24 · T14 · `QuestionBox` (short text, multiple choice as a radio fieldset, flag; Check + Hint buttons; feedback = text + check/cross icon in a `role="status"`; learner input never echoed) on `src/lib/answers.ts` (`normaliseAnswer` trim/lowercase/collapse spaces, `hashAnswer` = hex SHA-256 of salt + normalised answer via SubtleCrypto, 200-char cap) and `src/lib/questions.ts` (Auto Room questions: ID year, KEV yes/no, meaning of the CVSS `AV:` part (v2/v3.x/v4.0; unreadable vector = no question), CWE ID (any listed plain CWE, with or without "CWE-"); never versions/vendors; points easy 10 / medium 20 / hard 30, hint costs half; Auto Rooms are easy). Room: questions under Summary and Weakness, task status (done = all questions solved, or opened for tasks without questions; open = in progress), ProgressBar, room points, "Room complete". `src/lib/progress.ts`: IndexedDB via `idb-keyval` 6.3.0 (one key, validated on read, merged on load), export file `{format:"cvepic-progress",version:1,exported,rooms}`, import size-capped (1 MB, checked before reading), strict shape (exact keys, CVE-ID / question-ID patterns, Object.prototype names refused, whole-number points 0–1000, known task IDs, real dates), rebuilt from known fields and merged (nothing removed). `/me` (`MyProgress` island, `noindex`, nav link "My progress"): total points, completed and in-progress rooms, Export/Import. 527 Vitest tests (105 new; fake-indexeddb 6.2.9 dev-only); Lighthouse accessibility 1.0 on `/me/` (added) and the room.
   How "no plain answers in the built JS" holds: Auto Room answers are facts of the record, so they are never in the code or the static HTML: questions are generated in the browser, every answer is hashed at once with a random per-load salt, and the question objects the UI holds carry only `salt` + hashes (tested: exact keys, no text answer in the JSON). The build test checks that no typed answer (year, CWE IDs) of any of the 6 static rooms is a literal in any built JS file, and that room/404 HTML has no prompts, salts, hashes or question elements. Honest limits: the answers are also shown on the same page (Facts panel, badges) because the room teaches reading the record, and choice answers can be worked out from the record by the code that builds them; hashing stops reading an answer key, not deduction. Small answer spaces (yes/no, years) are not secret from brute force; nothing here is a security boundary (no accounts, no leaderboard).
   Decisions / left out: Auto Room difficulty = easy; hint cost = half the points; tasks without questions count as done when opened (T19 adds Analyst Lab questions to the lab task); import merges (best points, all hints) rather than replaces; no "delete all progress" button and no badges/streak (Phase 2). Hand-written rooms (T20–T22) will need a way to produce `hashAnswer` values for their answers (not built here).
+- 2026-12-24 · T15 · `engines/core/`: `scenario.ts` (DESIGN §8.1 types + hand-written validator, no Ajv; returns a frozen copy with known keys only; goto targets and matcher names checked) and `scenario.schema.json` (same fixtures checked by pytest/jsonschema and Vitest); `matchers.ts` (frozen named registry; unknown or throwing matcher = no match); `runner.ts` (pure `startRun`/`step`/`setFixed`; first matching rule wins; flag kept once revealed; inputs cut at 500 chars; Fixed mode blocks every rule that names a matcher, no state change, no flag); `FakeBrowser`, `FakeTerminal` (`role="log"`, line kinds by prefix words), `FixedModeToggle` (`role="switch"`, state in words), `FlagReveal` (live region); strings under `engine.*` in en.json.
+  Lint: `engines/eslint.config.js` = site rules + ban on fetch/XMLHttpRequest/WebSocket/EventSource/importScripts/sendBeacon/eval/Function/document.cookie (also via window/globalThis/self and `["…"]`) and dynamic `import()`; `npm run lint` = `eslint . ../engines && astro check` (tsconfig includes `../engines`, preact resolved from site via `paths` + Vite `resolve.dedupe`). Tests in `site/tests/engines/` (96 Vitest, 14 pytest): 624 Vitest, 1230 pytest.
+  Left out: no real engine and no lab wired into rooms (T16–T19); `show` ids are drawn by each engine; the flag is shown as plain text and checked via QuestionBox when an engine wires it up.

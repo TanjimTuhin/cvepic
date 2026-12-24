@@ -33,10 +33,18 @@ export default defineConfig({
     build: {
       assetsInlineLimit: 0,
     },
-    // UI strings live in ../content/i18n; let the dev server read them.
+    // engines/ lives outside site/: resolve its preact imports from site/node_modules.
+    resolve: {
+      dedupe: ["preact"],
+    },
+    // UI strings live in ../content/i18n and labs in ../engines; let the dev server read them.
     server: {
       fs: {
-        allow: [searchForWorkspaceRoot(process.cwd()), fileURLToPath(new URL("../content", import.meta.url))],
+        allow: [
+          searchForWorkspaceRoot(process.cwd()),
+          fileURLToPath(new URL("../content", import.meta.url)),
+          fileURLToPath(new URL("../engines", import.meta.url)),
+        ],
       },
     },
   },

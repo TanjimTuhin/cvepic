@@ -1,10 +1,15 @@
 {
   "extends": "astro/tsconfigs/strict",
-  "include": [".astro/types.d.ts", "**/*"],
+  "include": [".astro/types.d.ts", "**/*", "../engines/**/*"],
   "exclude": ["dist", "node_modules", ".lighthouseci"],
   "compilerOptions": {
     "jsx": "react-jsx",
     "jsxImportSource": "preact",
-    "resolveJsonModule": true
+    "resolveJsonModule": true,
+    // engines/ (outside site/) resolves preact from site/node_modules
+    "paths": {
+      "preact": ["./node_modules/preact"],
+      "preact/*": ["./node_modules/preact/*"]
+    }
   }
 }
