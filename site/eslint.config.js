@@ -7,7 +7,15 @@ import tseslint from "typescript-eslint";
 import astro from "eslint-plugin-astro";
 import globals from "globals";
 
-const HTML_SINKS = ["innerHTML", "outerHTML", "insertAdjacentHTML", "srcdoc"];
+const HTML_SINKS = [
+  "innerHTML",
+  "outerHTML",
+  "insertAdjacentHTML",
+  "srcdoc",
+  "setHTMLUnsafe",
+  "parseHTMLUnsafe",
+  "createContextualFragment",
+];
 const msg = "Forbidden by CLAUDE.md: never build HTML from strings; render text instead.";
 
 const securityRules = {
@@ -22,6 +30,9 @@ const securityRules = {
     { object: "document", property: "writeln", message: msg },
     { object: "window", property: "eval", message: msg },
     { object: "globalThis", property: "eval", message: msg },
+    { object: "window", property: "Function", message: msg },
+    { object: "globalThis", property: "Function", message: msg },
+    { object: "self", property: "Function", message: msg },
   ],
   "no-restricted-syntax": [
     "error",

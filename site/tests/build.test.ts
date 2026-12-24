@@ -149,6 +149,15 @@ describe("static build", () => {
     expect(css).toMatch(/font-family:\s*["']?Inter/);
     expect(css).toMatch(/font-family:\s*["']?JetBrains Mono/);
     const fonts = files.filter((f) => f.endsWith(".woff2"));
+    // SIL OFL 1.1 requires the licence to travel with every copy of the fonts.
+    for (const [lic, name] of [
+      ["fonts/Inter-OFL.txt", "The Inter Project Authors"],
+      ["fonts/JetBrainsMono-OFL.txt", "JetBrains Mono Project Authors"],
+    ]) {
+      expect(files).toContain(lic);
+      expect(read(lic)).toContain(name);
+      expect(read(lic)).toContain("SIL OPEN FONT LICENSE Version 1.1");
+    }
     expect(fonts.some((f) => /inter/i.test(f))).toBe(true);
     expect(fonts.some((f) => /jetbrains/i.test(f))).toBe(true);
   });

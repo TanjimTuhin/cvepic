@@ -19,8 +19,9 @@ for real software.
   `'unsafe-inline'` and `'unsafe-eval'` are never used. `site/tests/build.test.ts` checks the
   built pages: every inline script and style must match a hash in the policy.
 - No third-party scripts, styles or fonts. Inter and JetBrains Mono are self-hosted
-  (SIL Open Font Licence 1.1).
-- No `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `dangerouslySetInnerHTML`, Astro
+  (SIL Open Font Licence 1.1; the licence texts are served from `/fonts/`).
+- No `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `setHTMLUnsafe`,
+  `createContextualFragment`, `dangerouslySetInnerHTML`, Astro
   `set:html`, `document.write`, `eval` or `new Function` in the site. ESLint enforces this
   (`site/eslint.config.js`, tested in `site/tests/eslint-rules.test.ts`).
 - Data from public sources is treated as untrusted text: HTML is stripped in the pipeline and

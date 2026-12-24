@@ -3,7 +3,8 @@
    focus ring ≥ 3:1. Severity is never shown by colour alone (always with a text label). */
 @import "tailwindcss";
 
-/* Self-hosted fonts (SIL Open Font Licence 1.1), latin subset only. */
+/* Self-hosted fonts (SIL Open Font Licence 1.1), latin subset only. The licence texts
+   ship with them in public/fonts/ (OFL condition 2). */
 @import "@fontsource/inter/latin-400.css";
 @import "@fontsource/inter/latin-600.css";
 @import "@fontsource/inter/latin-700.css";
