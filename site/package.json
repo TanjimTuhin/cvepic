@@ -15,7 +15,9 @@
     "lint": "eslint . ../engines && astro check",
     "test": "vitest run",
     "lhci": "lhci autorun",
-    "gen:types": "node scripts/gen-data-types.mjs"
+    "gen:types": "node scripts/gen-data-types.mjs",
+    "content:check": "node scripts/content-check.ts",
+    "content:hash": "node scripts/content-hash.ts"
   },
   "dependencies": {
     "@astrojs/preact": "6.1.7",
@@ -43,6 +45,7 @@
     "jsdom": "31.3.0",
     "typescript": "6.0.3",
     "typescript-eslint": "8.77.0",
-    "vitest": "5.1.2"
+    "vitest": "5.1.2",
+    "yaml": "2.9.1"
   }
 }

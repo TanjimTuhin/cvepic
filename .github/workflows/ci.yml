@@ -49,6 +49,9 @@ jobs:
         run: npm ci
       - name: Lint
         run: npm run lint
+      - name: Content check
+        # Hand-written rooms in content/ (T20): frontmatter, answers, sources, links. No network.
+        run: npm run content:check
       - name: Test
         run: npm test
       - name: Build

@@ -111,5 +111,7 @@ npm --prefix site run e2e        # Playwright
 npm --prefix site run build      # static build
 CVEPIC_DATA_DIR=../build/data npm --prefix site run build  # + static KEV/Featured rooms from that data
 npm --prefix site run lhci       # Lighthouse CI on site/dist (accessibility >= 95)
+npm --prefix site run content:check  # check hand-written rooms in content/ (no network)
+npm --prefix site run content:hash -- "answer" ["other answer"]  # salt + answer hashes for a question
 npm --prefix site run gen:types  # regenerate site/src/lib/data-types.ts after a JSON Schema change
 ```
