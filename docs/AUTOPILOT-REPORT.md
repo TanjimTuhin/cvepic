@@ -23,6 +23,9 @@ _Status summary is written here when the autopilot stops._
 - **T13: non-pre-rendered rooms are served by `404.html`** (GitHub Pages serves it for any missing path), so every room keeps its `/room/<id>/` URL. Those pages return HTTP 404 and are `noindex`; only KEV and Featured rooms are static HTML for search engines (DESIGN §7.4 trade-off).
 - T13: the build reads data from `CVEPIC_DATA_DIR`; unset = no static rooms; set but broken = build fails. CI builds with the committed golden sample. T25 must set it to the day's `build/data` (~1,500 KEV pages, not yet tried at full size).
 
+- T14: "answers never in plain text in built JS" is met by hashing record-derived answers in the browser with a per-load random salt; the answers are still visible on the page (the room teaches reading the record), so hashing is not a security boundary. Please confirm this reading of the criterion.
+- T14: every Auto Room is "easy" (10 points/question); a hint costs half; question-less tasks count as done when opened; Import merges (best points kept) instead of replacing; navbar gained a "My progress" link. No "delete all progress" button yet. Hand-written rooms need an answer-hash tool (T20 `content:hash`).
+
 ## Ticket summaries
 
 ### T09 — Data client library · DONE
@@ -49,3 +52,8 @@ _Status summary is written here when the autopilot stops._
 - `/room/<id>/`: header badges, six Auto Room tasks, Facts, ethics notice; static rooms for KEV/Featured, client rooms via `404.html`; not-found and rejected states.
 - Review fixed a lab placeholder string that promised a version question (forbidden by T19). 422 site tests green.
 - Commits d0824c5, ae45466.
+
+### T14 — Questions, answers and progress · DONE
+- QuestionBox (text / multiple choice / flag), salted SHA-256 answers, hints and points, progress in IndexedDB (`idb-keyval`), `/me` with Export/Import.
+- Review fixed an import merge that could exceed limits and wipe saved progress (test first). 528 site tests green.
+- Commits 8d9aeb0, f86f6da.
