@@ -14,7 +14,8 @@
     "check": "astro check",
     "lint": "eslint . && astro check",
     "test": "vitest run",
-    "lhci": "lhci autorun"
+    "lhci": "lhci autorun",
+    "gen:types": "node scripts/gen-data-types.mjs"
   },
   "dependencies": {
     "@astrojs/preact": "6.1.7",

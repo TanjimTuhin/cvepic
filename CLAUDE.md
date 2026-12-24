@@ -110,4 +110,5 @@ npm --prefix site test           # unit tests (Vitest; also builds once and chec
 npm --prefix site run e2e        # Playwright
 npm --prefix site run build      # static build
 npm --prefix site run lhci       # Lighthouse CI on site/dist (accessibility >= 95)
+npm --prefix site run gen:types  # regenerate site/src/lib/data-types.ts after a JSON Schema change
 ```

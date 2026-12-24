@@ -35,5 +35,9 @@
     "lastUpdatedUnknown": "not yet available",
     "trademark": "CVE is a registered trademark of The MITRE Corporation. CVEpiC is not affiliated with MITRE or the CVE Program.",
     "licence": "Code under the MIT licence. Written content under CC BY 4.0. © CVEpiC contributors."
+  },
+  "data": {
+    "vendorNotSpecified": "Vendor not specified",
+    "productNotSpecified": "Product not specified"
   }
 }

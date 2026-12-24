@@ -320,7 +320,7 @@ Status: DONE · Depends on: T00 · Can run in parallel with T02–T07
 ---
 
 ### T09 — Data client library
-Status: TODO · Depends on: T06, T08
+Status: DONE · Depends on: T06, T08
 
 **Build** `site/src/lib/data.ts`: `shardPath`, `getCve(id)`, `getIndex(year)`, `getList(name)`,
 `getMeta()`, `getVendor(slug)` (one file, or the per-year files of a split vendor); in-memory
@@ -333,9 +333,9 @@ later move to Cloudflare R2). Uses the shared test-case file from T06.
   specified" (strings in `content/i18n/en.json`).
 
 **Acceptance criteria**
-- [ ] Shared `shardPath` cases pass in TypeScript too
-- [ ] Unknown or malformed CVE ID returns a typed "not found", never throws to the UI
-- [ ] Tests: a gzip file and the same JSON served already decompressed both load; a corrupt
+- [x] Shared `shardPath` cases pass in TypeScript too
+- [x] Unknown or malformed CVE ID returns a typed "not found", never throws to the UI
+- [x] Tests: a gzip file and the same JSON served already decompressed both load; a corrupt
       gzip returns a typed error, never throws to the UI
 
 ---
@@ -636,3 +636,5 @@ Email notification on failure is GitHub's default; document it in README.
   CSP (owner OK at planning): Astro's island loader is inline, so Astro's `security.csp` writes the `<meta>` with CLAUDE.md's directives plus `sha256-` hashes in `script-src` and a `style-src 'self'` + hash (never `'unsafe-inline'`); the build test checks every inline script/style against the hashes. Astro puts the meta at the end of `<head>`, so `/theme.js` and `/favicon.svg` (same origin) load before it (tested, documented). Base path stays `/` (all links use `BASE_URL`; T25 sets it).
   Left out / notes: `npm audit` reports 9 advisories (2 high) in build-time HTML/SVG parsers pulled in by Astro and @astrojs/preact (denial of service on crafted input; nothing ships to the browser); the only fix offered is a downgrade to Astro 5, so not applied. Nav links to Explore/Paths/Trends 404 until T11/T12 and later.
 - 2026-12-24 · T08 review fixes · The OFL 1.1 licence texts now ship with the self-hosted fonts (`/fonts/Inter-OFL.txt`, `/fonts/JetBrainsMono-OFL.txt`; build test). **For T23:** link them from the About page. ESLint ban widened: `setHTMLUnsafe`, `parseHTMLUnsafe`, `createContextualFragment`, and `Function` reached via `window`/`globalThis`/`self` (105 Vitest tests). Outside the plan's file list: `public/favicon.svg` (a missing favicon gave a Lighthouse console 404).
+- 2026-12-24 · T09 · `site/src/lib/data.ts`: `shardPath` (BigInt, exact; the 20 shared cases pass), `getCve`, `getIndex` (joins the parts meta lists), `getList`, `getMeta`, `getVendor` (joins a split vendor's year files, oldest first), `vendorLabel`/`productLabel` ("Vendor/Product not specified" in en.json). Every call returns `{ ok, value } | { ok: false, error }` with `not-found` (reason `invalid-id`/`invalid-slug`/`invalid-year`/`invalid-name`/`no-file`/`no-record`), `network` or `corrupt`, never throws. gzip magic → `DecompressionStream`, else plain JSON; 10 MB decompressed cap; in-memory promise cache per client (failures not kept); `createDataClient({ baseUrl, fetch })`, default base `PUBLIC_DATA_BASE_URL` or `${BASE_URL}data/`. File paths taken from meta/vendor files must match their own `index/{year}` / `vendor/{slug}/` pattern.
+  Types: `site/scripts/gen-data-types.mjs` (`npm --prefix site run gen:types`) writes `src/lib/data-types.ts` from `pipeline/schema/*.json`; a test fails when it is stale. Only outer shapes are checked at runtime (Ajv needs `new Function`, banned by the CSP); the pipeline validates fully before deploy. 160 Vitest tests (55 new, golden sample build served through a fake fetch).
