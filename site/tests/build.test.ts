@@ -29,7 +29,7 @@ function walk(dir: string, base = ""): string[] {
   });
 }
 
-/** Room/page JS budget (PLAN T11, T24): uncompressed bytes of all JS a page can load. */
+/** Room/page JS budget (PLAN T11, T24): uncompressed bytes of all JS a page can load (files + inline). */
 const JS_BUDGET_BYTES = 200 * 1024;
 
 /**
@@ -54,7 +54,7 @@ function reachableJs(doc: Document): string[] {
     expect(files, `missing JS file ${f}`).toContain(f);
     seen.add(f);
     const dir = f.includes("/") ? f.slice(0, f.lastIndexOf("/") + 1) : "";
-    for (const m of read(f).matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*)["'](\.{1,2}\/[^"']+\.js)["']/g)) {
+    for (const m of read(f).matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*)["'`](\.{1,2}\/[^"'`]+\.js)["'`]/g)) {
       queue.push(new URL(m[1], `file:///${dir}`).pathname.slice(1));
     }
   }
@@ -177,7 +177,20 @@ describe("static build", () => {
     const js = reachableJs(new JSDOM(read("index.html")).window.document);
     expect(js.length).toBeGreaterThan(1);
     expect(js.some((f) => /HomeData/.test(f)), js.join(", ")).toBe(true);
-    const bytes = js.reduce((sum, f) => sum + statSync(join(out, f)).size, 0);
+    // The walk must not miss a file: every relative .js path named in a reached file (any
+    // quote style, e.g. Vite's import(`./x.js`)) is itself reached.
+    for (const f of js) {
+      const dir = f.includes("/") ? f.slice(0, f.lastIndexOf("/") + 1) : "";
+      for (const m of read(f).matchAll(/["'`](\.{1,2}\/[^"'`]+\.js)["'`]/g)) {
+        expect(js, `${f} names ${m[1]}`).toContain(new URL(m[1], `file:///${dir}`).pathname.slice(1));
+      }
+    }
+    const doc = new JSDOM(read("index.html")).window.document;
+    const inline = [...doc.querySelectorAll("script:not([src])")].reduce(
+      (sum, s) => sum + Buffer.byteLength(s.textContent ?? ""),
+      0,
+    );
+    const bytes = js.reduce((sum, f) => sum + statSync(join(out, f)).size, inline);
     expect(bytes).toBeLessThan(JS_BUDGET_BYTES);
   });
 
