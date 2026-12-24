@@ -29,6 +29,9 @@ _Status summary is written here when the autopilot stops._
 - T15: in Fixed mode every matcher rule is blocked and the scenario's fixed-mode text is shown; inputs cut to 500 chars; scenarios start in state `start`; flags match `FLAG{[A-Za-z0-9_-]{1,64}}`. The engines lint ban also covers `EventSource`, `sendBeacon`, dynamic `import()`, aliases of `window`/`globalThis` and `Reflect.get`. Page navigation (`location.href`, `window.open`) is not banned (outside the ticket list).
 - T15: `site` lint/tsconfig/vite now also cover `../engines`; engine tests live in `site/tests/engines/`.
 
+- **Engine flags are shown, not asked.** Scenario flags are plain text in the scenario JSON (DESIGN §8.1), so a flag QuestionBox would break T14's "no plain answers in built JS" rule. Labs show the flag with FlagReveal; the lab task earns no points.
+- T16: DESIGN §8.1's "insert the CVE's product name into the default scenario" was left out so labs stay fully fictional (ethics rule). Toy app: "Quillmoor Library" on `quillmoor.example`. Two known toy simplifications in sign-in logic (see T16 review note); no security impact.
+
 ## Ticket summaries
 
 ### T09 — Data client library · DONE
@@ -65,3 +68,8 @@ _Status summary is written here when the autopilot stops._
 - `engines/core/`: scenario schema + hand-written validator (no Ajv), named matcher registry, state-machine runner with flag + Fixed mode, text-only FakeBrowser/FakeTerminal/LabControls.
 - Review closed two lint-ban bypasses (global aliases, `Reflect.get`). 631 site tests, 1230 pipeline tests green.
 - Commits ce9e745, 7ea55dc.
+
+### T16 — SQL Injection engine · DONE
+- `engines/sqli/`: fictional library app, regex-free toy query reader, 3 named matchers, 4-state scenario, simulated query view; Fixed mode shows a parameterised query. CWE-89 rooms show the lab.
+- Review: no code problems; added the SQLi room to Lighthouse CI (accessibility 1.0) and ran a one-off axe check on the lab (0 violations). 675 site tests green.
+- Commits 4484634, 4bcd68f.
