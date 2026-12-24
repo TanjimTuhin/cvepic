@@ -32,6 +32,8 @@ _Status summary is written here when the autopilot stops._
 - **Engine flags are shown, not asked.** Scenario flags are plain text in the scenario JSON (DESIGN §8.1), so a flag QuestionBox would break T14's "no plain answers in built JS" rule. Labs show the flag with FlagReveal; the lab task earns no points.
 - T16: DESIGN §8.1's "insert the CVE's product name into the default scenario" was left out so labs stay fully fictional (ethics rule). Toy app: "Quillmoor Library" on `quillmoor.example`. Two known toy simplifications in sign-in logic (see T16 review note); no security impact.
 
+- T17: the toy tag reader deliberately ignores HTML comments, entities and `javascript:` URLs, to stay on the concept and away from bypass tricks. Toy app: "Fernhollow Recipe Board" on `fernhollow.example`.
+
 ## Ticket summaries
 
 ### T09 — Data client library · DONE
@@ -73,3 +75,8 @@ _Status summary is written here when the autopilot stops._
 - `engines/sqli/`: fictional library app, regex-free toy query reader, 3 named matchers, 4-state scenario, simulated query view; Fixed mode shows a parameterised query. CWE-89 rooms show the lab.
 - Review: no code problems; added the SQLi room to Lighthouse CI (accessibility 1.0) and ran a one-off axe check on the lab (0 violations). 675 site tests green.
 - Commits 4484634, 4bcd68f.
+
+### T17 — XSS engine · DONE
+- `engines/xss/`: fictional recipe board with reflected (search) and stored (comments) cases, regex-free tag reader, drawn fake pop-up, Fixed mode shows encoded output; a DOM test proves no input becomes HTML. CWE-79 rooms show the lab.
+- Review fixed pop-up focus return / Escape (accessibility). 720 site tests green; Lighthouse 1.0 on the XSS room.
+- Commits 7f3f740, ed2f2b4.
