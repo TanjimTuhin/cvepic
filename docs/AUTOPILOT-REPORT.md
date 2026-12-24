@@ -47,6 +47,9 @@ _Status summary is written here when the autopilot stops._
 
 - T22: Featured labs reuse each engine's fictional app (Quillmoor / Fernhollow / Thistledown); tailoring is in the flag path and explanations, not a new UI. Room URLs are `/featured/cve-2024-6670/` etc. Three "Good practice" detection bullets are labelled advice without a source — please judge. Left out on purpose: the bulletin's PoC mention, the internal component name, any endpoints/parameters/encodings/payloads.
 
+- **T23, action for you:** GitHub private vulnerability reporting is **off** on the repo, so the "Report a vulnerability" link (About, `SECURITY.md`, `security.txt`) 404s for others until you enable it (Settings → Code security). No settings were changed. `security.txt` is served at `/cvepic/.well-known/` (Pages project sites cannot serve the domain root); its `Expires` (2027-12-01) must be renewed yearly.
+- T23: licences stated as already in README/DESIGN (MIT code, CC BY 4.0 `content/`); About is linked from the footer only.
+
 ## Ticket summaries
 
 ### T09 — Data client library · DONE
@@ -118,3 +121,8 @@ _Status summary is written here when the autopilot stops._
 - `content/featured/` rooms for CVE-2024-6670, CVE-2020-11023, CVE-2021-41773 (8 tasks, ASCII diagram, fictional vulnerable/fixed pseudocode, tailored scenario, timeline, quiz) at `/featured/<id>/`; Home, Beginner path and Auto Rooms link to them.
 - Review: ethics pass; dates/versions verified against CVE API, CISA KEV feed, Apache/Progress/jQuery advisories; one wording fix. Owner checklist under T22 in `docs/PLAN.md`.
 - Commits 4b2a606, 7dcdef1.
+
+### T23 — About, legal and security pages · DONE
+- `/about/` (how it works, four sources with terms links, verbatim CWE notice, ethics notice, trademark line, licences), shared source list in footer, `SECURITY.md`, RFC 9116 `security.txt`.
+- Review fixed an inaccurate "word for word" claim about descriptions. 1109 site tests green.
+- Commits e26a41e, 858c037.
