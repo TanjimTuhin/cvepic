@@ -144,7 +144,8 @@ Python-এ লেখা একটা pipeline প্রতিদিন GitHub Ac
   "cvss": {"score": 10.0, "severity": "CRITICAL", "vector": "CVSS:3.1/AV:N/...", "source": "cna"},
   "cwe": ["CWE-502", "CWE-917"],
   "cweSource": "cna",
-  "affected": [{"vendor": "apache", "product": "log4j", "versions": "2.0-beta9 to 2.14.1"}],
+  "affected": [{"vendor": "Apache Software Foundation", "vendorSlug": "apachesoftwarefoundation",
+                "product": "Apache Log4j2", "productSlug": "apachelog4j2", "versions": "2.0-beta9 to 2.14.1"}],
   "kev": {"added": "2021-12-10", "due": "2021-12-24"},
   "epss": {"score": 0.97, "percentile": 0.99},
   "engine": "deserialization",
@@ -154,7 +155,7 @@ Python-এ লেখা একটা pipeline প্রতিদিন GitHub Ac
 }
 ```
 
-`references`-এ শুধু `https://` লিংক থাকে: `http://` লিংক বাদ না দিয়ে `https://`-এ বদলানো হয়, তারপর একই লিংক একবারই রাখা হয় (অন্য scheme বাদ)। `exploit` tag ও exploit/PoC সাইটের লিংক বাদ (§16.4)। `cvss.source` হলো `"cna"` বা `"adp"`; কোনো score না থাকলে `cvss` = `null` (সাইটে "Not scored")। `engineSource` হলো `"cwe"`, `"cwe-parent"` বা `"inferred"`; `engine` null হলে এটাও null (§16.5, §16.6)। `cwe` আসে CNA থেকে; CNA কোনো CWE না দিলে ADP (CISA) থেকে। `cweSource` হলো `"cna"` বা `"adp"`; `cwe` খালি হলে null (§16.8)।
+`affected[].vendor` ও `product` হলো display name: পুরো ডেটাসেটে ওই group-এর সবচেয়ে বেশি ব্যবহৃত আসল বানান (case সহ)। `vendorSlug` ও `productSlug` হলো group-এর match key থেকে বানানো স্থির, URL-safe id (শুধু a-z, 0-9 ও hyphen); display name বদলালেও slug বদলায় না। Vendor পেজ ও URL (`/vendor/{vendorSlug}`) সবসময় slug ব্যবহার করে, কখনো display name নয়। নিয়ম: `pipeline/vendors.py`। `references`-এ শুধু `https://` লিংক থাকে: `http://` লিংক বাদ না দিয়ে `https://`-এ বদলানো হয়, তারপর একই লিংক একবারই রাখা হয় (অন্য scheme বাদ)। `exploit` tag ও exploit/PoC সাইটের লিংক বাদ (§16.4)। `cvss.source` হলো `"cna"` বা `"adp"`; কোনো score না থাকলে `cvss` = `null` (সাইটে "Not scored")। `engineSource` হলো `"cwe"`, `"cwe-parent"` বা `"inferred"`; `engine` null হলে এটাও null (§16.5, §16.6)। `cwe` আসে CNA থেকে; CNA কোনো CWE না দিলে ADP (CISA) থেকে। `cweSource` হলো `"cna"` বা `"adp"`; `cwe` খালি হলে null (§16.8)।
 
 **ফাইলের বিন্যাস**
 
@@ -162,7 +163,7 @@ Python-এ লেখা একটা pipeline প্রতিদিন GitHub Ac
 | --- | --- | --- |
 | `/data/cve/{year}/{id ভাগ 1000}.json` | প্রতি shard-এ \~১০০০টা পূর্ণ record | Room খুললে; ID থেকেই পথ বের হয় |
 | `/data/index/{year}.json` | ID, ছোট শিরোনাম, vendor, severity, KEV | সার্চে (MiniSearch) |
-| `/data/vendor/{vendor}.json` | একটা vendor-এর সব CVE ID | Vendor পেজে |
+| `/data/vendor/{vendorSlug}.json` | একটা vendor-এর সব CVE ID | Vendor পেজে |
 | `/data/lists/kev.json`, `recent.json`, `featured.json` | তৈরি তালিকা | Home ও Explore-এ |
 | `/data/stats/trends.json` | আগে থেকে হিসাব করা সংখ্যা | Trends পেজে |
 | `/data/meta.json` | সর্বশেষ আপডেট, মোট সংখ্যা, schema version | সব পেজে |
@@ -186,7 +187,7 @@ Frontend হবে Astro দিয়ে বানানো static সাইট;
 | Room | `/room/CVE-2021-44228` | Task তালিকা, কাজের জায়গা, তথ্যের প্যানেল | 1 |
 | Learning Paths | `/paths`, `/paths/web` | সাজানো room-এর তালিকা, progress | 2 |
 | Concept Room | `/learn/sql-injection` | একটা দুর্বলতার ধরন গভীরভাবে | 2 |
-| Vendor | `/vendor/apache` | সব CVE, exploited, সাল অনুযায়ী ছোট chart | 3 |
+| Vendor | `/vendor/{vendorSlug}` (যেমন `/vendor/apachesoftwarefoundation`) | সব CVE, exploited, সাল অনুযায়ী ছোট chart | 3 |
 | Trends | `/trends` | সাল, severity, CWE, vendor অনুযায়ী chart | 3 |
 | My Progress | `/me` | শেষ করা room, badge, streak, export/import | 2 |
 | About | `/about` | কীভাবে কাজ করে, ডেটার উৎস, নীতিমালা | 1 |

@@ -117,6 +117,8 @@ def test_two_vendor_spellings_in_fixtures_map_to_one_vendor():
     b = norm("CVE-2024-38204")["affected"][0]["vendor"]  # "Microsoft"
     # one record each: the tie goes to the alphabetically first spelling
     assert a == b == "Microsoft"
+    slugs = {norm(c)["affected"][0]["vendorSlug"] for c in ("CVE-2018-0845", "CVE-2024-38204")}
+    assert slugs == {"microsoft"}
 
 
 def test_vendor_display_name_without_a_data_set_is_the_records_own_spelling():
@@ -124,9 +126,10 @@ def test_vendor_display_name_without_a_data_set_is_the_records_own_spelling():
     assert record["affected"][0]["vendor"] == "Microsoft Corporation"
 
 
-def test_vendor_display_name_and_lowercase_product():
+def test_vendor_and_product_display_names_and_slugs():
     assert norm("CVE-2024-6670")["affected"] == [
-        {"vendor": "Progress Software Corporation", "product": "whatsup gold",
+        {"vendor": "Progress Software Corporation", "vendorSlug": "progresssoftware",
+         "product": "WhatsUp Gold", "productSlug": "whatsupgold",
          "versions": "2023.1.0 to before 2024.0.0"},
     ]
 
@@ -351,8 +354,10 @@ def test_versions_text_is_capped():
 
 def test_mozilla_fixture_versions():
     assert norm("CVE-2022-38476")["affected"] == [
-        {"vendor": "Mozilla", "product": "firefox esr", "versions": "before 102.2"},
-        {"vendor": "Mozilla", "product": "thunderbird", "versions": "before 102.2"},
+        {"vendor": "Mozilla", "vendorSlug": "mozilla", "product": "Firefox ESR",
+         "productSlug": "firefoxesr", "versions": "before 102.2"},
+        {"vendor": "Mozilla", "vendorSlug": "mozilla", "product": "Thunderbird",
+         "productSlug": "thunderbird", "versions": "before 102.2"},
     ]
 
 
@@ -410,3 +415,17 @@ def test_an_unknown_state_is_an_error(state):
     raw["cveMetadata"]["state"] = state
     with pytest.raises(ValueError, match="state"):
         normalize(raw, {}, {})
+
+
+def test_every_affected_entry_has_url_safe_slugs():
+    slug = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
+    for cve_id in RAW:
+        for a in norm(cve_id)["affected"]:
+            assert slug.match(a["vendorSlug"]) and slug.match(a["productSlug"]), (cve_id, a)
+
+
+def test_odd_vendor_values_still_get_valid_slugs():
+    raw = base(affected=[{"vendor": None, "product": 5}, {"vendor": "技术杨工", "product": "n/a"}])
+    record = normalize(raw, {}, {})
+    assert list(VALIDATOR.iter_errors(record)) == []
+

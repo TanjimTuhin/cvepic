@@ -30,7 +30,7 @@ from pipeline.sources.epss import fetch_epss, parse_epss
 from pipeline.sources.feed import Feed
 from pipeline.sources.http import FetchError, HttpClient
 from pipeline.sources.kev import fetch_kev, parse_kev
-from pipeline.vendors import VendorNames, count_vendor_spellings
+from pipeline.vendors import VendorNames
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 FIXTURE_DIR = Path(__file__).resolve().parent / "tests" / "fixtures" / "cves"
@@ -114,8 +114,11 @@ def build(sample: bool, cache_dir: Path = DEFAULT_CACHE_DIR) -> int:
     """Normalise every record and check it against the schema. Files are written in T06."""
     try:
         records, kev_records, epss_records = _build_inputs(sample, cache_dir)
-        # Pass 1: vendor display names are chosen over the whole data set.
-        vendors = VendorNames.from_counts(count_vendor_spellings(records()))
+        # Pass 1: vendor and product display names are chosen over the whole data set.
+        try:
+            vendors = VendorNames.from_records(records())
+        except ValueError as exc:
+            raise BuildError(f"vendor names: {exc}") from exc
         schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
         validator = jsonschema.Draft202012Validator(schema)
         counts = {"PUBLISHED": 0, "REJECTED": 0}

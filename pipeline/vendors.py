@@ -7,12 +7,18 @@ Match key (`vendor_key`): the rule's name, mapped through vendor_aliases.yaml, w
 hyphens, dots or a leading "@". Spellings with one key are one vendor.
 Display name (`VendorNames`): the most common original spelling in the group, over the whole data
 set (ties: the alphabetically first), as plain text with its case kept.
+Slug (`url_slug`): the match key made URL-safe; it depends on the key only, never on the display
+name, so it stays the same when the most common spelling changes. Vendor pages use it.
+Products: same display rule, grouped per vendor; their key (`product_key`) is like the vendor key
+but without legal-suffix removal or aliases.
 vendor_aliases.yaml holds only what the rule cannot catch (renames), in rule form.
 """
 
 from __future__ import annotations
 
+import hashlib
 import re
+import unicodedata
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Mapping
 from functools import lru_cache
@@ -28,10 +34,11 @@ LEGAL_SUFFIXES = frozenset({
     "plc", "sa", "bv",
 })
 _KEY_DROP_RE = re.compile(r"[\s.\-]+")
+_PLAIN_SLUG_RE = re.compile(r"[a-z0-9]+")
 
 
 def clean_name(name: object) -> str:
-    """Plain text, lowercase, single spaces (used for products)."""
+    """Plain text, lowercase, single spaces."""
     return strip_html(name).lower() if isinstance(name, str) else ""
 
 
@@ -56,6 +63,26 @@ def vendor_key(raw: object, aliases: Mapping[str, str] | None = None) -> str:
     table = default_aliases() if aliases is None else aliases
     key = _key(vendor_name(raw))
     return table.get(key, key)
+
+
+def product_key(raw: object) -> str:
+    text = clean_name(raw).replace("™", "").replace("®", "").replace(",", " ").replace(".", "")
+    return _key(" ".join(text.split()))
+
+
+def url_slug(key: str) -> str:
+    """A URL-safe id from a match key: a-z, 0-9 and single hyphens.
+
+    A key that is already only a-z and 0-9 is its own slug (most keys). Any other key gets a
+    readable ASCII base plus 8 hex digits of its SHA-256, so keys that flatten to the same base
+    (`a&b`, `a_b`) stay apart. Plain-key slugs never contain a hyphen, so the two kinds never meet.
+    """
+    if _PLAIN_SLUG_RE.fullmatch(key):
+        return key
+    ascii_text = unicodedata.normalize("NFKD", key).encode("ascii", "ignore").decode().lower()
+    base = re.sub(r"[^a-z0-9]+", "-", ascii_text).strip("-")
+    digest = hashlib.sha256(key.encode("utf-8")).hexdigest()[:8]
+    return f"{base}-{digest}" if base else f"x-{digest}"
 
 
 def load_aliases(path: Path = ALIASES_PATH) -> dict[str, str]:
@@ -97,49 +124,118 @@ def default_aliases() -> dict[str, str]:
     return load_aliases()
 
 
+def _affected(record: object) -> list[dict]:
+    containers = record.get("containers") if isinstance(record, dict) else None
+    cna = containers.get("cna") if isinstance(containers, dict) else None
+    affected = cna.get("affected") if isinstance(cna, dict) else None
+    return [a for a in affected if isinstance(a, dict)] if isinstance(affected, list) else []
+
+
+def _vendor_spellings(record: object) -> set[str]:
+    return {
+        a["vendor"] for a in _affected(record)
+        if isinstance(a.get("vendor"), str) and a["vendor"].strip()
+    }
+
+
+def _product_spellings(record: object) -> set[tuple[str, str]]:
+    return {
+        (a["vendor"] if isinstance(a.get("vendor"), str) else "", a["product"])
+        for a in _affected(record)
+        if isinstance(a.get("product"), str) and a["product"].strip()
+    }
+
+
 def count_vendor_spellings(records: Iterable[object]) -> Counter[str]:
     """Raw CNA vendor spellings, each counted once per record."""
     counts: Counter[str] = Counter()
     for record in records:
-        containers = record.get("containers") if isinstance(record, dict) else None
-        cna = containers.get("cna") if isinstance(containers, dict) else None
-        affected = cna.get("affected") if isinstance(cna, dict) else None
-        if not isinstance(affected, list):
-            continue
-        counts.update({
-            a["vendor"] for a in affected
-            if isinstance(a, dict) and isinstance(a.get("vendor"), str) and a["vendor"].strip()
-        })
+        counts.update(_vendor_spellings(record))
     return counts
 
 
-class VendorNames:
-    """Display name per vendor group, chosen over a whole data set."""
+def count_product_spellings(records: Iterable[object]) -> Counter[tuple[str, str]]:
+    """Raw (vendor, product) spellings, each counted once per record."""
+    counts: Counter[tuple[str, str]] = Counter()
+    for record in records:
+        counts.update(_product_spellings(record))
+    return counts
 
-    def __init__(self, display_by_key: dict[str, str], aliases: Mapping[str, str] | None = None):
-        self._display = display_by_key
+
+def _most_common(spellings: Counter[str]) -> str:
+    return min(spellings.items(), key=lambda kv: (-kv[1], kv[0]))[0]
+
+
+def _check_unique_slugs(keys: Iterable[str], what: str) -> None:
+    seen: dict[str, str] = {}
+    for key in sorted(keys):
+        slug = url_slug(key)
+        if slug in seen:
+            raise ValueError(f"{what} keys {seen[slug]!r} and {key!r} have the same slug {slug!r}")
+        seen[slug] = key
+
+
+class VendorNames:
+    """Display names and slugs per vendor group (and per product within a vendor), chosen over
+    a whole data set."""
+
+    def __init__(self, vendors: dict[str, str], products: dict[tuple[str, str], str],
+                 aliases: Mapping[str, str] | None = None):
+        self._vendors = vendors
+        self._products = products
         self._aliases = aliases
 
     @classmethod
-    def from_counts(cls, counts: Mapping[str, int],
+    def from_counts(cls, vendor_counts: Mapping[str, int],
+                    product_counts: Mapping[tuple[str, str], int] | None = None,
                     aliases: Mapping[str, str] | None = None) -> VendorNames:
+        """Raises ValueError if two groups would get the same slug (they would share a page)."""
         groups: dict[str, Counter[str]] = defaultdict(Counter)
-        for raw, n in counts.items():
+        for raw, n in vendor_counts.items():
             spelling = original_spelling(raw)
             if spelling:
                 groups[vendor_key(raw, aliases)][spelling] += n
-        display = {
-            key: min(spellings.items(), key=lambda kv: (-kv[1], kv[0]))[0]
-            for key, spellings in groups.items()
-        }
-        return cls(display, aliases)
+        _check_unique_slugs(groups, "vendor")
+        products: dict[tuple[str, str], Counter[str]] = defaultdict(Counter)
+        for (raw_vendor, raw_product), n in (product_counts or {}).items():
+            spelling = original_spelling(raw_product)
+            if spelling:
+                products[(vendor_key(raw_vendor, aliases), product_key(raw_product))][spelling] += n
+        by_vendor: dict[str, list[str]] = defaultdict(list)
+        for vkey, pkey in products:
+            by_vendor[vkey].append(pkey)
+        for vkey, pkeys in by_vendor.items():
+            _check_unique_slugs(pkeys, f"product (vendor {vkey!r})")
+        return cls(
+            {k: _most_common(c) for k, c in groups.items()},
+            {k: _most_common(c) for k, c in products.items()},
+            aliases,
+        )
+
+    @classmethod
+    def from_records(cls, records: Iterable[object],
+                     aliases: Mapping[str, str] | None = None) -> VendorNames:
+        """Count vendor and product spellings in one pass over `records`."""
+        vendor_counts: Counter[str] = Counter()
+        product_counts: Counter[tuple[str, str]] = Counter()
+        for record in records:
+            vendor_counts.update(_vendor_spellings(record))
+            product_counts.update(_product_spellings(record))
+        return cls.from_counts(vendor_counts, product_counts, aliases)
 
     def display(self, raw: object) -> str:
-        return self._display.get(vendor_key(raw, self._aliases), original_spelling(raw))
+        return self._vendors.get(vendor_key(raw, self._aliases), original_spelling(raw))
+
+    def slug(self, raw: object) -> str:
+        return url_slug(vendor_key(raw, self._aliases))
+
+    def product_display(self, raw_vendor: object, raw_product: object) -> str:
+        key = (vendor_key(raw_vendor, self._aliases), product_key(raw_product))
+        return self._products.get(key, original_spelling(raw_product))
+
+    def product_slug(self, raw_product: object) -> str:
+        return url_slug(product_key(raw_product))
 
     def __len__(self) -> int:
-        return len(self._display)
+        return len(self._vendors)
 
-
-def normalize_product(raw: object) -> str:
-    return clean_name(raw)

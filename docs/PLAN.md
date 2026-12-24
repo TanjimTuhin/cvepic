@@ -142,7 +142,9 @@ Status: DONE · Depends on: T03, T04
   also removes spaces, hyphens, dots and a leading `@`. Display name = the most common original
   spelling in the group over the whole data set. `pipeline/vendor_aliases.yaml` only for what the
   rule cannot catch (renames). A must-not-merge test list (e.g. intel/intelbras, hp/hpe,
-  apple/applet) must never merge. Product names: lowercase, trimmed.
+  apple/applet) must never merge. Products: same display rule, grouped per vendor. Each affected
+  entry carries `vendorSlug` / `productSlug` = the group match key made URL-safe (a-z, 0-9, hyphens);
+  vendor pages and URLs (`/vendor/{vendorSlug}`) use the slug, never the display name.
 - Title: use the CNA title if present, else the first sentence of the description (max 120 chars).
 
 **Acceptance criteria**
@@ -213,7 +215,7 @@ Status: TODO · Depends on: T05
   Keep the keyword rules in a small data file, case-insensitive and on word boundaries.
   A description that names several classes infers nothing.
 - Generate the static files in DESIGN §6: shards `/data/cve/{year}/{bucket}.json` (~1000 IDs each),
-  `/data/index/{year}.json`, `/data/vendor/{vendor}.json`, `/data/lists/{kev,recent,featured}.json`,
+  `/data/index/{year}.json`, `/data/vendor/{vendorSlug}.json`, `/data/lists/{kev,recent,featured}.json`,
   `/data/stats/trends.json`, `/data/meta.json`.
 - A pure function `shardPath(cveId)` written in Python AND mirrored later in TypeScript (T09);
   put 20 test cases in a shared JSON file both test suites read.
@@ -565,3 +567,4 @@ Email notification on failure is GitHub's default; document it in README.
   Left out: `engine`/`engineSource`/`featured` stay null/false until T06. Not run on the full real CVE List (the 710 MB store is not downloaded here; T07 runs it in CI). Open for later: more vendor aliases need the real data (spike lists spellings only for its top 15); `huntr.com`, `hackerone.com`, `seclists.org` and PoC repos on `github.com` are not filtered (owner decision; revisit per path).
 - 2026-12-24 · T05 follow-up (owner decisions) · `http://` references are now rewritten to `https://` and de-duplicated, not dropped (CLAUDE.md, DESIGN §6, tests; CVE-2020-11023 keeps 66 of 132, CVE-2021-41773 keeps 26 of 59). Added ticket T05b (exploit-detail references; T13 depends on it). First real local run: fetch 232 s (757 MB cache), build 199 s, 453,546 records (433,963 published, 19,583 rejected), all schema-valid; compact JSON of all records 540.5 MB (101.1 MB gzip). 29,381 raw vendor spellings give 27,551 vendors; about 1,051 groups still split, mostly by company suffixes (`, inc.`, `corporation`, `llc`) and spacing (`wp chill`/`wpchill`). This is for a later alias ticket. No data committed.
 - 2026-12-24 · T05 follow-up 2 (owner decisions) · Vendor normalisation rule replaces "no suffix stripping": `vendors.py` (`vendor_name` rule, `vendor_key` match key, `VendorNames` display = most common original spelling over the data set, ties alphabetical); `build` now makes two passes (count spellings, then normalise): real build 319 s (was 199 s), 453,546 records, all schema-valid. `vendor_aliases.yaml` cut to 8 renames the rule cannot catch (zoom, mariadb, hcl software, sap_se, jenkins project, qnap systems, unisoc). Must-not-merge list (16 pairs) tested; all 11 that occur in the real data stay apart. Real data: 27,551 → 26,463 vendor groups; groups still split by the T05 measuring key 1,051 → 48 (left: underscores like `andy_moyle`, trailing `/`, brackets, mojibake, apostrophes). Vendor display names now keep their case (e.g. `Microsoft`); products stay lowercase. T05b: owner answers written in (URL path only, no GitHub API).
+- 2026-12-24 · T05 follow-up 3 (owner decisions) · Each `affected` entry now has `vendorSlug` / `productSlug` (schema v1 updated in place; nothing shipped): the group match key made URL-safe; a key that is only a-z 0-9 is its own slug (96.8% of vendors), any other gets a readable base plus 8 hex of its SHA-256 so it cannot collide; the build stops if two groups share a slug. Slugs depend on the key only, so they survive a change of the most common spelling (tested). Products use the vendor display rule (most common spelling, case kept, per vendor; no legal-suffix rule). Real data: 26,463 vendor groups, 26,463 slugs, 0 collisions; build 290 s, 453,546 records, all schema-valid; groups still split 1,051 → 48.

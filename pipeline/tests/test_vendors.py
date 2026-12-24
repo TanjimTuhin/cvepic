@@ -1,19 +1,26 @@
 """Vendor names (owner decision after T05): a normalisation rule, a match key, a display name,
 and vendor_aliases.yaml only for renames the rule cannot catch."""
 
+import re
+
 import pytest
 import yaml
 
+from pipeline import vendors
 from pipeline.vendors import (
     ALIASES_PATH,
     VendorNames,
     clean_name,
+    count_product_spellings,
     count_vendor_spellings,
     load_aliases,
-    normalize_product,
+    product_key,
+    url_slug,
     vendor_key,
     vendor_name,
 )
+
+SLUG_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")  # must match the schema's slug pattern
 
 ALIASES = load_aliases()
 
@@ -210,8 +217,118 @@ def test_count_vendor_spellings_counts_each_record_once():
 
 # --- products ---------------------------------------------------------------
 
-def test_clean_name_and_normalize_product():
+def test_clean_name():
     assert clean_name("  WhatsUp   <i>Gold</i> ") == "whatsup gold"
-    assert normalize_product("  WhatsUp   Gold ") == "whatsup gold"
-    assert normalize_product("https://github.com/rails/rails") == "https://github.com/rails/rails"
-    assert normalize_product(None) == ""
+    assert clean_name(None) == ""
+
+
+# --- slugs: stable URL-safe ids (owner decision after T05) ------------------
+
+@pytest.mark.parametrize(("key", "expected"), [
+    ("microsoft", "microsoft"),  # a plain a-z 0-9 key is its own slug
+    ("trendmicro", "trendmicro"),
+    ("3cx", "3cx"),
+])
+def test_plain_keys_are_their_own_slug(key, expected):
+    assert url_slug(key) == expected
+
+
+@pytest.mark.parametrize(("key", "base"), [
+    ("b&rindustrialautomation", "b-rindustrialautomation"),
+    ("unisoc(shanghai)technologies", "unisoc-shanghai-technologies"),
+    ("geutebrück", "geutebruck"),
+    ("andy_moyle", "andy-moyle"),
+    ("n/a", "n-a"),
+    ("https://github.com/rails/rails", "https-github-com-rails-rails"),
+])
+def test_other_keys_get_a_readable_base_and_a_hash(key, base):
+    slug = url_slug(key)
+    assert SLUG_RE.match(slug), slug
+    assert re.fullmatch(re.escape(base) + r"-[0-9a-f]{8}", slug), slug
+
+
+@pytest.mark.parametrize("key", ["技术杨工", "", "™", "../../etc"])
+def test_every_key_gets_a_valid_slug(key):
+    assert SLUG_RE.match(url_slug(key)), url_slug(key)
+
+
+def test_keys_that_would_flatten_to_one_slug_stay_apart():
+    assert len({url_slug(k) for k in ["a&b", "a_b", "a/b", "a(b", "ab", "a-b"]}) == 6
+
+
+def test_slug_does_not_change_when_the_most_common_spelling_changes():
+    day1 = VendorNames.from_counts({"Fortinet": 10, "Fortinet, Inc.": 3})
+    day2 = VendorNames.from_counts({"Fortinet": 1, "Fortinet, Inc.": 30, "FORTINET": 2})
+    assert day1.display("Fortinet") == "Fortinet"
+    assert day2.display("Fortinet") == "Fortinet, Inc."
+    assert day1.slug("Fortinet") == day2.slug("Fortinet") == day2.slug("FORTINET") == "fortinet"
+
+
+def test_product_slug_does_not_change_when_the_most_common_spelling_changes():
+    gold, gold2 = ("Progress", "WhatsUp Gold"), ("Progress", "Whatsup gold")
+    day1 = VendorNames.from_counts({}, {gold: 5, gold2: 1})
+    day2 = VendorNames.from_counts({}, {gold: 1, gold2: 9})
+    assert day1.product_display("Progress", "whatsup gold") == "WhatsUp Gold"
+    assert day2.product_display("Progress", "whatsup gold") == "Whatsup gold"
+    assert day1.product_slug("WhatsUp Gold") == day2.product_slug("Whatsup gold") == "whatsupgold"
+
+
+def test_alias_groups_share_one_slug():
+    names = VendorNames.from_counts({"Zoom Video Communications, Inc.": 5, "Zoom": 1})
+    assert names.slug("Zoom") == names.slug("Zoom Communications Inc.") == "zoom"
+
+
+def test_two_groups_with_one_slug_stop_the_build(monkeypatch):
+    monkeypatch.setattr(vendors, "url_slug", lambda key: "same")
+    with pytest.raises(ValueError, match="same slug"):
+        VendorNames.from_counts({"Acme": 1, "Other": 1})
+
+
+# --- products: same display rule as vendors ---------------------------------
+
+@pytest.mark.parametrize(("a", "b"), [
+    ("WhatsUp Gold", "Whatsup  gold"),
+    ("Firefox ESR", "firefox-esr"),
+    ("Node.js", "nodejs"),
+    ("OpenText™ Content Server", "OpenText Content Server"),
+])
+def test_product_spellings_that_merge(a, b):
+    assert product_key(a) == product_key(b)
+
+
+@pytest.mark.parametrize(("a", "b"), [
+    ("Windows Server", "Windows Server Co"),  # no legal-suffix rule for products
+    ("Office", "Office SE"),
+    ("Thunderbird", "Firefox"),
+])
+def test_product_spellings_that_stay_apart(a, b):
+    assert product_key(a) != product_key(b)
+
+
+def test_product_display_is_the_most_common_original_spelling_per_vendor():
+    names = VendorNames.from_counts({}, {
+        ("Mozilla", "Firefox ESR"): 4, ("Mozilla Corporation", "firefox esr"): 1,
+        ("Other", "firefox esr"): 2,
+    })
+    assert names.product_display("mozilla", "FIREFOX ESR") == "Firefox ESR"
+    assert names.product_display("Other", "Firefox ESR") == "firefox esr"  # other vendor's group
+    assert names.product_display("Unknown", " New <b>Product</b> ") == "New Product"
+
+
+def test_count_product_spellings_counts_each_record_once():
+    def rec(*pairs):
+        affected = [{"vendor": v, "product": p} for v, p in pairs]
+        return {"containers": {"cna": {"affected": affected}}}
+    counts = count_product_spellings([
+        rec(("Acme", "Box"), ("Acme", "Box")), rec(("Acme", "Box"), ("Acme", None)), {"x": 1},
+    ])
+    assert counts == {("Acme", "Box"): 2}
+
+
+def test_from_records_reads_vendors_and_products_in_one_pass():
+    affected = [{"vendor": "Acme Inc.", "product": "Box"}]
+    records = iter([{"containers": {"cna": {"affected": affected}}}])
+    names = VendorNames.from_records(records)  # an iterator: read once
+    assert names.display("acme") == "Acme Inc."
+    assert names.product_display("Acme", "box") == "Box"
+

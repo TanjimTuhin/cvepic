@@ -73,12 +73,19 @@
     "affected": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["vendor", "product", "versions"],
+      "required": ["vendor", "vendorSlug", "product", "productSlug", "versions"],
       "properties": {
         "vendor": { "type": "string" },
+        "vendorSlug": { "$ref": "#/$defs/slug" },
         "product": { "type": "string" },
+        "productSlug": { "$ref": "#/$defs/slug" },
         "versions": { "type": "string" }
       }
+    },
+    "slug": {
+      "description": "Stable URL-safe id of a vendor or product group (pipeline/vendors.py url_slug).",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
     },
     "kev": {
       "type": "object",

@@ -33,7 +33,8 @@ VALID = {
     "cwe": ["CWE-22"],
     "cweSource": "cna",
     "affected": [
-        {"vendor": "apache software foundation", "product": "apache http server",
+        {"vendor": "Apache Software Foundation", "vendorSlug": "apachesoftwarefoundation",
+         "product": "Apache HTTP Server", "productSlug": "apachehttpserver",
          "versions": "2.4.49"}
     ],
     "kev": {"added": "2021-11-03", "due": "2021-11-17"},
@@ -123,6 +124,16 @@ INVALID = {
     "cwe list without cweSource": _mutate(["cweSource"], None),
     "cweSource with empty cwe list": _mutate(["cwe"], []),
     "missing cweSource": _mutate(["cweSource"], _DELETE),
+    "missing vendorSlug": _mutate(["affected", 0, "vendorSlug"], _DELETE),
+    "missing productSlug": _mutate(["affected", 0, "productSlug"], _DELETE),
+    "empty vendorSlug": _mutate(["affected", 0, "vendorSlug"], ""),
+    "uppercase vendorSlug": _mutate(["affected", 0, "vendorSlug"], "Apache"),
+    "vendorSlug with a space": _mutate(["affected", 0, "vendorSlug"], "apache foundation"),
+    "vendorSlug with a slash": _mutate(["affected", 0, "vendorSlug"], "../apache"),
+    "vendorSlug with a dot": _mutate(["affected", 0, "vendorSlug"], "apache.org"),
+    "vendorSlug with leading hyphen": _mutate(["affected", 0, "vendorSlug"], "-apache"),
+    "vendorSlug with double hyphen": _mutate(["affected", 0, "vendorSlug"], "a--b"),
+    "productSlug non-ascii": _mutate(["affected", 0, "productSlug"], "caf\u00e9"),
 }
 
 
