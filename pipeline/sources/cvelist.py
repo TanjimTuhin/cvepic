@@ -182,8 +182,8 @@ def pick_baseline_release(
             raise
         candidates.append(release)
     if not candidates:
-        raise ValueError(f"no release with a baseline in the last {max_gap_days} days "
-                         f"before {latest.tag}")
+        raise ValueError(f"no release with a baseline among the {len(listing)} newest releases "
+                         f"from the last {max_gap_days} days before {latest.tag}")
     return max(candidates, key=_order)
 
 

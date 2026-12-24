@@ -5,6 +5,7 @@
 - Every file must be a gzip stream of JSON that passes its schema (pipeline/schema/). Shards are
   checked record by record against the record schema, and each record must sit under its own
   ID in the shard `shard_path` names. Any file the build does not write is an error.
+- A vendor split by year must list exactly its year files, with the right counts.
 - meta.json.gz must exist, carry today's build date, list exactly the index files present, and
   its record total must match the records in the shards.
 - The record count may not fall more than 0.5% below the previous run's count.
@@ -121,6 +122,8 @@ def validate_data(out_dir: Path, *, today: str, previous_count: int | None = Non
     index_v, vendor_v = _validator("index.schema.json"), _validator("vendor.schema.json")
     fixed_v = {rel: _validator(*spec) for rel, spec in _FIXED.items()}
     index_files: set[str] = set()
+    vendor_indexes: dict[str, dict] = {}  # vendor/{slug}.json.gz of a split vendor -> years
+    vendor_years: dict[str, dict] = {}  # vendor/{slug}/{year}.json.gz -> its content
     meta = None
 
     for path in sorted(p for p in out.rglob("*") if p.is_file()):
@@ -163,6 +166,28 @@ def validate_data(out_dir: Path, *, today: str, previous_count: int | None = Non
             report.errors.append(f"{rel}: {problem}")
         elif rel == "meta.json.gz":
             meta = value
+        elif validator is vendor_v and "years" in value:
+            vendor_indexes[rel] = value["years"]
+        elif validator is vendor_v and rel.count("/") == 2:
+            vendor_years[rel] = value
+            slug, year = rel.removesuffix(".json.gz").split("/")[1:]
+            if (value["slug"], str(value.get("year"))) != (slug, year):
+                report.errors.append(f"{rel}: holds slug {value['slug']} year "
+                                     f"{value.get('year')}")
+
+    listed_years: set[str] = set()
+    for rel, years in sorted(vendor_indexes.items()):
+        for entry in years.values():
+            listed_years.add(entry["file"])
+            year_file = vendor_years.get(entry["file"])
+            if year_file is None:
+                report.errors.append(f"{entry['file']}: listed in {rel} but missing")
+            elif len(year_file["cves"]) != entry["count"]:
+                report.errors.append(f"{entry['file']}: holds {len(year_file['cves'])} CVEs, "
+                                     f"{rel} says {entry['count']}")
+    for rel in sorted(set(vendor_years) - listed_years):
+        index = rel.rsplit("/", 1)[0] + ".json.gz"
+        report.errors.append(f"{rel}: not listed in {index}")
 
     if not (out / "meta.json.gz").is_file():
         report.errors.append("meta.json.gz: missing")

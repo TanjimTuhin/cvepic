@@ -259,3 +259,41 @@ def test_validate_data_reports_the_deployed_bytes(data):
     report = validate_data(data, today=TODAY)
     assert report.deployed_bytes == sum(p.stat().st_size for p in data.rglob("*") if p.is_file())
     assert report.size_level == "ok"
+
+
+# --- vendors split by year: the index and its year files agree (review fix) ---
+
+def _split_vendor(out, *, count=2, write_year=True, extra_year=False):
+    write(out / "vendor/acme.json.gz", {"slug": "acme", "name": "Acme",
+          "years": {"2024": {"count": count, "file": "vendor/acme/2024.json.gz"}}})
+    (out / "vendor/acme").mkdir()
+    if write_year:
+        write(out / "vendor/acme/2024.json.gz", {"slug": "acme", "name": "Acme", "year": 2024,
+              "cves": ["CVE-2024-0001", "CVE-2024-0002"]})
+    if extra_year:
+        write(out / "vendor/acme/2023.json.gz", {"slug": "acme", "name": "Acme", "year": 2023,
+              "cves": ["CVE-2023-0001"]})
+
+
+def test_a_consistent_split_vendor_passes(data):
+    _split_vendor(data)
+    assert errors(data) == []
+
+
+@pytest.mark.parametrize("kwargs, mentioned", [
+    ({"write_year": False}, "vendor/acme/2024.json.gz: listed in vendor/acme.json.gz but missing"),
+    ({"count": 3}, "vendor/acme/2024.json.gz: holds 2 CVEs, vendor/acme.json.gz says 3"),
+    ({"extra_year": True}, "vendor/acme/2023.json.gz: not listed in vendor/acme.json.gz"),
+])
+def test_a_split_vendor_that_disagrees_with_its_year_files_fails(data, kwargs, mentioned):
+    _split_vendor(data, **kwargs)
+    assert mentioned in errors(data)
+
+
+def test_a_year_file_must_match_its_path(data):
+    _split_vendor(data)
+    path = data / "vendor/acme/2024.json.gz"
+    year = read(path)
+    year["year"] = 2023
+    write(path, year)
+    assert "vendor/acme/2024.json.gz: holds slug acme year 2023" in errors(data)
